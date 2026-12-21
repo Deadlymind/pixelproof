@@ -162,7 +162,7 @@
 }
 .proof-probe code,
 .bench-tools code {
-  font: 13px/1.5 var(--mono);
+  font: 13px/1.5 "Loadout Script", var(--mono);
 }
 .bench-tools {
   font-variant-numeric: tabular-nums;
@@ -170,7 +170,7 @@
 .proof-percent {
   display: block;
   margin-bottom: 5px;
-  font: 700 44px/1.05 var(--display);
+  font: 700 44px/1.05 "Loadout Script", var(--display);
   letter-spacing: -0.055em;
   direction: ltr;
   width: fit-content;
@@ -186,9 +186,15 @@
   font-weight: 600;
 }
 .proof-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+}
+.proof-options .bench-field {
+  /* Wrap based on the translated options' intrinsic width. */
+  flex: 1 1 max-content;
+  min-width: min(100%, 130px);
+  max-width: 100%;
 }
 .proof-options select {
   width: 100%;
@@ -206,6 +212,7 @@
 }
 .proof-source .muted {
   font-size: 13px;
+  text-align: match-parent;
 }
 .bench-tip {
   padding: 12px 14px;

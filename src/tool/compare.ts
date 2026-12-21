@@ -66,11 +66,19 @@ export function compare(
   };
 }
 
-export function percent(changed: number, total: number) {
+export function percent(changed: number, total: number, lang = "en") {
   const value = (100 * changed) / Math.max(1, total);
-  if (changed && value < 0.01) return "<0.01%";
-  if (changed < total && value > 99.99) return ">99.99%";
-  return value.toFixed(2) + "%";
+  const format = (n: number) =>
+    lang === "en"
+      ? n.toFixed(2) + "%"
+      : (n / 100).toLocaleString(lang, {
+          style: "percent",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+  if (changed && value < 0.01) return "<" + format(0.01);
+  if (changed < total && value > 99.99) return ">" + format(99.99);
+  return format(value);
 }
 
 export function offset(frame: number, image: number, center: boolean) {

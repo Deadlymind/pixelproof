@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Upload, Download, RotateCcw } from "lucide-react";
+import { t } from "@/i18n";
 import "./workspace.css";
 export function Work({
   title,
@@ -60,8 +61,8 @@ export function Work({
         {actions}
       </div>
       {error && (
-        <p className="bench-error" role="alert">
-          {error}
+        <p className="bench-error" role="alert" translate="no">
+          {t(error)}
         </p>
       )}
       {children}
@@ -186,7 +187,7 @@ export function Field({
   label,
   children,
 }: {
-  label: string;
+  label: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -221,5 +222,7 @@ export function Tabs({
   );
 }
 export function describe(e: unknown) {
-  return e instanceof Error ? e.message : "Unable to open this file.";
+  if (e instanceof Error && e.message === "Use a PNG, JPG or WebP under 32 MB.")
+    return e.message;
+  return "Unable to open this file.";
 }

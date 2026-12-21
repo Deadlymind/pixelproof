@@ -1,13 +1,15 @@
 "use client";
 import {
   type CSSProperties,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { ArrowLeftRight, Download, Crosshair } from "lucide-react";
+import { plural, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { drawSamples } from "./samples";
 import {
   Work,
   UploadFile,
@@ -22,84 +24,6 @@ import {
   describe,
 } from "./ui";
 import { compare, offset, percent } from "./compare";
-function sample(after: boolean) {
-  const c = document.createElement("canvas");
-  c.width = 1152;
-  c.height = 720;
-  const g = c.getContext("2d")!;
-  function text(
-    s: string,
-    x: number,
-    y: number,
-    size = 20,
-    col = "#faf7ed",
-    bold = 500,
-  ) {
-    g.fillStyle = col;
-    g.font = bold + " " + size + "px Arial";
-    g.fillText(s, x, y);
-  }
-  function circle(x: number, y: number, r: number, col: string) {
-    g.fillStyle = col;
-    g.beginPath();
-    g.arc(x, y, r, 0, 7);
-    g.fill();
-  }
-  const sky = g.createLinearGradient(0, 0, 0, 650);
-  sky.addColorStop(0, "#101b41");
-  sky.addColorStop(0.5, "#71588e");
-  sky.addColorStop(1, "#ffab84");
-  g.fillStyle = sky;
-  g.fillRect(0, 0, 1152, 720);
-  for (let i = 0; i < 120; i++)
-    circle(
-      (i * 619) % 1152,
-      (i * i * 43) % 400,
-      i % 8 === 0 ? 2 : 1,
-      "#ffffffa8",
-    );
-  circle(840, 288, 132, after ? "#fed49c" : "#fff2ce");
-  for (let i = 0; i < 5; i++) {
-    g.fillStyle = ["#c17880", "#994f70", "#643967", "#393461", "#131c38"][i];
-    g.beginPath();
-    g.moveTo(0, 720);
-    for (let x = 0; x <= 1152; x += 4) {
-      g.lineTo(
-        x,
-        408 +
-          i * 55 +
-          Math.sin(x / 97 + i * 4) * 45 +
-          Math.sin(x / 19 + i * 59) * 9 +
-          Math.sin(x / 8) * 4 -
-          100 * Math.exp(-(((x - 970) / 135) ** 2)),
-      );
-    }
-    g.lineTo(1152, 720);
-    g.fill();
-  }
-  for (let x = 0; x < 1152; x += 8) {
-    const h = 35 + 25 * Math.sin(x * 9) + 90 * Math.pow(x / 1152, 4);
-    g.fillStyle = "#101930";
-    g.beginPath();
-    g.moveTo(x - 14, 699);
-    g.lineTo(x, 652 - h);
-    g.lineTo(x + 14, 699);
-    g.fill();
-  }
-  g.fillRect(0, 686, 1152, 34);
-  text("▲   N O R T H L I N E", 54, 60, 19, "white", 700);
-  text("Destinations         Field notes         About", 735, 60, 17);
-  text("02    /    THE ALPINE SERIES", 68, 183, 16, "#ffe3c2", 600);
-  text("Above the", 64, 268, 76, "white", 700);
-  text(after ? "horizon." : "clouds.", 64, 348, 76, "white", 700);
-  g.fillStyle = after ? "#ffd484" : "white";
-  g.beginPath();
-  g.roundRect(68, after ? 416 : 405, 225, 58, 30);
-  g.fill();
-  text("Explore the trail    →", 94, after ? 452 : 441, 18, "#1a1a33", 700);
-  text("46° 31′ N     12° 03′ E", 60, 669, 16);
-  return c;
-}
 
 type Decoded = Awaited<ReturnType<typeof imageFile>>;
 type Source = Decoded & { name: string; thumbnail: string };
@@ -112,14 +36,11 @@ function source(name: string, image: Decoded): Source {
   thumb.getContext("2d")!.drawImage(canvas, 0, 0, thumb.width, thumb.height);
   return { ...image, name, thumbnail: thumb.toDataURL() };
 }
-function samples() {
-  return [false, true].map((after) => {
-    const canvas = sample(after);
-    return source(after ? "Northline v2" : "Northline v1", {
-      canvas,
-      originalWidth: canvas.width,
-      originalHeight: canvas.height,
-    });
+function example(canvas: HTMLCanvasElement, version: string) {
+  return source(t("Northline v{version}", { version }), {
+    canvas,
+    originalWidth: canvas.width,
+    originalHeight: canvas.height,
   });
 }
 type Point = { x: number; y: number };
@@ -157,7 +78,18 @@ function pixelAt(frames: CanvasRenderingContext2D[], { x, y }: Point) {
   };
 }
 export default function PixelProof() {
-  const [src, set] = useState<Source[]>([]),
+  const lang = useLocale();
+  const { number, ratio } = useMemo(
+    () => ({
+      number: new Intl.NumberFormat(lang, { useGrouping: false }).format,
+      ratio: new Intl.NumberFormat(lang, { style: "percent" }).format,
+    }),
+    [lang],
+  );
+  // Only numbered slots refer to the demo. Files keep their original pixels
+  // and names even if a user uploads a file named exactly like a sample.
+  const [slots, setSlots] = useState<(Source | 0 | 1)[]>([0, 1]),
+    [examples, setExamples] = useState<Source[]>([]),
     [view, show] = useState("Split"),
     [split, slide] = useState(51),
     [tolerance, tune] = useState(12),
@@ -175,7 +107,7 @@ export default function PixelProof() {
     requests.current = [null, null];
     nextSlot.current = 0;
     setBusy(false);
-    set(samples());
+    setSlots([0, 1]);
     show("Split");
     slide(51);
     tune(12);
@@ -185,21 +117,31 @@ export default function PixelProof() {
     inspect(null);
     tell("");
   }
-  useEffect(() => {
-    set(samples());
-  }, []);
+  const needsSamples = slots.some((slot) => typeof slot === "number");
+  useLayoutEffect(() => {
+    if (!needsSamples) return;
+    return drawSamples(lang, (a, b) => {
+      setExamples([example(a, number(1)), example(b, number(2))]);
+    });
+  }, [lang, needsSamples, number]);
+  const src = useMemo(() => {
+    if (needsSamples && !examples.length) return [];
+    return slots.map((slot) =>
+      typeof slot === "number" ? examples[slot] : slot,
+    );
+  }, [slots, examples, needsSamples]);
   async function load(files: File[], index = nextSlot.current) {
     if (!files.length) return;
     if (files.length > 2) {
       tell("Choose one or two images.");
       return;
     }
-    const slots = files.length === 2 ? [0, 1] : [index],
+    const targets = files.length === 2 ? [0, 1] : [index],
       token = Symbol();
-    for (const slot of slots) requests.current[slot] = token;
+    for (const slot of targets) requests.current[slot] = token;
     nextSlot.current = files.length === 2 ? 0 : 1 - index;
     const current = () =>
-      slots.every((slot) => requests.current[slot] === token);
+      targets.every((slot) => requests.current[slot] === token);
     setBusy(true);
     tell("");
     try {
@@ -209,7 +151,7 @@ export default function PixelProof() {
         ),
       );
       if (!current()) return;
-      set((old) => old.map((s, i) => loaded[slots.indexOf(i)] ?? s));
+      setSlots((old) => old.map((s, i) => loaded[targets.indexOf(i)] ?? s));
       scale(0);
       inspect(null);
     } catch (e) {
@@ -218,7 +160,7 @@ export default function PixelProof() {
         tell(describe(e));
       }
     } finally {
-      for (const slot of slots)
+      for (const slot of targets)
         if (requests.current[slot] === token) requests.current[slot] = null;
       setBusy(requests.current.some(Boolean));
     }
@@ -280,6 +222,11 @@ export default function PixelProof() {
     ctx.restore();
   }, [pair, result, width, height, movable, view, split]);
 
+  function downloadName(label: string) {
+    const name = t(label).toLocaleLowerCase(lang).replace(/\s+/g, "-");
+    return "pixelproof-" + name;
+  }
+
   function exportReport() {
     if (!result) return;
     const report = {
@@ -308,11 +255,18 @@ export default function PixelProof() {
       meanMaxChannelDelta: result.mean,
       peakAt: result.peakAt,
     };
-    save(
-      JSON.stringify(report, null, 2),
-      "pixelproof-report.json",
-      "application/json",
-    );
+    try {
+      save(
+        JSON.stringify(report, null, 2),
+        lang === "en"
+          ? "pixelproof-report.json"
+          : downloadName("Change report") + ".json",
+        "application/json",
+      );
+      tell("");
+    } catch {
+      tell("Could not export JSON. Please try again.");
+    }
   }
   function focusPeak() {
     if (!result) return;
@@ -353,10 +307,10 @@ export default function PixelProof() {
             onClick={async () => {
               if (!out.current) return;
               try {
-                await png(out.current, "pixelproof-" + view.toLowerCase());
+                await png(out.current, downloadName(view));
                 tell("");
-              } catch (e) {
-                tell(describe(e));
+              } catch {
+                tell("Could not export PNG. Try a smaller image.");
               }
             }}
           >
@@ -380,8 +334,8 @@ export default function PixelProof() {
               onChange={(e) => scale(+e.target.value)}
             >
               {[0, 100, 150, 200, 400, 800].map((z) => (
-                <option key={z} value={z}>
-                  {z ? z + "%" : "Fit to view"}
+                <option key={z} value={z} translate="no">
+                  {z ? ratio(z / 100) : t("Fit to view")}
                 </option>
               ))}
             </select>
@@ -401,7 +355,8 @@ export default function PixelProof() {
             >
               <canvas
                 ref={out}
-                aria-label="Comparison of image A and B"
+                translate="no"
+                aria-label={t("Comparison of image A and B")}
                 style={{
                   cursor: movable ? "ew-resize" : "crosshair",
                   touchAction: movable && !zoom ? "pan-y" : "auto",
@@ -486,8 +441,14 @@ export default function PixelProof() {
             <div className="row proof-slider" dir="ltr">
               <b>A</b>
               <input
-                aria-label={view + " position"}
-                aria-valuetext={split + "% A, " + (100 - split) + "% B"}
+                translate="no"
+                aria-label={
+                  view === "Split" ? t("Split position") : t("Blend position")
+                }
+                aria-valuetext={t("{a} A, {b} B", {
+                  a: ratio(split / 100),
+                  b: ratio((100 - split) / 100),
+                })}
                 type="range"
                 style={{ flex: 1 }}
                 value={split}
@@ -501,10 +462,13 @@ export default function PixelProof() {
               <div className="row proof-probe">
                 <button type="button" className="btn" onClick={focusPeak}>
                   <Crosshair size={16} />
-                  Peak Δ {peak}
+                  <span translate="no">
+                    {t("Peak Δ")} {number(peak)}
+                  </span>
                 </button>
                 <output dir="ltr">
-                  X {point.x} · Y {point.y} · Δ {pixel.delta}
+                  X {number(point.x)} · Y {number(point.y)} · Δ{" "}
+                  {number(pixel.delta)}
                 </output>
                 <code>A {pixel.a}</code>
                 <code>B {pixel.b}</code>
@@ -516,31 +480,54 @@ export default function PixelProof() {
         <aside className="panel stack bench-tools">
           <span className="eyebrow">Change report</span>
           <div aria-live="polite">
-            <strong className="proof-percent">
-              {percent(count, width * height)}
+            <strong className="proof-percent" translate="no">
+              {percent(count, width * height, lang)}
             </strong>
             <p className="muted">
-              {count.toLocaleString("en-US")} changed pixels
+              <span translate="no">
+                {plural(
+                  count,
+                  "{total} changed pixel",
+                  "{total} changed pixels",
+                  { total: count.toLocaleString(lang) },
+                )}
+              </span>
             </p>
           </div>
           <div className="row bench-space">
             <span>Changed region</span>
             {box ? (
-              <code dir="ltr">{box[2]} × {box[3]} px</code>
+              <code dir="ltr">
+                {t("{width} × {height} px", {
+                  width: number(box[2]),
+                  height: number(box[3]),
+                })}
+              </code>
             ) : (
-              <span>{peak ? "Within tolerance" : "Identical"}</span>
+              <span translate="no">
+                {peak ? t("Within tolerance") : t("Identical")}
+              </span>
             )}
           </div>
           {box && (
             <div className="row bench-space">
               <span>Top left</span>
               <code dir="ltr">
-                X {box[0]} · Y {box[1]}
+                X {number(box[0])} · Y {number(box[1])}
               </code>
             </div>
           )}
           <hr />
-          <Field label={"Tolerance · " + tolerance + " / 255"}>
+          <Field
+            label={
+              <span translate="no">
+                {t("Tolerance ·")}{" "}
+                <bdi dir="ltr">
+                  {number(tolerance)} / {number(255)}
+                </bdi>
+              </span>
+            }
+          >
             <input
               type="range"
               max="255"
@@ -584,11 +571,14 @@ export default function PixelProof() {
                 <b style={{ overflowWrap: "anywhere" }}>
                   {i ? "B" : "A"} · <bdi translate="no">{s.name}</bdi>
                 </b>
-                <p className="muted">
+                <p className="muted" dir="ltr">
                   {(s.originalWidth !== s.canvas.width ||
                     s.originalHeight !== s.canvas.height) &&
-                    s.originalWidth + " × " + s.originalHeight + " → "}
-                  {s.canvas.width} × {s.canvas.height}
+                    number(s.originalWidth) +
+                      " × " +
+                      number(s.originalHeight) +
+                      " → "}
+                  {number(s.canvas.width)} × {number(s.canvas.height)}
                 </p>
               </div>
             </div>
@@ -598,7 +588,7 @@ export default function PixelProof() {
             className="btn"
             disabled={disabled}
             onClick={() => {
-              set([...src].reverse());
+              setSlots((old) => [...old].reverse());
               nextSlot.current = 1 - nextSlot.current;
             }}
           >
