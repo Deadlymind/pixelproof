@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Upload, Download, RotateCcw } from "lucide-react";
 import "./workspace.css";
 export function Work({
@@ -6,7 +6,7 @@ export function Work({
   subtitle,
   actions,
   children,
-  onFile,
+  onFiles,
   reset,
   error,
 }: {
@@ -14,18 +14,33 @@ export function Work({
   subtitle: string;
   actions: ReactNode;
   children: ReactNode;
-  onFile?: (file: File) => void;
+  onFiles: (files: File[]) => void;
   reset: () => void;
   error: string;
 }) {
+  useEffect(() => {
+    function paste(event: ClipboardEvent) {
+      if (!event.clipboardData?.files.length || event.defaultPrevented) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.matches("textarea,input:not([type=range])"))
+      )
+        return;
+      event.preventDefault();
+      onFiles(Array.from(event.clipboardData.files));
+    }
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  }, [onFiles]);
   return (
     <section
       className="bench stack"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
-        const f = e.dataTransfer.files[0];
-        if (f) onFile?.(f);
+        onFiles(Array.from(e.dataTransfer.files));
       }}
     >
       <div className="row bench-head">
@@ -56,11 +71,11 @@ export function Work({
 export function UploadFile({
   label,
   accept,
-  onFile,
+  onFiles,
 }: {
   label: string;
   accept: string;
-  onFile: (file: File) => void;
+  onFiles: (files: File[]) => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
@@ -68,19 +83,25 @@ export function UploadFile({
       <input
         ref={ref}
         type="file"
+        multiple
         accept={accept}
         aria-label={label}
         hidden
         onChange={(e) => {
-          const f = e.currentTarget.files?.[0];
+          const files = Array.from(e.currentTarget.files ?? []);
           e.currentTarget.value = "";
-          if (f) onFile(f);
+          onFiles(files);
         }}
       />
       <button
         type="button"
         className="btn"
         onClick={() => ref.current?.click()}
+        onDrop={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onFiles(Array.from(e.dataTransfer.files));
+        }}
       >
         <Upload size={16} />
         {label}
@@ -126,23 +147,34 @@ export function save(
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-export function png(canvas: HTMLCanvasElement, name: string) {
-  canvas.toBlob((blob) => {
-    if (blob) save(blob, name + ".png");
-  });
+export async function png(canvas: HTMLCanvasElement, name: string) {
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve),
+  );
+  if (!blob) throw Error("Could not export PNG. Try a smaller image.");
+  save(blob, name + ".png");
 }
 export const images = "image/png,image/jpeg,image/webp";
 export async function imageFile(file: File, limit = 2600) {
   if (!images.split(",").includes(file.type) || file.size > 32e6)
     throw Error("Use a PNG, JPG or WebP under 32 MB.");
-  const image = await createImageBitmap(file);
+  const image = await createImageBitmap(file).catch(() => {
+    throw Error("Unable to open this file.");
+  });
   try {
     const scale = Math.min(1, limit / Math.max(image.width, image.height));
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(image.width * scale));
     c.height = Math.max(1, Math.round(image.height * scale));
-    c.getContext("2d")!.drawImage(image, 0, 0, c.width, c.height);
-    return c;
+    const context = c.getContext("2d");
+    if (!context) throw Error("Unable to open this file.");
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, 0, c.width, c.height);
+    return {
+      canvas: c,
+      originalWidth: image.width,
+      originalHeight: image.height,
+    };
   } finally {
     image.close();
   }

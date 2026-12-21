@@ -5,10 +5,21 @@ export function compare(
   threshold: number,
   mask = false,
 ) {
-  if (a.length !== b.length || w <= 0 || a.length % (w * 4))
+  if (
+    !a.length ||
+    a.length !== b.length ||
+    !Number.isInteger(w) ||
+    w <= 0 ||
+    a.length % (w * 4)
+  )
     throw Error("Use matching image buffers.");
+  if (!Number.isInteger(threshold) || threshold < 0 || threshold > 255)
+    throw Error("Use a tolerance from 0 to 255.");
   const pixels = new Uint8ClampedArray(a.length);
   let count = 0,
+    sum = 0,
+    peak = 0,
+    peakIndex = 0,
     left = w,
     right = -1,
     top = Infinity,
@@ -19,6 +30,11 @@ export function compare(
       Math.abs(a[i + 1] - b[i + 1]),
       Math.abs(a[i + 2] - b[i + 2]),
     );
+    sum += d;
+    if (d > peak) {
+      peak = d;
+      peakIndex = i / 4;
+    }
     if (d > threshold) {
       const x = (i / 4) % w,
         y = Math.floor(i / 4 / w);
@@ -43,6 +59,20 @@ export function compare(
   return {
     pixels,
     count,
+    peak,
+    peakAt: { x: peakIndex % w, y: Math.floor(peakIndex / w) },
+    mean: sum / (a.length / 4),
     box: count ? [left, top, right - left + 1, bottom - top + 1] : null,
   };
+}
+
+export function percent(changed: number, total: number) {
+  const value = (100 * changed) / Math.max(1, total);
+  if (changed && value < 0.01) return "<0.01%";
+  if (changed < total && value > 99.99) return ">99.99%";
+  return value.toFixed(2) + "%";
+}
+
+export function offset(frame: number, image: number, center: boolean) {
+  return center ? Math.floor((frame - image) / 2) : 0;
 }

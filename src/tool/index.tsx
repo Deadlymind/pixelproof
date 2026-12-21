@@ -1,19 +1,27 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeftRight } from "lucide-react";
+import {
+  type CSSProperties,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { ArrowLeftRight, Download, Crosshair } from "lucide-react";
 import {
   Work,
   UploadFile,
   Save,
   Field,
   png,
+  save,
   images,
   imageFile,
   range,
   Tabs,
   describe,
 } from "./ui";
-import { compare } from "./compare";
+import { compare, offset, percent } from "./compare";
 function sample(after: boolean) {
   const c = document.createElement("canvas");
   c.width = 1152;
@@ -92,12 +100,61 @@ function sample(after: boolean) {
   text("46° 31′ N     12° 03′ E", 60, 669, 16);
   return c;
 }
-type Source = { canvas: HTMLCanvasElement; name: string };
+
+type Decoded = Awaited<ReturnType<typeof imageFile>>;
+type Source = Decoded & { name: string; thumbnail: string };
+function source(name: string, image: Decoded): Source {
+  const thumb = document.createElement("canvas");
+  const { canvas } = image;
+  const ratio = Math.min(140 / canvas.width, 100 / canvas.height);
+  thumb.width = Math.max(1, Math.round(canvas.width * ratio));
+  thumb.height = Math.max(1, Math.round(canvas.height * ratio));
+  thumb.getContext("2d")!.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+  return { ...image, name, thumbnail: thumb.toDataURL() };
+}
 function samples() {
-  return [false, true].map((v, i) => ({
-    canvas: sample(v),
-    name: i ? "Northline v2" : "Northline v1",
-  }));
+  return [false, true].map((after) => {
+    const canvas = sample(after);
+    return source(after ? "Northline v2" : "Northline v1", {
+      canvas,
+      originalWidth: canvas.width,
+      originalHeight: canvas.height,
+    });
+  });
+}
+type Point = { x: number; y: number };
+function framePair(src: Source[], center: boolean, background: string) {
+  const width = Math.max(...src.map((s) => s.canvas.width)),
+    height = Math.max(...src.map((s) => s.canvas.height));
+  const frames = src.map(({ canvas }) => {
+    const frame = document.createElement("canvas");
+    frame.width = width;
+    frame.height = height;
+    const ctx = frame.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw Error("Unable to open this file.");
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(
+      canvas,
+      offset(width, canvas.width, center),
+      offset(height, canvas.height, center),
+    );
+    return ctx;
+  });
+  return { width, height, frames };
+}
+function pixelAt(frames: CanvasRenderingContext2D[], { x, y }: Point) {
+  const [a, b] = frames.map((ctx) => ctx.getImageData(x, y, 1, 1).data);
+  const hex = (rgb: Uint8ClampedArray) =>
+    "#" +
+    Array.from(rgb.slice(0, 3), (n) => n.toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase();
+  return {
+    a: hex(a),
+    b: hex(b),
+    delta: Math.max(...[0, 1, 2].map((i) => Math.abs(a[i] - b[i]))),
+  };
 }
 export default function PixelProof() {
   const [src, set] = useState<Source[]>([]),
@@ -105,118 +162,202 @@ export default function PixelProof() {
     [split, slide] = useState(51),
     [tolerance, tune] = useState(12),
     [error, tell] = useState(""),
-    [stats, report] = useState({ total: 0, changed: 0, area: "—" }),
-    [zoom, scale] = useState(100);
+    [zoom, scale] = useState(0),
+    [center, align] = useState(false),
+    [background, paint] = useState("white"),
+    [probe, inspect] = useState<Point | null>(null),
+    [busy, setBusy] = useState(false);
   const out = useRef<HTMLCanvasElement>(null),
-    frames = useRef<HTMLCanvasElement[]>([]),
-    diff = useRef<HTMLCanvasElement | null>(null);
+    viewport = useRef<HTMLElement>(null),
+    requests = useRef<(symbol | null)[]>([null, null]),
+    nextSlot = useRef(0);
   function reset() {
+    requests.current = [null, null];
+    nextSlot.current = 0;
+    setBusy(false);
     set(samples());
     show("Split");
     slide(51);
     tune(12);
-    scale(100);
+    scale(0);
+    paint("white");
+    align(false);
+    inspect(null);
     tell("");
   }
   useEffect(() => {
     set(samples());
   }, []);
-  useEffect(() => {
-    if (src.length !== 2) return;
-    const w = Math.max(...src.map((s) => s.canvas.width)),
-      h = Math.max(...src.map((s) => s.canvas.height));
-    frames.current = src.map((s) => {
-      const c = document.createElement("canvas");
-      c.width = w;
-      c.height = h;
-      const g = c.getContext("2d")!;
-      g.fillStyle = "white";
-      g.fillRect(0, 0, w, h);
-      g.drawImage(s.canvas, 0, 0);
-      return c;
-    });
-  }, [src]);
-  useEffect(() => {
-    if (!src.length) return;
-    const [a, b] = frames.current,
-      { width: w, height: h } = a;
-    const { pixels, count, box } = compare(
-      a.getContext("2d")!.getImageData(0, 0, w, h).data,
-      b.getContext("2d")!.getImageData(0, 0, w, h).data,
-      w,
-      tolerance,
-      view === "Mask",
-    );
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    c.getContext("2d")!.putImageData(new ImageData(pixels, w, h), 0, 0);
-    diff.current = c;
-    report({
-      total: w * h,
-      changed: count,
-      area: box ? box[2] + " × " + box[3] + " px" : "Identical",
-    });
-  }, [src, tolerance, view]);
-  useEffect(() => {
-    if (!src.length || !diff.current || !out.current) return;
-    const [a, b] = frames.current,
-      c = out.current;
-    c.width = a.width;
-    c.height = a.height;
-    const g = c.getContext("2d")!;
-    if (view === "Difference" || view === "Mask")
-      g.drawImage(diff.current, 0, 0);
-    else {
-      g.drawImage(a, 0, 0);
-      g.save();
-      const x = (c.width * split) / 100;
-      if (view === "Split") {
-        g.beginPath();
-        g.rect(x, 0, c.width, c.height);
-        g.clip();
-      } else g.globalAlpha = split / 100;
-      g.drawImage(b, 0, 0);
-      g.restore();
-      if (view === "Split") {
-        g.fillStyle = "white";
-        g.fillRect(x - 1, 0, 2, c.height);
-      }
+  async function load(files: File[], index = nextSlot.current) {
+    if (!files.length) return;
+    if (files.length > 2) {
+      tell("Choose one or two images.");
+      return;
     }
-  }, [view, split, src, tolerance]);
-  async function load(f: File, i: number) {
+    const slots = files.length === 2 ? [0, 1] : [index],
+      token = Symbol();
+    for (const slot of slots) requests.current[slot] = token;
+    nextSlot.current = files.length === 2 ? 0 : 1 - index;
+    const current = () =>
+      slots.every((slot) => requests.current[slot] === token);
+    setBusy(true);
+    tell("");
     try {
-      const canvas = await imageFile(f, 3200);
-      set((old) => old.map((v, n) => (i === n ? { canvas, name: f.name } : v)));
-      tell("");
+      const loaded = await Promise.all(
+        files.map(async (file) =>
+          source(file.name, await imageFile(file, 3200)),
+        ),
+      );
+      if (!current()) return;
+      set((old) => old.map((s, i) => loaded[slots.indexOf(i)] ?? s));
+      scale(0);
+      inspect(null);
     } catch (e) {
-      tell(describe(e));
+      if (current()) {
+        nextSlot.current = index;
+        tell(describe(e));
+      }
+    } finally {
+      for (const slot of slots)
+        if (requests.current[slot] === token) requests.current[slot] = null;
+      setBusy(requests.current.some(Boolean));
     }
   }
-  const movable = view === "Split" || view === "Blend";
+  const movable = view === "Split" || view === "Blend",
+    isMask = view === "Mask";
+  const pair = useMemo(() => {
+    if (!src.length) return null;
+    try {
+      return framePair(src, center, background);
+    } catch {
+      return null;
+    }
+  }, [src, center, background]);
+  const result = useMemo(() => {
+    if (!pair) return null;
+    const { frames, width, height } = pair;
+    try {
+      const [a, b] = frames.map(
+        (ctx) => ctx.getImageData(0, 0, width, height).data,
+      );
+      return compare(a, b, width, tolerance, isMask);
+    } catch {
+      return null;
+    }
+  }, [pair, tolerance, isMask]);
+  const { width = 1152, height = 720 } = pair ?? {};
+  const { box, count = 0, peak = 0 } = result ?? {};
+  const point = probe ?? result?.peakAt;
+  const pixel = useMemo(
+    () => (point && pair && result ? pixelAt(pair.frames, point) : null),
+    [point, pair, result],
+  );
+  const disabled = busy || !result;
+  useLayoutEffect(() => {
+    const c = out.current;
+    if (!c || !pair || !result) return;
+    const [a, b] = pair.frames;
+    if (c.width !== width) c.width = width;
+    if (c.height !== height) c.height = height;
+    const ctx = c.getContext("2d");
+    if (!ctx) {
+      tell("Unable to open this file.");
+      return;
+    }
+    if (!movable) {
+      ctx.putImageData(new ImageData(result.pixels, width, height), 0, 0);
+      return;
+    }
+    ctx.drawImage(a.canvas, 0, 0);
+    ctx.save();
+    if (view === "Split") {
+      const x = Math.round((width * split) / 100);
+      ctx.beginPath();
+      ctx.rect(x, 0, width - x, height);
+      ctx.clip();
+    } else ctx.globalAlpha = 1 - split / 100;
+    ctx.drawImage(b.canvas, 0, 0);
+    ctx.restore();
+  }, [pair, result, width, height, movable, view, split]);
+
+  function exportReport() {
+    if (!result) return;
+    const report = {
+      images: src.map(({ name, canvas, originalWidth, originalHeight }, i) => ({
+        slot: i ? "B" : "A",
+        name,
+        originalWidth,
+        originalHeight,
+        width: canvas.width,
+        height: canvas.height,
+        x: offset(width, canvas.width, center),
+        y: offset(height, canvas.height, center),
+      })),
+      width,
+      height,
+      alignment: center ? "center" : "top-left",
+      background,
+      tolerance,
+      totalPixels: width * height,
+      changedPixels: count,
+      changedPercent: (100 * count) / (width * height),
+      changedBounds: box
+        ? { x: box[0], y: box[1], width: box[2], height: box[3] }
+        : null,
+      maxChannelDelta: peak,
+      meanMaxChannelDelta: result.mean,
+      peakAt: result.peakAt,
+    };
+    save(
+      JSON.stringify(report, null, 2),
+      "pixelproof-report.json",
+      "application/json",
+    );
+  }
+  function focusPeak() {
+    if (!result) return;
+    inspect(null);
+    const el = viewport.current;
+    if (el && out.current) {
+      el.scrollLeft =
+        ((result.peakAt.x + 0.5) * out.current.clientWidth) / width -
+        el.clientWidth / 2;
+      el.scrollTop =
+        ((result.peakAt.y + 0.5) * out.current.clientHeight) / height -
+        el.clientHeight / 2;
+    }
+  }
   return (
     <Work
       title="Compare screenshots"
       subtitle="Inspect a revision down to the pixel."
-      error={error}
+      error={
+        error || (src.length && !result ? "Unable to open this file." : "")
+      }
       reset={reset}
-      onFile={(f) => load(f, 0)}
+      onFiles={(files) => load(files)}
       actions={
         <>
           <UploadFile
             label="Image A"
             accept={images}
-            onFile={(f) => load(f, 0)}
+            onFiles={(files) => load(files, 0)}
           />
           <UploadFile
             label="Image B"
             accept={images}
-            onFile={(f) => load(f, 1)}
+            onFiles={(files) => load(files, 1)}
           />
           <Save
-            onClick={() => {
-              if (out.current)
-                png(out.current, "pixelproof-" + view.toLowerCase());
+            disabled={disabled}
+            onClick={async () => {
+              if (!out.current) return;
+              try {
+                await png(out.current, "pixelproof-" + view.toLowerCase());
+                tell("");
+              } catch (e) {
+                tell(describe(e));
+              }
             }}
           >
             Export PNG
@@ -225,8 +366,8 @@ export default function PixelProof() {
       }
     >
       <div className="bench-grid">
-        <div className="panel stack">
-          <div className="row bench-space">
+        <div className="panel stack" aria-busy={busy}>
+          <div className="row bench-space proof-toolbar">
             <Tabs
               active={view}
               choose={show}
@@ -238,36 +379,58 @@ export default function PixelProof() {
               value={zoom}
               onChange={(e) => scale(+e.target.value)}
             >
-              {[100, 150, 200, 400].map((z) => (
+              {[0, 100, 150, 200, 400, 800].map((z) => (
                 <option key={z} value={z}>
-                  {z === 100 ? "Fit to view" : z + "%"}
+                  {z ? z + "%" : "Fit to view"}
                 </option>
               ))}
             </select>
           </div>
-          <div
-            style={{ overflow: "auto", maxHeight: "68vh", borderRadius: 10 }}
+          <section
+            ref={viewport}
+            tabIndex={0}
+            aria-label="Comparison of image A and B"
+            dir="ltr"
+            className="proof-viewport"
+            data-zoom={zoom}
+            style={{ "--proof-ratio": width / height } as CSSProperties}
           >
-            <div style={{ position: "relative", width: zoom + "%" }}>
+            <div
+              className="proof-image"
+              style={{ width: zoom ? (width * zoom) / 100 : "100%" }}
+            >
               <canvas
                 ref={out}
                 aria-label="Comparison of image A and B"
                 style={{
-                  width: "100%",
-                  cursor: movable ? "ew-resize" : "default",
-                  touchAction: movable ? "pan-y" : "auto",
+                  cursor: movable ? "ew-resize" : "crosshair",
+                  touchAction: movable && !zoom ? "pan-y" : "auto",
+                  imageRendering: zoom >= 200 ? "pixelated" : "auto",
                 }}
                 onPointerDown={(e) => {
+                  if (e.button !== 0 || !e.isPrimary) return;
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const pos = range((e.clientX - r.left) / r.width, 0, 1);
                   if (movable) {
+                    if (zoom && e.pointerType === "touch") return;
                     e.currentTarget.setPointerCapture(e.pointerId);
-                    const r = e.currentTarget.getBoundingClientRect();
-                    slide(Math.round(((e.clientX - r.left) / r.width) * 100));
+                    slide(Math.round(pos * 100));
+                  } else {
+                    inspect({
+                      x: range(Math.floor(pos * width), 0, width - 1),
+                      y: range(
+                        Math.floor(((e.clientY - r.top) * height) / r.height),
+                        0,
+                        height - 1,
+                      ),
+                    });
                   }
                 }}
                 onPointerMove={(e) => {
                   if (
                     movable &&
-                    e.currentTarget.hasPointerCapture(e.pointerId)
+                    e.currentTarget.hasPointerCapture(e.pointerId) &&
+                    !(zoom && e.pointerType === "touch")
                   ) {
                     const r = e.currentTarget.getBoundingClientRect();
                     slide(
@@ -280,31 +443,51 @@ export default function PixelProof() {
                   }
                 }}
               />
-              {view === "Split" && (
+              {view === "Split" && split > 0 && split < 100 && (
                 <span
+                  aria-hidden="true"
+                  className="proof-guide"
                   style={{
-                    pointerEvents: "none",
                     position: "absolute",
-                    top: "50%",
                     left: split + "%",
-                    transform: "translate(-50%,-50%)",
-                    padding: 9,
-                    borderRadius: 50,
-                    color: "#172132",
+                    top: 0,
+                    bottom: 0,
+                    width: 2,
+                    transform: "translateX(-50%)",
                     background: "white",
-                    boxShadow: "0 1px 12px #0003",
+                    pointerEvents: "none",
                   }}
                 >
-                  <ArrowLeftRight size={18} />
+                  <span className="proof-handle">
+                    <ArrowLeftRight size={18} />
+                  </span>
                 </span>
               )}
+              {!movable && point && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    pointerEvents: "none",
+                    left: (100 * (point.x + 0.5)) / width + "%",
+                    top: (100 * (point.y + 0.5)) / height + "%",
+                    transform: "translate(-50%,-50%)",
+                    width: 14,
+                    height: 14,
+                    border: "2px solid white",
+                    borderRadius: "50%",
+                    boxShadow: "0 0 0 1px black, inset 0 0 0 1px black",
+                  }}
+                />
+              )}
             </div>
-          </div>
-          {movable && (
-            <div className="row">
+          </section>
+          {movable ? (
+            <div className="row proof-slider" dir="ltr">
               <b>A</b>
               <input
                 aria-label={view + " position"}
+                aria-valuetext={split + "% A, " + (100 - split) + "% B"}
                 type="range"
                 style={{ flex: 1 }}
                 value={split}
@@ -312,27 +495,50 @@ export default function PixelProof() {
               />
               <b>B</b>
             </div>
+          ) : (
+            point &&
+            pixel && (
+              <div className="row proof-probe">
+                <button type="button" className="btn" onClick={focusPeak}>
+                  <Crosshair size={16} />
+                  Peak Δ {peak}
+                </button>
+                <output dir="ltr">
+                  X {point.x} · Y {point.y} · Δ {pixel.delta}
+                </output>
+                <code>A {pixel.a}</code>
+                <code>B {pixel.b}</code>
+                <span className="muted">Tap a pixel to inspect it.</span>
+              </div>
+            )
           )}
         </div>
         <aside className="panel stack bench-tools">
           <span className="eyebrow">Change report</span>
-          <div>
-            <strong
-              style={{
-                font: "700 44px var(--display)",
-                letterSpacing: "-.06em",
-              }}
-            >
-              {((stats.changed / Math.max(1, stats.total)) * 100).toFixed(2)}%
+          <div aria-live="polite">
+            <strong className="proof-percent">
+              {percent(count, width * height)}
             </strong>
             <p className="muted">
-              {stats.changed.toLocaleString("en-US")} changed pixels
+              {count.toLocaleString("en-US")} changed pixels
             </p>
           </div>
           <div className="row bench-space">
             <span>Changed region</span>
-            <code>{stats.area}</code>
+            {box ? (
+              <code dir="ltr">{box[2]} × {box[3]} px</code>
+            ) : (
+              <span>{peak ? "Within tolerance" : "Identical"}</span>
+            )}
           </div>
+          {box && (
+            <div className="row bench-space">
+              <span>Top left</span>
+              <code dir="ltr">
+                X {box[0]} · Y {box[1]}
+              </code>
+            </div>
+          )}
           <hr />
           <Field label={"Tolerance · " + tolerance + " / 255"}>
             <input
@@ -346,19 +552,42 @@ export default function PixelProof() {
             Ignore colour differences at or below this level in each RGB
             channel.
           </p>
+          <div className="bench-duo proof-options">
+            <Field label="Alignment">
+              <select
+                className="field"
+                value={center ? "center" : "top-left"}
+                onChange={(e) => {
+                  align(e.target.value === "center");
+                  inspect(null);
+                }}
+              >
+                <option value="top-left">Top left</option>
+                <option value="center">Center</option>
+              </select>
+            </Field>
+            <Field label="Background">
+              <select
+                className="field"
+                value={background}
+                onChange={(e) => paint(e.target.value)}
+              >
+                <option value="white">White</option>
+                <option value="black">Black</option>
+              </select>
+            </Field>
+          </div>
           {src.map((s, i) => (
-            <div className="row" key={i}>
-              <img
-                alt=""
-                width={70}
-                style={{ borderRadius: 6 }}
-                src={s.canvas.toDataURL("image/jpeg", 0.6)}
-              />
+            <div className="row proof-source" key={i}>
+              <img alt="" width={70} style={{ background }} src={s.thumbnail} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <b style={{ overflowWrap: "anywhere" }}>
-                  {i ? "B" : "A"} · {s.name}
+                  {i ? "B" : "A"} · <bdi translate="no">{s.name}</bdi>
                 </b>
                 <p className="muted">
+                  {(s.originalWidth !== s.canvas.width ||
+                    s.originalHeight !== s.canvas.height) &&
+                    s.originalWidth + " × " + s.originalHeight + " → "}
                   {s.canvas.width} × {s.canvas.height}
                 </p>
               </div>
@@ -367,13 +596,25 @@ export default function PixelProof() {
           <button
             type="button"
             className="btn"
-            onClick={() => set([...src].reverse())}
+            disabled={disabled}
+            onClick={() => {
+              set([...src].reverse());
+              nextSlot.current = 1 - nextSlot.current;
+            }}
           >
             <ArrowLeftRight size={15} /> Swap images
           </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={disabled}
+            onClick={exportReport}
+          >
+            <Download size={15} /> Export JSON
+          </button>
           <p className="bench-tip">
-            Images align at the top left on white. Large files scale to 3,200 px
-            on the long edge.
+            Drop or paste a pair of images. Large files scale to 3,200 px on the
+            long edge.
           </p>
         </aside>
       </div>
