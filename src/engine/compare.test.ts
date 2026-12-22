@@ -73,5 +73,7 @@ describe("the bench", () => {
     expect(found).toMatchObject({ result: { changed: 64 } });
     expect(cargo(found)).toHaveLength(1);
     expect(bench.answer({ kind: "hint", rowsA: 30, rowsB: 30 })).toEqual({ shift: null, lining: null });
+    expect(bench.answer({ kind: "probe", x: 6, y: 6, measure: "eye" })).toMatchObject({ a: [0, 0, 0], b: [255, 255, 255] });
+    expect(bench.answer({ kind: "probe", x: 40, y: 6, measure: "eye" })).toBeNull();
   });
 });

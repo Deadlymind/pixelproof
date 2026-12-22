@@ -1,0 +1,206 @@
+"use client";
+// The work on the table: what was opened, every step back and forth, and the
+// copy that this browser keeps of it.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { readCode } from "@/game/round";
+import { plural, t } from "@/i18n";
+import { type History, toast, useDraft, useHistory } from "@/kit";
+import type { Side } from "../engine/match";
+import { type Found, isImage } from "./gather";
+import { collect } from "./inbox";
+import { bringBack, draftName, keep } from "./keep";
+import { hold } from "./pictures";
+import { example, roundWork, setWork } from "./samples";
+import { type Arrival, isSet, makeId, type Pair, place, setSide, type Work } from "./work";
+
+export type Desk = {
+  work: History<Work>;
+  /** False until it is known what this visit starts with. */
+  ready: boolean;
+  /** The pair on the stage, or undefined while a whole set is on the table. */
+  pair: Pair | undefined;
+  /** Finds a place for pictures that came from anywhere. */
+  add: (coming: readonly Found[] | Promise<readonly Found[]>, side?: Side) => void;
+  /** Opens a pair of the set, or goes back to all of them. */
+  show: (id: string | null) => void;
+  /** One of the examples. */
+  load: (work: Work) => void;
+};
+
+const opens = () => t("PixelProof opens PNG, JPEG, WebP, AVIF, GIF and BMP.");
+/** Which pair of a set this entry in the browser's history shows. */
+const pairInHistory = (): string | null => (history.state as { pair?: string } | null)?.pair ?? null;
+
+function sampleOf(name: string | null): Work | null {
+  if (name === "set") return setWork();
+  const code = readCode(name);
+  return code ? roundWork(code) : null;
+}
+
+export function useDesk(): Desk {
+  const work = useHistory<Work>(example);
+  const { value, set, reset } = work;
+  const [ready, setReady] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
+  const latest = useRef({ value, open: null as string | null });
+
+  // An example that nobody has touched is not worth keeping, and it must not
+  // take the place of work that is.
+  const [given, setGiven] = useState<Work>(value);
+  const [keptFor, setKeptFor] = useState<Work | null>(null);
+  const changed = value !== given;
+  useEffect(() => {
+    if (ready && changed) setKeptFor(given);
+  }, [ready, changed, given]);
+  const worth = ready && (changed || keptFor === given) ? value : null;
+  const saved = useRef<Work | null>(null);
+  const draft = useDraft<Work>(draftName, worth, (found) => {
+    saved.current = found;
+  });
+  const warned = useRef(false);
+  const warn = useCallback(() => {
+    if (warned.current) return;
+    warned.current = true;
+    toast(t("This browser has no room to keep these pictures."), { description: t("They stay open here, but they are gone when you close the page."), duration: 9000 });
+  }, []);
+  useEffect(() => {
+    if (worth) keep(worth).catch(warn);
+  }, [worth, warn]);
+  useEffect(() => {
+    if (draft.refused && worth) warn();
+  }, [draft.refused, worth, warn]);
+
+  const pair = isSet(value) ? value.pairs.find(({ id }) => id === opened) : value.pairs[0];
+  useEffect(() => {
+    latest.current = { value, open: pair?.id ?? null };
+  });
+
+  const show = useCallback((id: string | null) => {
+    if (id === null) {
+      // The way back is the same as with the button of the browser.
+      if (pairInHistory()) history.back();
+      else setOpened(null);
+      return;
+    }
+    if (pairInHistory()) history.replaceState({ pair: id }, "");
+    else history.pushState({ pair: id }, "");
+    setOpened(id);
+  }, []);
+  useEffect(() => {
+    const turn = () => setOpened(pairInHistory());
+    window.addEventListener("popstate", turn);
+    return () => window.removeEventListener("popstate", turn);
+  }, []);
+
+  const put = useCallback(
+    (next: Work, open: string | null) => {
+      latest.current = { value: next, open };
+      set(next);
+      if (isSet(next) && !open && pairInHistory()) history.replaceState({}, "");
+      setOpened(open);
+    },
+    [set],
+  );
+
+  /** Pictures that arrive before the draft was read wait for it. */
+  const queue = useRef<(() => void)[] | null>([]);
+  const add = useCallback(
+    (coming: readonly Found[] | Promise<readonly Found[]>, side?: Side) => {
+      const take = (found: readonly Found[]) => {
+        const good = found.filter(({ file }) => isImage(file));
+        if (!good.length) {
+          toast.error(found.length ? t("None of these files is a picture.") : t("There are no pictures in that folder."), { description: opens() });
+          return;
+        }
+        const arrivals = good.map(({ path, file }): Arrival => {
+          const id = makeId();
+          hold(id, file);
+          return { picture: { id, name: file.name || t("Pasted picture") }, path, changedAt: file.lastModified, side };
+        });
+        const { value: now, open } = latest.current;
+        const placed = place(now, open, arrivals);
+        put(placed.work, placed.open);
+        const others = found.length - good.length;
+        const notes = [
+          placed.skipped ? plural(placed.skipped, "{count} picture of a difference was left out.", "{count} pictures of differences were left out.") : "",
+          others ? plural(others, "{count} file is not a picture and was left out.", "{count} files are not pictures and were left out.") : "",
+        ].filter(Boolean);
+        if (notes.length) toast(notes.join(" "));
+        else if (placed.what === "replaced") toast(t("{name} took the place of the picture before it.", { name: arrivals[0].picture.name }));
+      };
+      const start = () => {
+        Promise.resolve(coming)
+          .then(take)
+          .catch(() => toast.error(t("These files could not be read."), { description: opens() }));
+      };
+      if (queue.current) queue.current.push(start);
+      else start();
+    },
+    [put],
+  );
+
+  const load = useCallback(
+    (next: Work) => {
+      setGiven(next);
+      put(next, isSet(next) ? null : (next.pairs[0]?.id ?? null));
+    },
+    [put],
+  );
+
+  // What this visit starts with: the draft, and on top of it what the address asks for.
+  useEffect(() => {
+    if (!draft.ready) return;
+    let active = true;
+    const start = async () => {
+      const before = saved.current;
+      if (before) {
+        await bringBack(before).catch(() => undefined);
+        if (!active) return;
+        latest.current = { value: before, open: null };
+        setGiven(before);
+        reset(before);
+        const open = pairInHistory();
+        if (open && before.pairs.some(({ id }) => id === open)) setOpened(open);
+      }
+      const address = new URL(location.href);
+      const { searchParams } = address;
+      const wanted = sampleOf(searchParams.get("sample"));
+      const inbox = searchParams.has("inbox");
+      if (inbox || searchParams.has("sample")) {
+        searchParams.delete("inbox");
+        searchParams.delete("sample");
+        history.replaceState(history.state, "", address);
+      }
+      const found = inbox ? await collect().catch(() => []) : [];
+      if (!active) return;
+      if (wanted) load(wanted);
+      setReady(true);
+      const waiting = queue.current ?? [];
+      queue.current = null;
+      for (const go of waiting) go();
+      if (found.length) add(found);
+    };
+    void start();
+    return () => {
+      active = false;
+    };
+  }, [draft.ready, reset, load, add]);
+
+  return { work, ready, pair, add, show, load };
+}
+
+/** Puts one picture on one side of a pair. */
+export function useSide(desk: Desk): (side: Side, file: File) => void {
+  const { work, pair, show } = desk;
+  return (side, file) => {
+    if (!isImage(file)) {
+      toast.error(t("{name} is not a picture.", { name: file.name }), { description: opens() });
+      return;
+    }
+    const id = makeId();
+    hold(id, file);
+    const next = setSide(work.value, pair?.id ?? null, side, { id, name: file.name });
+    work.set(next.work);
+    if (isSet(next.work)) show(next.open);
+  };
+}

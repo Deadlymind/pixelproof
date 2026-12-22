@@ -1,7 +1,7 @@
 "use client";
 import { Link2, ScanSearch } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
-import type { Area } from "@/engine/areas";
+import { type Area, hit } from "@/engine/areas";
 import { compare, usual } from "@/engine/compare";
 import { paint } from "@/engine/paint";
 import { t } from "@/i18n";
@@ -9,7 +9,7 @@ import { copy } from "@/kit";
 import { drawScene, height, lettering, width } from "@/scenes";
 import { useLocale } from "@/use-locale";
 import { factor, Marks, type Miss } from "./Marks";
-import { clock, type Code, codeOf, daily, fresh, goal, hit, nameAreas, readCode, roundOf } from "./round";
+import { clock, type Code, codeOf, daily, fresh, goal, nameAreas, readCode, roundOf } from "./round";
 import "./game.css";
 
 type Side = "a" | "b";
@@ -128,6 +128,7 @@ export function Game() {
       setScores((before) => [...before, { found: all.length, seconds: time.current, ms: Math.max(1, Math.round(result.ms)) }]);
       setPhase("shown");
       setSaid("shown");
+      setMiss(null);
       for (const aim of [aims.a, aims.b]) if (aim.current) aim.current.style.display = "none";
     },
     [aims.a, aims.b, canvases.b],
@@ -236,6 +237,7 @@ export function Game() {
         // A press of Enter or Space counts no clicks: it marks where the crosshair is.
         onClick={(event) => mark(event.detail ? pointOf(event) : cross.current)}
       >
+        <img className="first" src={side === "a" ? "/samples/tonight-before.svg" : "/samples/tonight-after.svg"} alt="" width={width * factor} height={height * factor} fetchPriority="high" />
         <canvas ref={canvases[side]} width={width * factor} height={height * factor} />
       </button>
       <Marks areas={dealt?.areas ?? []} found={found} shown={phase === "shown"} miss={miss} unit={unit} aim={aims[side]} />
@@ -257,7 +259,18 @@ export function Game() {
       </div>
       <div className="strip">
         <p className="figure game-figure" data-by={phase === "shown" ? "engine" : "person"} aria-hidden="true" data-user-content="">
-          {phase === "shown" && last ? `${over ? scores.reduce((sum, { ms }) => sum + ms, 0) : last.ms} ms` : clock(seconds)}
+          {phase === "shown" && last ? (
+            <>
+              {over ? scores.reduce((sum, { ms }) => sum + ms, 0) : last.ms}
+              <small>ms</small>
+            </>
+          ) : (
+            <>
+              {clock(seconds).split(":")[0]}
+              <i />
+              {clock(seconds).split(":")[1]}
+            </>
+          )}
         </p>
         <div className="game-state">
           <div className="slots" aria-hidden="true">

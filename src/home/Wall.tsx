@@ -5,7 +5,7 @@ import { paint } from "@/engine/paint";
 import { plural, t } from "@/i18n";
 import { drawWall, wall, wallHeight, wallWidth } from "@/scenes";
 import { useLocale } from "@/use-locale";
-import { useSeen } from "./seen";
+import { useReady } from "./seen";
 
 const share = (result: Result | undefined) => (result ? result.changed / Math.max(1, result.compared) : -1);
 
@@ -15,18 +15,13 @@ export function Wall() {
   const list = useRef<HTMLOListElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   const places = useRef<Map<Element, DOMRect> | null>(null);
-  const near = useSeen(root);
-  const here = useSeen(root, "-160px");
+  const near = useReady(root);
   const [results, setResults] = useState<readonly Result[]>([]);
   const [order, setOrder] = useState<readonly number[]>(() => wall.map((_, index) => index));
 
-  useEffect(() => {
-    if (near) canvases.current.forEach((canvas, index) => canvas && drawWall(canvas, index, true, 1));
-  }, [near]);
-
   // One pair after another, a few per frame, so that the page keeps moving.
   useEffect(() => {
-    if (!here) return;
+    if (!near) return;
     let frame = 0;
     let index = 0;
     const done: Result[] = [];
@@ -55,7 +50,7 @@ export function Wall() {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [here]);
+  }, [near]);
 
   // Every screen slides from where it was to where it belongs now.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the order has changed
@@ -84,19 +79,21 @@ export function Wall() {
         </div>
       </div>
       <p className="wall-figures" role="status" data-user-content="">
-        {all ? `${plural(wall.length, "{count} pair compared", "{count} pairs compared")}, ${t("{changed} changed, {same} identical, {ms} milliseconds.", { changed, same: wall.length - changed, ms: Math.max(1, Math.round(ms)) })}` : t("{done} of {all} compared", { done: results.length, all: wall.length })}
+        {all ? `${plural(wall.length, "{count} pair compared", "{count} pairs compared")}, ${t("{changed} changed, {same} identical, {ms} milliseconds.", { changed, same: wall.length - changed, ms: Math.max(1, Math.round(ms)) })}` : results.length ? t("{done} of {all} compared", { done: results.length, all: wall.length }) : plural(wall.length, "{count} pair of screens", "{count} pairs of screens")}
       </p>
       <ol className="wall-grid" ref={list}>
         {order.map((index) => (
           <li key={wall[index].file} data-changed={results[index] ? results[index].changed > 0 : undefined}>
-            <canvas
-              ref={(canvas) => {
-                canvases.current[index] = canvas;
-              }}
-              width={wallWidth}
-              height={wallHeight}
-              aria-hidden="true"
-            />
+            <span className="wall-picture" aria-hidden="true">
+              <img className="first" src={`/samples/wall-${wall[index].file}.svg`} alt="" width={wallWidth} height={wallHeight} />
+              <canvas
+                ref={(canvas) => {
+                  canvases.current[index] = canvas;
+                }}
+                width={wallWidth}
+                height={wallHeight}
+              />
+            </span>
             <span className="wall-name" translate="no">
               {wall[index].file}.png
             </span>

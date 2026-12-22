@@ -168,3 +168,6 @@ export const tonight: Scene = {
     side(pen, is);
   },
 };
+
+/** What the example in the editor changed on this screen. The clock is among it, under a zone that ignores it. */
+export const exampleChanges = ["clock", "stripe", "buoy", "fog", "time", "bell"];

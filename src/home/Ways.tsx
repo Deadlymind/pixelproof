@@ -6,7 +6,7 @@ import { drawScene, height, lettering, scenes, width } from "@/scenes";
 import { canvasOf, drawView, isFound, type Layers, type View, viewNames } from "@/studio/views";
 import { Slide } from "@/ui/Slide";
 import { useLocale } from "@/use-locale";
-import { useEngine, useSeen } from "./seen";
+import { useEngine, useReady } from "./seen";
 
 const scale = 2;
 const changes = ["islet", "buoy", "whale", "compass", "legend", "house", "wind"];
@@ -22,7 +22,7 @@ export function Ways() {
   const language = useLocale();
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const seen = useSeen(root);
+  const seen = useReady(root);
   const engine = useEngine(seen);
   const [view, setView] = useState<(typeof shown)[number]>("split");
   const [split, setSplit] = useState(50);
@@ -102,6 +102,8 @@ export function Ways() {
         }}
         onPointerMove={drag}
       >
+        <img className="first" src="/samples/chart-before.svg" alt="" width={width * scale} height={height * scale} />
+        <img className="first ways-later" src="/samples/chart-after.svg" alt="" width={width * scale} height={height * scale} />
         <canvas ref={canvas} width={width * scale} height={height * scale} role="img" aria-label={t("A sea chart before and after seven changes")} />
         {view === "split" ? (
           <span className="edge" style={{ left: `${split}%` }} aria-hidden="true">

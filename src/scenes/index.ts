@@ -4,11 +4,11 @@ import { chart } from "./chart";
 import { height, type Scene, width } from "./fogbell";
 import { logbook } from "./logbook";
 import { Pen } from "./pen";
-import { tonight } from "./tonight";
+import { exampleChanges, tonight } from "./tonight";
 import { drawSmall, wall, wallHeight, wallWidth } from "./wall";
 
 export type { Change, Scene } from "./fogbell";
-export { height, wall, wallHeight, wallWidth, width };
+export { exampleChanges, height, wall, wallHeight, wallWidth, width };
 export const scenes: readonly Scene[] = [tonight, logbook, chart];
 
 /** The typeface of the page, for text on a canvas. Resolves when it has arrived, or when waiting would take too long. */

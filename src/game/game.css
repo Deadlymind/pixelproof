@@ -5,7 +5,7 @@
   grid-template-columns: 1fr 1fr;
 }
 .game > * {
-  --pic: clamp(320px, min(50cqi - 72px, (100svh - var(--head) - 326px) * 1.3913), 940px);
+  --pic: clamp(320px, min(50cqi - 2 * var(--gutter), (100svh - var(--head) - 326px) * 1.3913), 940px);
   --rim: calc((50cqi - var(--pic)) / 2);
 }
 .game h1 {
@@ -20,7 +20,8 @@
 .game h1 span {
   display: flex;
   align-items: end;
-  padding: 30px var(--rim) 22px;
+  padding-block: 30px 22px;
+  padding-inline: var(--rim) 20px;
   background: var(--field-before);
 }
 .game h1 span + span,
@@ -52,6 +53,7 @@
   aspect-ratio: 640 / 460;
 }
 .picture-button {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -60,11 +62,13 @@
   background: #0f2a3d;
   cursor: crosshair;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .picture-button:focus-visible {
   outline-color: #ffffff;
 }
 .picture canvas {
+  position: relative;
   width: 100%;
   height: 100%;
 }
@@ -152,6 +156,13 @@
 .find-tag {
   fill: #d6006c;
 }
+.find[data-by="person"] .find-tag {
+  fill: #ffd400;
+  stroke: #15151a;
+}
+.find[data-by="person"] text {
+  fill: #15151a;
+}
 .find text {
   fill: #ffffff;
   text-anchor: middle;
@@ -175,6 +186,21 @@
 .game-figure[data-by="engine"] {
   color: var(--after-text);
 }
+/* The dots of the typeface, two of them, instead of its rather busy colon. */
+.game-figure i {
+  display: inline-block;
+  width: 0.1em;
+  height: 0.7em;
+  margin-inline: 0.05em 0.09em;
+  background:
+    radial-gradient(circle closest-side, currentColor 94%, transparent) 0 0.16em / 0.1em 0.1em no-repeat,
+    radial-gradient(circle closest-side, currentColor 94%, transparent) 0 0.44em / 0.1em 0.1em no-repeat;
+}
+.game-figure small {
+  margin-inline-start: 0.35em;
+  font: 750 0.3em / 1 var(--type);
+  letter-spacing: -0.02em;
+}
 .game-state {
   display: grid;
   gap: 8px;
@@ -192,6 +218,7 @@
   gap: 7px;
 }
 .slots span {
+  flex: none;
   width: 24px;
   height: 24px;
   border: 2px solid var(--edge);
@@ -213,6 +240,7 @@
   margin-inline-start: 10px;
   color: var(--muted);
   font-size: 15px;
+  white-space: nowrap;
 }
 .game-actions {
   display: grid;
@@ -291,7 +319,7 @@
     grid-template-columns: 1fr;
   }
   .game > * {
-    --pic: min(100cqi - 32px, max(358px, (100svh - 344px) / 2 * 1.3913));
+    --pic: min(100cqi - 32px, max(358px, (100svh - 404px) / 2 * 1.3913));
     --rim: calc((100cqi - var(--pic)) / 2);
   }
   .game h1 {
@@ -307,7 +335,11 @@
   .game h1 span {
     display: block;
     padding: 0;
-    background: none !important;
+    background: none;
+  }
+  .game h1 span + span,
+  .game[data-phase="shown"] h1 span {
+    background: none;
   }
   .side {
     padding-block: 0 10px;
@@ -347,11 +379,11 @@
     line-height: 1.35;
   }
   .slots {
-    gap: 4px;
+    gap: 3px;
   }
   .slots span {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
   }
   .slots small {
     margin-inline-start: 5px;

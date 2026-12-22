@@ -119,16 +119,16 @@ test.describe("the rest of the home page", () => {
     const pixel = page.locator(".pixel");
     await pixel.scrollIntoViewIfNeeded();
     await expect(pixel.getByText("The later screen sits 1 pixel lower.")).toBeVisible();
-    await expect(pixel.locator("strong")).not.toHaveText("0.00%");
+    await expect(pixel.locator("strong")).toHaveText(/^\d\d,\d{3}$/);
     await page.waitForTimeout(300);
     await shoot(page, "app-pixel");
     await pixel.getByRole("button", { name: "Find the shift" }).click();
     await expect(pixel.getByRole("status")).toHaveText(/^The two screens lie exactly on each other\. Found in \d+ milliseconds\.$/);
-    await expect(pixel.locator("strong")).toHaveText("0.00%");
+    await expect(pixel.locator("strong")).toHaveText("0");
     await pixel.getByRole("button", { name: "Move it somewhere else" }).click();
-    await expect(pixel.locator("strong")).not.toHaveText("0.00%");
+    await expect(pixel.locator("strong")).not.toHaveText("0");
     await pixel.getByRole("button", { name: "Find the shift" }).click();
-    await expect(pixel.locator("strong")).toHaveText("0.00%");
+    await expect(pixel.locator("strong")).toHaveText("0");
   });
 
   test("compares a wall of screens and sorts it", async ({ page }) => {

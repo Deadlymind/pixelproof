@@ -119,3 +119,23 @@ export function inReadingOrder<T extends Box>(boxes: readonly T[]): T[] {
   }
   return sorted;
 }
+
+/** How far a point lies outside a box. 0 when it is inside. */
+export const distanceTo = (box: Box, x: number, y: number): number => Math.hypot(Math.max(box.x - x, 0, x - (box.x + box.w)), Math.max(box.y - y, 0, y - (box.y + box.h)));
+
+/**
+ * The box that a tap means, or -1 when it hit nothing. `reach` forgives a thick
+ * finger. Of several boxes on top of each other it is the smallest.
+ */
+export function hit(boxes: readonly Box[], x: number, y: number, reach: number): number {
+  let best = -1;
+  let nearest = reach;
+  boxes.forEach((box, index) => {
+    const away = distanceTo(box, x, y);
+    if (away > nearest) return;
+    if (away === nearest && best >= 0 && box.w * box.h > boxes[best].w * boxes[best].h) return;
+    nearest = away;
+    best = index;
+  });
+  return best;
+}

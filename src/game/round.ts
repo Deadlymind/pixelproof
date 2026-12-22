@@ -1,6 +1,6 @@
 // A round is one screen and seven things that changed on it. Both follow from
 // a single number, so a round can be sent as a link and drawn again anywhere.
-import type { Area } from "../engine/areas";
+import { type Area, distanceTo } from "../engine/areas";
 import { type Change, type Scene, scenes } from "../scenes";
 
 export const goal = 7;
@@ -58,24 +58,6 @@ export function nameAreas(areas: readonly Area[], changes: readonly Change[], sc
     if (best) left.delete(best);
     return best;
   });
-}
-
-/** How far a point lies outside a box. 0 when it is inside. */
-export const distanceTo = (box: { x: number; y: number; w: number; h: number }, x: number, y: number): number =>
-  Math.hypot(Math.max(box.x - x, 0, x - (box.x + box.w)), Math.max(box.y - y, 0, y - (box.y + box.h)));
-
-/** The area that a tap means, or -1 when it hit nothing. `reach` forgives a thick finger. */
-export function hit(areas: readonly Area[], x: number, y: number, reach: number): number {
-  let best = -1;
-  let nearest = reach;
-  areas.forEach((area, index) => {
-    const away = distanceTo(area, x, y);
-    if (away <= nearest) {
-      nearest = away;
-      best = index;
-    }
-  });
-  return best;
 }
 
 /** 72 seconds as 1:12. */

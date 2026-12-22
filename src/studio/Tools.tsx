@@ -1,0 +1,75 @@
+"use client";
+import { ChevronDown, Columns3, FileText, FolderInput, FolderOpen, FolderOutput, Images, ImageUp, Redo2, Undo2 } from "lucide-react";
+import { type ReactNode, useRef } from "react";
+import { t } from "@/i18n";
+import { Menu, type MenuItem } from "@/ui/Menu";
+import type { Side } from "../engine/match";
+import { fromField, type Found } from "./gather";
+import { example, setWork } from "./samples";
+import type { Desk } from "./useDesk";
+
+/** Undo, redo and everything that brings pictures in. */
+export function Steps({ desk, pick, pickFolder }: { desk: Desk; pick: () => void; pickFolder: (side: Side) => void }) {
+  const { undo, redo, canUndo, canRedo } = desk.work;
+  return (
+    <div className="steps">
+      <button type="button" className="icon-button" aria-label="Undo" title={canUndo ? "Undo" : "Nothing to undo"} disabled={!canUndo} onClick={undo}>
+        <Undo2 size={20} aria-hidden="true" />
+      </button>
+      <button type="button" className="icon-button" aria-label="Redo" title={canRedo ? "Redo" : "Nothing to redo"} disabled={!canRedo} onClick={redo}>
+        <Redo2 size={20} aria-hidden="true" />
+      </button>
+      <Menu
+        label="Open"
+        className="icon-button"
+        button={<FolderOpen size={20} aria-hidden="true" />}
+        items={[
+          { id: "files", title: t("Open pictures"), more: t("Two make a pair, more are matched by name."), icon: <ImageUp size={20} aria-hidden="true" />, run: pick },
+          { id: "before", title: t("Folder with the earlier pictures"), icon: <FolderInput size={20} aria-hidden="true" />, run: () => pickFolder("a") },
+          { id: "after", title: t("Folder with the later pictures"), icon: <FolderOutput size={20} aria-hidden="true" />, run: () => pickFolder("b") },
+          { id: "example", title: t("Example pair"), icon: <FileText size={20} aria-hidden="true" />, run: () => desk.load(example()) },
+          { id: "set", title: t("Example with 24 pairs"), icon: <Images size={20} aria-hidden="true" />, run: () => desk.load(setWork()) },
+        ]}
+      />
+    </div>
+  );
+}
+
+/** The main export, always in the same corner, and the other ways out beside it. */
+export function Out({ label, icon, ready, run, items, children }: { label: string; icon: ReactNode; ready: boolean; run: () => void; items: readonly (MenuItem | false)[]; children?: ReactNode }) {
+  return (
+    <div className="out">
+      <button type="button" className="button main" disabled={!ready} title={ready ? undefined : t("There is nothing to download yet.")} onClick={run}>
+        {icon}
+        <span data-user-content="">{label}</span>
+      </button>
+      <Menu label="More ways to export" className="button main out-more" button={<ChevronDown size={20} aria-hidden="true" />} items={items}>
+        {children}
+      </Menu>
+    </div>
+  );
+}
+
+export const threeIcon = <Columns3 size={20} aria-hidden="true" />;
+
+/** Hidden fields that ask for a whole folder. */
+export function useFolders(onFound: (found: Found[], side: Side) => void): { field: ReactNode; pickFolder: (side: Side) => void } {
+  const inputs = { a: useRef<HTMLInputElement>(null), b: useRef<HTMLInputElement>(null) };
+  const field = (["a", "b"] as const).map((side) => (
+    <input
+      key={side}
+      ref={inputs[side]}
+      type="file"
+      hidden
+      multiple
+      webkitdirectory=""
+      data-folder={side}
+      onChange={(event) => {
+        const found = fromField([...(event.currentTarget.files ?? [])]);
+        event.currentTarget.value = "";
+        if (found.length) onFound(found, side);
+      }}
+    />
+  ));
+  return { field, pickFolder: (side) => inputs[side].current?.click() };
+}

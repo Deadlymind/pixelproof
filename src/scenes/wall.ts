@@ -184,7 +184,7 @@ export function drawSmall(pen: Pen, index: number, after: boolean): void {
   const { kind, look, slip } = wall[index];
   const changed = after && slip === "item";
   pen.box(0, 0, wallWidth, wallHeight, tint.ground);
-  pen.at(0, after && slip === "shift" ? 0.5 : after && slip === "banner" ? 24 : 0, () => kinds[kind](pen, look, changed || (after && slip === "repaint")));
+  pen.at(0, after && slip === "shift" ? 1 : after && slip === "banner" ? 24 : 0, () => kinds[kind](pen, look, changed || (after && slip === "repaint")));
   if (after && slip === "banner") {
     pen.box(0, 26, wallWidth, 24, tint.lamp);
     line(pen, 14, 35, 150, tint.night, 6);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areasOf, inReadingOrder } from "./areas";
+import { areasOf, distanceTo, hit, inReadingOrder } from "./areas";
 import { changed } from "./diff";
 
 /** A map from a drawing: # is a changed pixel. */
@@ -82,4 +82,26 @@ describe("changed areas", () => {
 it("keeps boxes on one line together although their tops differ", () => {
   const box = (x: number, y: number, h = 20) => ({ x, y, w: 10, h });
   expect(inReadingOrder([box(50, 0), box(0, 4), box(0, 40), box(90, 2)]).map(({ x, y }) => [x, y])).toEqual([[0, 4], [50, 0], [90, 2], [0, 40]]);
+});
+
+describe("taps", () => {
+  const boxes = [
+    { x: 10, y: 10, w: 20, h: 10 },
+    { x: 60, y: 10, w: 10, h: 10 },
+  ];
+  it("measure from the rim of a box", () => {
+    expect(distanceTo(boxes[0], 15, 15)).toBe(0);
+    expect(distanceTo(boxes[0], 33, 24)).toBe(5);
+  });
+  it("take the nearest box within reach", () => {
+    expect(hit(boxes, 34, 12, 10)).toBe(0);
+    expect(hit(boxes, 52, 12, 30)).toBe(1);
+    expect(hit(boxes, 45, 40, 10)).toBe(-1);
+  });
+  it("take the smaller of two boxes that lie on each other", () => {
+    const large = { x: 0, y: 0, w: 100, h: 100 };
+    expect(hit([large, ...boxes], 65, 15, 0)).toBe(2);
+    expect(hit([...boxes, large], 65, 15, 0)).toBe(1);
+    expect(hit([...boxes, large], 90, 90, 0)).toBe(2);
+  });
 });

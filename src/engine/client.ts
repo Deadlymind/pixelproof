@@ -1,6 +1,7 @@
 // Talks to the worker, one question at a time.
-import { type Answer, type Answers, type Ask, Bench, cargo, type Frames, type Hint } from "./bench";
+import { type Answer, type Answers, type Ask, Bench, cargo, type Frames, type Hint, type Probe } from "./bench";
 import type { CompareOptions } from "./compare";
+import type { Measure } from "./diff";
 import type { Look } from "./paint";
 import type { Lining } from "./rows";
 
@@ -14,6 +15,8 @@ export class Engine {
   private count = 0;
   private queued: { options: CompareOptions; look: Look | null; give: (found: Answers["compare"] | null) => void; refuse: (error: unknown) => void } | null = null;
   private busy = false;
+  /** Counts the pairs that were handed over, to tell whether an answer still belongs to the newest one. */
+  turn = 0;
 
   constructor() {
     try {
@@ -55,6 +58,7 @@ export class Engine {
 
   /** Hands the pixels over. They belong to the worker from here on. */
   load(frames: Frames): Promise<null> {
+    this.turn += 1;
     return this.ask<"load">({ kind: "load", frames });
   }
 
@@ -87,6 +91,10 @@ export class Engine {
 
   paint(look: Look): Promise<Answers["paint"]> {
     return this.ask<"paint">({ kind: "paint", look });
+  }
+
+  probe(x: number, y: number, measure: Measure): Promise<Probe | null> {
+    return this.ask<"probe">({ kind: "probe", x, y, measure });
   }
 
   hint(rowsA: number, rowsB: number): Promise<Hint> {

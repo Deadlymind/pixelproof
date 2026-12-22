@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { scenes, wall } from "../scenes";
-import { clock, codeOf, daily, distanceTo, goal, hit, nameAreas, readCode, roundOf } from "./round";
+import { clock, codeOf, daily, goal, nameAreas, readCode, roundOf } from "./round";
 
 describe("the screens", () => {
   it("have enough changes to choose from, each with its own name", () => {
@@ -38,21 +38,12 @@ describe("a round", () => {
   });
 });
 
-describe("taps", () => {
+describe("the seven areas", () => {
   const areas = [
     { x: 10, y: 10, w: 20, h: 10, pixels: 1 },
     { x: 60, y: 10, w: 10, h: 10, pixels: 1 },
   ];
-  it("measure from the rim of a box", () => {
-    expect(distanceTo(areas[0], 15, 15)).toBe(0);
-    expect(distanceTo(areas[0], 33, 24)).toBe(5);
-  });
-  it("take the nearest area within reach", () => {
-    expect(hit(areas, 34, 12, 10)).toBe(0);
-    expect(hit(areas, 52, 12, 30)).toBe(1);
-    expect(hit(areas, 45, 40, 10)).toBe(-1);
-  });
-  it("give every area the name of the change it comes from", () => {
+  it("get the name of the change it comes from", () => {
     const changes = [
       { id: "b", says: "B", at: [32, 7] as const },
       { id: "a", says: "A", at: [8, 7] as const },

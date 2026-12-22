@@ -25,6 +25,10 @@ describe("finding partners by name", () => {
     // A page that happens to be called "new" is no sign of a side.
     expect(pairs("monday/new.png", "monday/home.png", "friday/new.png", "friday/home.png")).toEqual(["home: friday/home.png | monday/home.png", "new: friday/new.png | monday/new.png"]);
   });
+  it("lets the folders decide about a file that is only called a or b", () => {
+    expect(pairs("old/a.png", "old/b.png", "new/b.png", "new/a.png")).toEqual(["a: old/a.png | new/a.png", "b: old/b.png | new/b.png"]);
+    expect(pairs("new/home/before.png", "new/home/after.png")).toEqual(["new/home: new/home/before.png | new/home/after.png"]);
+  });
   it("matches folders for each side further down", () => {
     expect(pairs("shots/before/home.png", "shots/after/home.png")).toEqual(["shots/home: shots/before/home.png | shots/after/home.png"]);
   });
@@ -41,7 +45,7 @@ describe("finding partners by name", () => {
         { name: "home", a: "1", b: "3" },
         { name: "new-user", a: "2", b: "4" },
       ],
-      loose: [{ id: "5", side: "b" }],
+      loose: [{ id: "5", side: "b", name: "extra" }],
       skipped: [],
     });
   });
@@ -49,13 +53,17 @@ describe("finding partners by name", () => {
     expect(pairs("home-1.4.png", "home-1.5.png", "cart-1.4.png", "cart-1.5.png")).toEqual(["cart: cart-1.4.png | cart-1.5.png", "home: home-1.4.png | home-1.5.png"]);
     expect(pairs("green home.png", "blue home.png", "green cart.png", "blue cart.png", "green faq.png", "blue faq.png")).toEqual(["cart: blue cart.png | green cart.png", "faq: blue faq.png | green faq.png", "home: blue home.png | green home.png"]);
   });
+  it("takes a name without any mark as the other half", () => {
+    expect(pairs("home.png", "home-new.png")).toEqual(["home: home.png | home-new.png"]);
+    expect(pairs("home.png", "home-old.png")).toEqual(["home: home-old.png | home.png"]);
+  });
   it("keeps what has no partner, and a second copy", () => {
     const found = match(files("home.before.png", "home.after.png", "home (before).png", "cart.before.png", "about.png"));
     expect(found.pairs).toHaveLength(1);
     expect(found.loose).toEqual([
-      { id: "home (before).png", side: "a" },
-      { id: "cart.before.png", side: "a" },
-      { id: "about.png", side: null },
+      { id: "home (before).png", side: "a", name: "home" },
+      { id: "cart.before.png", side: "a", name: "cart" },
+      { id: "about.png", side: null, name: "about" },
     ]);
   });
   it("has nothing to say about nothing", () => {

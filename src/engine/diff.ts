@@ -48,6 +48,8 @@ export type Diff = {
   peakAt: Point | null;
   /** Average distance over all compared pixels. */
   mean: number;
+  /** The same two figures for the colour channel that moved the most, from 0 to 255. */
+  channel: { max: number; mean: number };
 };
 
 /** The YIQ distance between black and white, so that this step is 100. */
@@ -112,6 +114,8 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
   let changes = 0;
   let edges = 0;
   let sum = 0;
+  let most = 0;
+  let sumOfMost = 0;
   let peak = 0;
   let peakAt = -1;
   for (let at = 0, i = 0; at < total; at += 1, i += 4) {
@@ -123,7 +127,8 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
     const r = a[i] - b[i];
     const g = a[i + 1] - b[i + 1];
     const c = a[i + 2] - b[i + 2];
-    const strength = byEye ? seen(r, g, c) : Math.max(Math.abs(r), Math.abs(g), Math.abs(c));
+    const channel = Math.max(Math.abs(r), Math.abs(g), Math.abs(c));
+    const strength = byEye ? seen(r, g, c) : channel;
     if (zone) {
       if (strength > limit || forced) {
         map[at] = hidden;
@@ -131,6 +136,8 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
       }
       continue;
     }
+    if (channel > most) most = channel;
+    sumOfMost += channel;
     sum += byEye ? Math.sqrt(strength) : strength;
     if (strength > peak) {
       peak = strength;
@@ -161,6 +168,7 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
     peak: Math.min(100, scale(byEye ? Math.sqrt(peak) : peak)),
     peakAt: peakAt < 0 ? null : { x: peakAt % width, y: Math.floor(peakAt / width) },
     mean: compared ? scale(sum / compared) : 0,
+    channel: { max: most, mean: compared ? sumOfMost / compared : 0 },
   };
 }
 

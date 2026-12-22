@@ -28,22 +28,9 @@
 .ways-switch label:has(:checked) {
   color: var(--ink);
 }
-.ways-switch input,
-.choice input {
-  appearance: none;
+.ways-switch input {
   width: 24px;
   height: 24px;
-  margin: 0;
-  border: 2.5px solid var(--edge);
-  border-radius: 50%;
-  cursor: pointer;
-}
-.ways-switch input:checked {
-  border-color: #15151a;
-  background: var(--find);
-}
-.dark .ways-switch input:checked {
-  border-color: var(--find);
 }
 .ways-picture {
   position: relative;
@@ -51,13 +38,16 @@
   grid-row: 1 / 4;
   align-self: start;
   overflow: hidden;
-  background: #cbe4e6;
 }
 .ways-picture[data-view="split"] {
   cursor: ew-resize;
   touch-action: pan-y;
 }
+.ways-later {
+  clip-path: inset(0 0 0 50%);
+}
 .ways-picture canvas {
+  position: relative;
   width: 100%;
   height: auto;
 }
@@ -152,6 +142,9 @@
   letter-spacing: -0.045em;
   line-height: 1;
 }
+.pixel-share:empty {
+  height: clamp(56px, 6.2vw, 92px);
+}
 .pixel-text > [role="status"] {
   min-height: 3.1em;
   color: var(--ink);
@@ -161,25 +154,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 18px 26px;
-}
-.pad {
-  display: flex;
-  direction: ltr;
-}
-.pad button {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-inline-start: -2px;
-  padding: 0;
-  border: 2px solid var(--edge);
-  background: transparent;
-  color: inherit;
-}
-.pad button:hover {
-  background: var(--find);
-  color: var(--on-find);
 }
 .pixel-pictures {
   position: relative;
@@ -191,9 +165,9 @@
   direction: ltr;
 }
 .pixel-picture canvas {
+  position: relative;
   width: 100%;
   height: auto;
-  background: #ffffff;
 }
 .pixel-spot {
   position: absolute;
@@ -209,6 +183,9 @@
   height: auto;
   border: 3px solid var(--find);
   background: #ffffff;
+}
+.pixel-lens[data-empty] {
+  visibility: hidden;
 }
 
 /* The wall */
@@ -249,14 +226,17 @@
   font-size: 14px;
   line-height: 1.35;
 }
-.wall-grid canvas {
+.wall-picture {
+  position: relative;
   grid-column: 1 / -1;
+  outline: 1px solid var(--line);
+}
+.wall-picture canvas {
+  position: relative;
   width: 100%;
   height: auto;
-  outline: 1px solid var(--line);
-  background: #eef3f0;
 }
-.wall-grid li[data-changed="true"] canvas {
+.wall-grid li[data-changed="true"] .wall-picture {
   outline: 2px solid var(--after);
 }
 .wall-name {
@@ -359,7 +339,7 @@
     gap: 2px;
     font-size: 13px;
   }
-  .wall-grid canvas {
+  .wall-picture {
     margin-bottom: 4px;
   }
   .button {

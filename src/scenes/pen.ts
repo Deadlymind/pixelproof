@@ -15,6 +15,10 @@ export class Pen {
     c.direction = rtl() ? "rtl" : "ltr";
   }
 
+  protected shape(path: string): Path2D {
+    return new Path2D(path);
+  }
+
   box(x: number, y: number, w: number, h: number, colour: string, radius: number | number[] = 0): void {
     this.c.fillStyle = colour;
     this.c.beginPath();
@@ -41,14 +45,14 @@ export class Pen {
 
   fill(path: string, colour: string): void {
     this.c.fillStyle = colour;
-    this.c.fill(new Path2D(path));
+    this.c.fill(this.shape(path));
   }
 
   line(path: string, colour: string, width = 1, dash: number[] = []): void {
     this.c.strokeStyle = colour;
     this.c.lineWidth = width;
     this.c.setLineDash(dash);
-    this.c.stroke(new Path2D(path));
+    this.c.stroke(this.shape(path));
     this.c.setLineDash([]);
   }
 

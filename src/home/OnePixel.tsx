@@ -1,13 +1,13 @@
 "use client";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { percent, type Result, usual } from "@/engine/compare";
+import { type Result, usual } from "@/engine/compare";
 import { frameOf, unmoved } from "@/engine/frame";
 import { plural, t } from "@/i18n";
 import { drawScene, height, lettering, scenes, width } from "@/scenes";
 import { canvasOf } from "@/studio/views";
 import { useLocale } from "@/use-locale";
-import { useEngine, useSeen } from "./seen";
+import { useEngine, useReady } from "./seen";
 
 const scale = 2;
 const wide = width * scale;
@@ -31,7 +31,7 @@ export function OnePixel() {
   const root = useRef<HTMLElement>(null);
   const picture = useRef<HTMLCanvasElement>(null);
   const magnifier = useRef<HTMLCanvasElement>(null);
-  const seen = useSeen(root);
+  const seen = useReady(root);
   const engine = useEngine(seen);
   const [screen, setScreen] = useState<HTMLCanvasElement | null>(null);
   /** Where the later screen really sits, and how far it has been moved back. */
@@ -141,10 +141,14 @@ export function OnePixel() {
   return (
     <section className="pixel" ref={root}>
       <div className="pixel-text">
-        <h2>One pixel lower, and everything differs</h2>
+        <h2>One pixel lower, and every letter differs</h2>
         <p>Both screens are the same. The later one only slipped, and a plain comparison calls every letter a change. PixelProof notices the slip and moves the picture back.</p>
         <p className="pixel-share" data-user-content="">
-          <strong>{outcome ? percent(outcome.result.changed, outcome.result.compared, language) : "0.00%"}</strong> <span>{t("of all pixels differ")}</span>
+          {outcome ? (
+            <>
+              <strong>{outcome.result.changed.toLocaleString(language)}</strong> <span>{plural(outcome.result.changed, "pixel differs", "pixels differ")}</span>
+            </>
+          ) : null}
         </p>
         <p role="status" data-user-content="">
           {place} {search?.shift && aligned ? t("Found in {ms} milliseconds.", { ms: search.ms }) : ""}
@@ -179,10 +183,11 @@ export function OnePixel() {
       </div>
       <div className="pixel-pictures">
         <div className="pixel-picture" onPointerMove={(event) => (event.pointerType === "mouse" ? look(event) : undefined)} onPointerDown={look}>
+          <img className="first" src="/samples/logbook-shifted.svg" alt="" width={wide} height={tall} />
           <canvas ref={picture} width={wide} height={tall} role="img" aria-label={t("Everything that differs between the two screens, in magenta")} />
           <span className="pixel-spot" aria-hidden="true" style={{ left: `${((spot.x - lens / 2) / wide) * 100}%`, top: `${((spot.y - lens / 2) / tall) * 100}%`, width: `${(lens / wide) * 100}%`, height: `${(lens / tall) * 100}%` }} />
         </div>
-        <canvas className="pixel-lens" ref={magnifier} width={lens * zoom} height={lens * zoom} role="img" aria-label={t("The marked spot magnified: cyan is the earlier screen, magenta the later one")} />
+        <canvas className="pixel-lens" data-empty={outcome ? undefined : ""} ref={magnifier} width={lens * zoom} height={lens * zoom} role="img" aria-label={t("The marked spot magnified: cyan is the earlier screen, magenta the later one")} />
       </div>
     </section>
   );
