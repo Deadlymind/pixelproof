@@ -46,7 +46,7 @@ function Slot({ side, name, size, broken, onFile }: { side: Side; name: string; 
   return (
     <>
       <button type="button" className="slot" data-side={side} data-user-content="" title={name ? `${name}\n${t("Choose another picture")}` : undefined} onClick={() => input.current?.click()}>
-        <strong>{title}</strong> <span className="slot-name">{name || t("Choose a picture")}</span> {name ? <small>{broken ? t("Could not be opened") : measured}</small> : null}
+        <strong>{title}</strong> <span className="slot-name">{name ? <bdi>{name}</bdi> : t("Choose a picture")}</span> {name ? <small>{broken ? t("Could not be opened") : measured}</small> : null}
         <ImageUp size={18} aria-hidden="true" />
       </button>
       <input

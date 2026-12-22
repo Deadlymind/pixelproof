@@ -71,19 +71,21 @@ const broken = (page: Page) =>
       // Names that are only read aloud.
       if (element.offsetWidth < 2) continue;
       const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-      const lines = new Set<number>();
+      const parts: DOMRect[] = [];
       for (let node = texts.nextNode(); node; node = texts.nextNode()) {
         if (node.parentElement?.closest(".unseen")) continue;
         for (const word of (node.nodeValue ?? "").matchAll(/\S+/g)) {
           const range = document.createRange();
           range.setStart(node, word.index);
           range.setEnd(node, word.index + word[0].length);
-          const tops = [...range.getClientRects()].filter((box) => box.width > 1).map((box) => Math.round(box.top));
+          const boxes = [...range.getClientRects()].filter((box) => box.width > 1);
+          const tops = boxes.map((box) => box.top);
           if (tops.length && Math.max(...tops) - Math.min(...tops) > 4) found.push(word[0]);
-          if (tops.length) lines.add(Math.min(...tops));
+          parts.push(...boxes);
         }
       }
-      if (element.matches(".figure") && Math.max(...lines) - Math.min(...lines) > element.offsetHeight / 2) found.push(element.textContent ?? "");
+      // All parts of a figure stand beside each other, also a small unit at its foot.
+      if (element.matches(".figure") && parts.length && Math.max(...parts.map((box) => box.top)) > Math.min(...parts.map((box) => box.bottom))) found.push(element.textContent ?? "");
     }
     return found;
   });

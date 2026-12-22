@@ -75,7 +75,7 @@ describe("comparing two pictures", () => {
   });
   it("knows of differences in a zone that would not have counted anyway", () => {
     const found = run(new Sheet(20, 10), new Sheet(20, 10).box(1, 1, 3, 3, [250, 250, 250]), { tolerance: 5, zones: [{ x: 0, y: 0, w: 6, h: 6 }] });
-    expect(found).toMatchObject({ changed: 0, faint: 0, hidden: [0], covered: 9 });
+    expect(found).toMatchObject({ changed: 0, faint: 0, hidden: [9], covered: 9 });
   });
   it("takes zones that hang over the rim, or lie outside", () => {
     const b = new Sheet(8, 8).box(0, 0, 8, 8);

@@ -44,6 +44,8 @@ export type Page = {
 /** The name under which the file knows its typeface. */
 export const family = "Host Grotesk";
 const forHtml = (text: string): string => text.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
+/** A name keeps the order of its letters, also between Arabic words. */
+const nameTag = (name: string): string => `<bdi>${forHtml(name)}</bdi>`;
 
 const style = `
 :root{color-scheme:light;--side:clamp(16px,4vw,56px)}
@@ -138,14 +140,14 @@ export function htmlReport({ language, rtl, title, heading, lead, figure, result
     const marks = areas.map(({ box }, number) => `<div class="mark${box.y / height < 0.05 ? " low" : ""}" style="${place(box)}"><b>${number + 1}</b></div>`);
     const rows = areas.map(({ size, more }, number) => `<li><b>${number + 1}</b>${forHtml(size)}<span>${forHtml(more)}</span></li>`);
     return `<article id="pair-${index + 1}">
-<div class="head"><div><h2>${forHtml(name)}${share ? `<b>${forHtml(share)}</b>` : ""}</h2>${[figures, note].filter(Boolean).map((line) => `<p>${forHtml(line)}</p>`).join("")}</div><fieldset><legend>${forHtml(words.view)}</legend>${radio("split", words.split, true)}${radio("difference", words.difference)}</fieldset></div>
+<div class="head"><div><h2>${nameTag(name)}${share ? `<b>${forHtml(share)}</b>` : ""}</h2>${[figures, note].filter(Boolean).map((line) => `<p>${forHtml(line)}</p>`).join("")}</div><fieldset><legend>${forHtml(words.view)}</legend>${radio("split", words.split, true)}${radio("difference", words.difference)}</fieldset></div>
 <div class="stage" data-view="split"><div class="pair">${picture("before", before, words.before)}${picture("after", after, words.after)}${picture("difference", difference, words.difference)}<input type="range" min="0" max="100" step="0.1" value="50" aria-label="${forHtml(words.position)}"><i class="edge">${handle}</i>${zones.map((zone) => `<div class="zone${(zone.y + zone.h) / height > 0.95 ? " high" : ""}" style="${place(zone)}"><b>${forHtml(words.ignored)}</b></div>`).join("")}${marks.join("")}</div></div>
 ${rows.length ? `<details${rows.length > 12 ? "" : " open"}><summary>${forHtml(words.areas)}</summary><ol class="areas">${rows.join("")}</ol></details>` : ""}
 </article>`;
   });
-  const others = lists.filter(({ names }) => names.length).map(({ title: kind, names, lines }) => `<section><h3>${forHtml(kind)}</h3><p>${names.map(forHtml).join(lines ? "<br>" : ", ")}</p></section>`);
+  const others = lists.filter(({ names }) => names.length).map(({ title: kind, names, lines }) => `<section><h3>${forHtml(kind)}</h3><p>${lines ? names.map(forHtml).join("<br>") : names.map(nameTag).join(", ")}</p></section>`);
   const most = Math.max(...pairs.map(({ part }) => part), 1e-9);
-  const index = pairs.length > 1 ? `<nav>${pairs.map(({ name, share, part }, at) => `<a href="#pair-${at + 1}"><span>${forHtml(name)}</span><i style="--part:${(part / most).toFixed(4)}"></i><b>${forHtml(share)}</b></a>`).join("")}</nav>` : "";
+  const index = pairs.length > 1 ? `<nav>${pairs.map(({ name, share, part }, at) => `<a href="#pair-${at + 1}"><span>${nameTag(name)}</span><i style="--part:${(part / most).toFixed(4)}"></i><b>${forHtml(share)}</b></a>`).join("")}</nav>` : "";
   const { path, width: wide } = squares(figure);
   return `<!doctype html>
 <html lang="${forHtml(language)}"${rtl ? ' dir="rtl"' : ""}>

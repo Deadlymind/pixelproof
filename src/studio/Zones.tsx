@@ -9,7 +9,7 @@ import type { Zone } from "./work";
 
 type Props = {
   zones: readonly Zone[];
-  /** Changed pixels that each zone leaves out. */
+  /** Pixels that differ in each zone. */
   hidden: readonly number[];
   chosen: string | null;
   drawing: boolean;
@@ -52,7 +52,7 @@ export function Zones({ zones, hidden, chosen, drawing, pairs, language, onChoos
             <li key={zone.id} data-on={zone.id === chosen || undefined}>
               <button type="button" className="zone-name" aria-pressed={zone.id === chosen} onClick={() => onChoose(zone.id)}>
                 <strong>{t("Zone {number}", { number: index + 1 })}</strong>
-                <small>{plural(hidden[index] ?? 0, "{total} changed pixel ignored", "{total} changed pixels ignored", { total: (hidden[index] ?? 0).toLocaleString(language) })}</small>
+                <small>{plural(hidden[index] ?? 0, "{total} different pixel ignored", "{total} different pixels ignored", { total: (hidden[index] ?? 0).toLocaleString(language) })}</small>
               </button>
               {pairs > 1 ? (
                 <button type="button" className="icon-button" aria-label={plural(pairs, "Use zone {number} on {count} pair", "Use zone {number} on all {count} pairs", { number: index + 1 })} title={plural(pairs, "Use zone {number} on {count} pair", "Use zone {number} on all {count} pairs", { number: index + 1 })} onClick={() => onEverywhere(zone)}>

@@ -9,6 +9,7 @@ import type { Side } from "../engine/match";
 import { type Found, isImage } from "./gather";
 import { collect } from "./inbox";
 import { bringBack, draftName, keep, tidy } from "./keep";
+import { nameIn } from "./names";
 import { hold } from "./pictures";
 import { example, roundWork, setWork } from "./samples";
 import { type Arrival, blank, type From, isEmpty, isSet, makeId, nothing, type Pair, place, setSide, startsAnew, type Work } from "./work";
@@ -154,7 +155,7 @@ export function useDesk(): Desk {
           };
           toast(t("Both pictures went into the open set."), { description: notes.join(" ") || undefined, action: { label: t("Compare only these two"), onClick: alone } });
         } else if (notes.length) toast(notes.join(" "));
-        else if (placed.what === "replaced") toast(t("{name} took the place of the picture before it.", { name: arrivals[0].picture.name }));
+        else if (placed.what === "replaced") toast(t("{name} took the place of the picture before it.", { name: nameIn(arrivals[0].picture.name) }));
       };
       const start = () => {
         Promise.resolve(coming)
@@ -221,7 +222,7 @@ export function useSide(desk: Desk): (side: Side, file: File) => void {
   const { work, pair, show } = desk;
   return (side, file) => {
     if (!isImage(file)) {
-      toast.error(t("{name} is not a picture.", { name: file.name }), { description: opens() });
+      toast.error(t("{name} is not a picture.", { name: nameIn(file.name) }), { description: opens() });
       return;
     }
     const id = makeId();

@@ -5,6 +5,7 @@ import type { Side } from "../engine/match";
 import { plural, t } from "@/i18n";
 import { copy, fileName, save, toast, useCommands } from "@/kit";
 import { Begin } from "./Begin";
+import { nameIn } from "./names";
 import { type Order, Overview } from "./Overview";
 import { markdown, type Measured, setRecord } from "./report";
 import { Out, Steps } from "./Tools";
@@ -83,8 +84,8 @@ export function SetDesk({ desk, outcomes, language, order, onOrder, onOpen, pick
         onPairUp={(first, second) => work.set((now) => pairUp(now, first.id, second.id))}
         onSwap={({ id }: Pair) => work.set((now) => changePair(now, id, swap))}
         onSwapAll={turnAll}
-        onSeparate={(pair) => act((now) => separate(now, pair.id), t("The two pictures of {name} are without a partner now.", { name: pair.name }))}
-        onRemove={(pair) => act((now) => removePair(now, pair.id), t("{name} was removed.", { name: pair.name }))}
+        onSeparate={(pair) => act((now) => separate(now, pair.id), t("The two pictures of {name} are without a partner now.", { name: nameIn(pair.name) }))}
+        onRemove={(pair) => act((now) => removePair(now, pair.id), t("{name} was removed.", { name: nameIn(pair.name) }))}
         pick={pick}
         pickFolder={pickFolder}
       />

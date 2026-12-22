@@ -34,17 +34,20 @@ const avif =
   "AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAAA+gABAAAAAAAAADgAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABhdjAxAAAAAA5waXRtAAAAAAABAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAEAAAAAwAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAABAbWRhdBIACgk4FX+9pAQ0GkAyKUSAkNKgADyAAQDUZ5IXpLN00oi4ACsaUvhd5Z7sZpLC0odPukcbATqA";
 const gif = "R0lGODlhQAAwAIEAAExpcQB/qP/UAAAAACH5BAUAAAAALAAAAABAADAAAAJljI+py+0Po5y02ouz3rz7D4biSJbmiabqigjuC8fyDJP0jcd2ztN7D3z9gsAhkWc84pJK36jZY0J1z+myanWKsjcp15sFW8VTMtTcRCvVRzbRHYQXWfS6/Y7P6/f8vv8PGCi4UQAAOw==";
 
-test("opens every kind of picture that the FAQ names, and all of them look the same", async ({ page }) => {
+test("opens every kind of picture that the FAQ names, and tells an exact copy from a compressed one", async ({ page }) => {
   const problems = watch(page);
   await page.goto("/editor/");
   await settle(page);
   await expect(page.locator(".studio")).toHaveAttribute("data-ready", "true");
-  const kinds = [packed("jpeg.after.jpg", "image/jpeg", jpeg), packed("webp.after.webp", "image/webp", webp), packed("avif.after.avif", "image/avif", avif), packed("gif.after.gif", "image/gif", gif), bitmap("bitmap.after.bmp"), drawn("vector.after.svg", 16)];
+  const exact = [packed("webp.after.webp", "image/webp", webp), packed("gif.after.gif", "image/gif", gif), bitmap("bitmap.after.bmp"), drawn("vector.after.svg", 16)];
+  // These two look alike, but their colours are not quite those of the PNG.
+  const pressed = [packed("jpeg.after.jpg", "image/jpeg", jpeg), packed("avif.after.avif", "image/avif", avif)];
   // The last one differs, or nobody would notice if all of them came out empty.
-  const all = [...kinds, drawn("moved.after.svg", 8)];
+  const all = [...exact, ...pressed, drawn("moved.after.svg", 8)];
   await page.locator('.studio > input[type="file"]:not([data-folder])').setInputFiles(all.flatMap((after) => [flag(after.name.replace(/after\..+$/, "before.png")), after]));
   await expect(page.locator(".tiles > li")).toHaveCount(all.length);
-  await expect(page.locator(".tiles > li[data-state=same]")).toHaveCount(kinds.length);
+  await expect(page.locator(".tiles > li[data-state=same] .tile-share")).toHaveText(exact.map(() => "Identical"));
+  await expect(page.locator(".tiles > li[data-state=within] .tile-share")).toHaveText(pressed.map(() => /^Within tolerance, up to [0-4]\.\d%$/));
   await expect(page.locator(".tiles > li[data-state=changed]")).toHaveCount(1);
   await page.locator(".tiles > li[data-state=changed] .tile").click();
   await expect(page.getByRole("button", { name: /^After moved\.after\.svg/ })).toBeVisible();

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { labelsOf } from "./names";
+import { setDictionary } from "@/i18n";
+import { labelsOf, nameIn } from "./names";
 
 const picture = (path: string) => ({ id: path, name: path.split("/").at(-1) ?? "", path });
 
@@ -16,5 +17,14 @@ describe("what the two pictures of a pair are called", () => {
   it("is the plain name when nothing else is known", () => {
     expect(labelsOf({ a: { id: "a", name: "cart.png" }, b: { id: "b", name: "cart.png" } })).toEqual({ a: "cart.png", b: "cart.png" });
     expect(labelsOf({ a: picture("monday/cart.png"), b: null })).toEqual({ a: "cart.png", b: "" });
+  });
+});
+
+describe("a name inside a sentence", () => {
+  it("keeps the order of its parts between Arabic words", () => {
+    expect(nameIn("1.4/cart.png")).toBe("1.4/cart.png");
+    setDictionary("ar", {});
+    expect(nameIn("1.4/cart.png")).toBe("\u20681.4/cart.png\u2069");
+    setDictionary("en", {});
   });
 });

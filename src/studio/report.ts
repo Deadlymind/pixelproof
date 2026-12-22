@@ -2,7 +2,7 @@
 import { plural, t } from "@/i18n";
 import { shareOf } from "../engine/compare";
 import type { Box } from "../engine/diff";
-import { labelsOf } from "./names";
+import { labelsOf, nameIn } from "./names";
 import { figuresText, layingText, leftOutText, shareText, shortText } from "./says";
 import { type Judged, reasonsOf, stateOf } from "./truth";
 import type { Pair, Picture, Settings } from "./work";
@@ -64,7 +64,7 @@ function outcomeRecord(measured: Measured) {
     ...(full === null ? {} : { differentAtFullSizePixels: full }),
     changedAreas: result.areas.map((area, index) => ({ number: index + 1, ...plainBox(area), changedPixels: area.pixels, strongestDifference: area.peak })),
     areasNotListed: result.more,
-    ignoredZones: pair.zones.map(({ box }, index) => ({ number: index + 1, ...plainBox(box), changedPixels: result.hidden[index] ?? 0 })),
+    ignoredZones: pair.zones.map(({ box }, index) => ({ number: index + 1, ...plainBox(box), differentPixels: result.hidden[index] ?? 0 })),
   };
 }
 
@@ -116,17 +116,17 @@ export const byChange = <T extends Judged>(list: readonly T[]): T[] => {
   return [...list].sort((one, two) => rank[stateOf(two)] - rank[stateOf(one)] || shareOf(two.result) - shareOf(one.result) || two.result.changed - one.result.changed || two.result.peak - one.result.peak);
 };
 
-/** Characters that mean something in a Markdown table. */
-const safe = (text: string): string => text.replace(/([\\`*_{}[\]<>|#])/g, "\\$1").replace(/\s+/g, " ");
+/** Without characters that mean something in a Markdown table, and without those that nobody sees. */
+const safe = (text: string): string => text.replace(/[\u2068\u2069]/g, "").replace(/([\\`*_{}[\]<>|#])/g, "\\$1").replace(/\s+/g, " ");
 
 export const setTitle = (changed: number, all: number): string => plural(all, "{changed} of {count} picture changed", "{changed} of {count} pictures changed", { changed });
 /** The result of one pair behind its name. */
-export const pairTitle = (name: string, judged: Judged): string => (judged.result.changed ? t("{name}: {share} changed", { name, share: shareText(judged.result) }) : t("{name}: {result}", { name, result: shortText(judged) }));
+export const pairTitle = (name: string, judged: Judged): string => (judged.result.changed ? t("{name}: {share} changed", { name: nameIn(name), share: shareText(judged.result) }) : t("{name}: {result}", { name: nameIn(name), result: shortText(judged) }));
 
 /** Which two files these are, how they were laid on each other, and what was left out on purpose. */
 export function noteText(measured: Measured): string {
   const { a, b } = labelsOf(measured.pair);
-  return `${t("{before} compared with {after}.", { before: a, after: b })} ${layingText(measured.pair, measured)}`.trim();
+  return `${t("{before} compared with {after}.", { before: nameIn(a), after: nameIn(b) })} ${layingText(measured.pair, measured)}`.trim();
 }
 
 /** A table for a ticket or a pull request. Only pictures without any difference are left out of it, and counted below. */

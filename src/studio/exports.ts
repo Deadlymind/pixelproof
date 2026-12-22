@@ -6,7 +6,7 @@ import { onCopy } from "../engine/ruler";
 import { directionOf } from "../scenes/pen";
 import { drawPlain, type Fields } from "./draw";
 import { family, htmlReport, type Page } from "./html";
-import { labelsOf } from "./names";
+import { labelsOf, nameIn } from "./names";
 import { prove, release } from "./prove";
 import { noteText, pairTitle, setTitle } from "./report";
 import { areasText, countText, figuresText, shareText, shortText, sizeText } from "./says";
@@ -136,7 +136,7 @@ export async function reportPage(work: Work, tell: (done: number, all: number) =
     try {
       const state = stateOf(proved);
       if (state !== "changed" && !only) {
-        if (state === "within") within.push(t("{name}: {result}", { name: pair.name, result: shortText(proved) }));
+        if (state === "within") within.push(t("{name}: {result}", { name: nameIn(pair.name), result: shortText(proved) }));
         else same.push(pair.name);
         return;
       }

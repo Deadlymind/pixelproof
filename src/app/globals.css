@@ -62,6 +62,7 @@
   box-sizing: border-box;
 }
 html {
+  -webkit-tap-highlight-color: rgb(125 130 145 / 0.28);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-behavior: smooth;
@@ -240,11 +241,12 @@ img {
     var(--dot) 0 0.44em / 0.1em 0.1em no-repeat;
 }
 .figure i[data-mark=" "] {
-  width: 0.22em;
+  width: 0.09em;
 }
 .figure small {
   margin-inline-start: 0.35em;
-  font: 750 0.3em / 1 var(--type);
+  /* It takes no height of its own, or the figure would grow when its unit arrives. */
+  font: 750 0.3em / 0 var(--type);
   letter-spacing: -0.02em;
 }
 .figure small[data-mark="%"] {

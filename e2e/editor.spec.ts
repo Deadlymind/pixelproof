@@ -95,7 +95,7 @@ test("opens with an example: the areas can be stepped through, ignored, and brou
   await expect(said(page)).toContainText("4 changed areas");
   await page.getByRole("tab", { name: "Zones" }).click();
   await expect(page.locator(".zone-list > li")).toHaveCount(2);
-  await expect(page.locator(".zone-list > li").nth(1)).toContainText(/\d+ changed pixels ignored/);
+  await expect(page.locator(".zone-list > li").nth(1)).toContainText(/\d+ different pixels ignored/);
   await page.waitForTimeout(400);
   await shoot(page, "app-editor-zones");
   await page.keyboard.press("ControlOrMeta+z");
@@ -157,8 +157,8 @@ test("shows the pair in every view", async ({ page }) => {
   await expect(edges).not.toBeChecked();
   await page.keyboard.press("Space");
   await expect(edges).toBeChecked();
-  await page.getByRole("slider", { name: "Join areas closer than" }).fill("120");
-  await expect(said(page)).toContainText(/^[1-4] changed areas?/);
+  await page.getByRole("slider", { name: "Join areas closer than" }).fill("1");
+  await expect(said(page)).toContainText(/^\d\d changed areas/);
   await page.getByRole("button", { name: "Back to the usual settings" }).click();
   await expect(said(page)).toContainText("5 changed areas");
   // A tolerance that forgives everything, and the way back from it.
@@ -451,13 +451,12 @@ const shortages = {
   },
   "for a canvas, which then stays empty": () => {
     const read = CanvasRenderingContext2D.prototype.getImageData;
-    let refused = 0;
+    // The first canvas that anybody reads never held anything.
+    let empty: CanvasRenderingContext2D | null = null;
     CanvasRenderingContext2D.prototype.getImageData = function (x: number, y: number, width: number, height: number) {
       const found = read.call(this, x, y, width, height);
-      if (refused < 1) {
-        refused += 1;
-        found.data.fill(0);
-      }
+      empty ??= this;
+      if (empty === this) found.data.fill(0);
       return found;
     };
   },
@@ -506,7 +505,7 @@ test("ignores a change in the corner with a zone that ends where the picture end
   await page.keyboard.press("i");
   await expect(said(page)).toContainText("Only in ignored zones");
   const { data } = await dataOf(page);
-  expect(data).toMatchObject({ state: "within-tolerance", notCounted: ["ignored-zones"], changedPixels: 0, ignoredZones: [{ x: 0, y: 0, width: 34, height: 16, changedPixels: 360 }] });
+  expect(data).toMatchObject({ state: "within-tolerance", notCounted: ["ignored-zones"], changedPixels: 0, ignoredZones: [{ x: 0, y: 0, width: 34, height: 16, differentPixels: 360 }] });
 });
 
 test("ignores a zone that was drawn with the mouse, and moves it with the keyboard", async ({ page }) => {

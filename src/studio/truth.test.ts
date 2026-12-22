@@ -113,7 +113,12 @@ describe("what the report says about a pair", () => {
     const { frame, compared } = { frame: pair.composed.frame, compared: pair.result.compared };
     expect(layingText(pair.pair, pair)).toBe("The later picture was moved: 5 px up. 1 ignored zone, 100 pixels.");
     expect(frame.width * frame.height - 5 * 60 - 100).toBe(compared);
-    expect(record(pair, defaults)).toMatchObject({ offset: { x: 0, y: -5 }, rowsWithoutCounterpart: 5, ignoredZones: [{ x: 0, y: 20, width: 10, height: 10, changedPixels: 9 }], inIgnoredZonesPixels: 9 });
+    expect(record(pair, defaults)).toMatchObject({ offset: { x: 0, y: -5 }, rowsWithoutCounterpart: 5, ignoredZones: [{ x: 0, y: 20, width: 10, height: 10, differentPixels: 9 }], inIgnoredZonesPixels: 9 });
+  });
+  it("counts faint differences in a zone as well, the same number in both places", () => {
+    const faint = judge("clock", note(), note().box(2, 2, 4, 4, [250, 250, 250]).box(6, 2, 2, 4), { pair: zone(0, 0, 10, 10) });
+    expect(record(faint, defaults)).toMatchObject({ state: "within-tolerance", changedPixels: 0, ignoredZones: [{ differentPixels: 24 }], inIgnoredZonesPixels: 24 });
+    expect(resultText(faint, "white")).toBe("24 pixels differ in ignored zones.");
   });
   it("is in the data of a set too", () => {
     const [found] = setRecord([pair], { broken: [], loose: [] }, defaults).results;

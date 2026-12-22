@@ -50,9 +50,9 @@ export type Diff = {
   faintPeak: number;
   /** Pixels that look alike, but let a different amount of the background through. */
   clear: number;
-  /** Changed pixels that each zone keeps out of the result. */
+  /** Every pixel in each zone that is not the same, however little. */
   hidden: number[];
-  /** Every pixel in a zone that is not the same, however little. */
+  /** All of them together. */
   covered: number;
   /** The strongest change. When nothing counts, it is the strongest of what was left out. */
   peak: number;
@@ -129,7 +129,6 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
   let edges = 0;
   let faint = 0;
   let clear = 0;
-  let covered = 0;
   let sum = 0;
   let most = 0;
   let sumOfMost = 0;
@@ -146,7 +145,7 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
     const forced = extra !== null && extra[at] === 1;
     if (one[at] === two[at] && !forced) {
       if (veil !== null && veil[at]) {
-        if (zone) covered += 1;
+        if (zone) kept[zone - 1] += 1;
         else clear += 1;
       }
       continue;
@@ -157,11 +156,8 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
     const channel = Math.max(Math.abs(r), Math.abs(g), Math.abs(c));
     const strength = byEye ? seen(r, g, c) : channel;
     if (zone) {
-      covered += 1;
-      if (strength > limit || forced) {
-        map[at] = hidden;
-        kept[zone - 1] += 1;
-      }
+      kept[zone - 1] += 1;
+      if (strength > limit || forced) map[at] = hidden;
       continue;
     }
     if (channel > most) most = channel;
@@ -202,7 +198,7 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
     faintPeak: percentOf(faintPeak),
     clear,
     hidden: kept,
-    covered,
+    covered: kept.reduce((all, count) => all + count, 0),
     peak: percentOf(changes ? peak : Math.max(softPeak, faintPeak)),
     peakAt: top < 0 ? null : { x: top % width, y: Math.floor(top / width) },
     mean: compared ? ((sum / compared) * 100) / (byEye ? Math.sqrt(full) : 255) : 0,

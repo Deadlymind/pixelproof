@@ -7,7 +7,7 @@ import { plural, t } from "@/i18n";
 import { Choice } from "@/ui/Choice";
 import { Figure } from "@/ui/Figure";
 import { Menu } from "@/ui/Menu";
-import { labelsOf } from "./names";
+import { labelsOf, nameIn } from "./names";
 import { fileOf } from "./pictures";
 import { setTitle } from "./report";
 import { shortText, timeText } from "./says";
@@ -58,6 +58,8 @@ export function Overview(props: Props) {
   const most = Math.max(0.0001, ...pairs.map(share));
   const shown = [...(filter === "all" ? pairs : are(filter))].sort((one, two) => (by === "change" ? weight(two) - weight(one) : 0) || byName(one.name, two.name));
   const number = (value: number) => value.toLocaleString(language);
+  /** Until every pair has a result, nobody knows how many changed. */
+  const early = pairs.some(({ id }) => !of.has(id));
 
   if (!pairs.length) return <OneSide {...props} />;
   return (
@@ -66,7 +68,7 @@ export function Overview(props: Props) {
         <Figure text={String(changed.length)} />
         <div className="overview-text" data-user-content="">
           <p role="status">
-            <strong>{setTitle(changed.length, pairs.length)}</strong> <span>{done < all ? t("{done} of {all} compared", { done: number(done), all: number(all) }) : timeText(ms)}</span>
+            <strong>{early ? plural(changed.length, "{count} changed so far", "{count} changed so far") : setTitle(changed.length, pairs.length)}</strong> <span>{done < all ? t("{done} of {all} compared", { done: number(done), all: number(all) }) : timeText(ms)}</span>
           </p>
           <div className="map" aria-hidden="true">
             {pairs.map((pair) => (
@@ -138,16 +140,18 @@ function Tile({ pair, outcome, part, onOpen, onSwap, onSeparate, onRemove }: Til
       <button type="button" className="tile" onClick={onOpen}>
         <span className="tile-picture">{outcome?.state === "done" && outcome.thumb ? <img src={outcome.thumb} alt="" width={480} height={345} /> : outcome?.state === "broken" ? <span>{outcome.text}</span> : null}</span>
         <span className="tile-bar" aria-hidden="true" style={{ "--part": part } as CSSProperties} />
-        <span className="tile-name">{pair.name}</span>
+        <span className="tile-name">
+          <bdi>{pair.name}</bdi>
+        </span>
         <span className="tile-share">{share}</span>
       </button>
       <div className="tile-foot">
         <span className="tile-files">
           <span data-side="a">
-            <span className="unseen">{t("Before")}</span> {names.a}
+            <span className="unseen">{t("Before")}</span> <bdi>{names.a}</bdi>
           </span>
           <span data-side="b">
-            <span className="unseen">{t("After")}</span> {names.b}
+            <span className="unseen">{t("After")}</span> <bdi>{names.b}</bdi>
           </span>
         </span>
         <Menu
@@ -174,7 +178,7 @@ function LooseEnds({ loose, onPairUp }: { loose: readonly Loose[]; onPairUp: Pro
     <section className="loose">
       <h2>Without a partner</h2>
       <p data-user-content="" role="status">
-        {one ? t("Now choose the partner of {name}.", { name: one.name }) : t("Nothing with the same name was found for these. Choose two to compare them.")}
+        {one ? t("Now choose the partner of {name}.", { name: nameIn(one.name) }) : t("Nothing with the same name was found for these. Choose two to compare them.")}
       </p>
       <ul data-user-content="">
         {loose.map((picture) => (
@@ -191,7 +195,7 @@ function LooseEnds({ loose, onPairUp }: { loose: readonly Loose[]; onPairUp: Pro
               }}
             >
               <Preview id={picture.id} />
-              <span>{picture.path}</span>
+              <bdi>{picture.path}</bdi>
             </button>
           </li>
         ))}
@@ -227,7 +231,7 @@ function OneSide({ work, onPairUp, pick, pickFolder }: Props) {
         {loose.slice(0, 12).map(({ id, path }) => (
           <li key={id}>
             <Preview id={id} />
-            <span>{path}</span>
+            <bdi>{path}</bdi>
           </li>
         ))}
       </ul>

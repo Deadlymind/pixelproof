@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setDictionary } from "@/i18n";
 import { Sheet } from "../engine/picture.fixture";
 import { htmlReport, type Page } from "./html";
 import { judge } from "./judged.fixture";
@@ -27,7 +28,7 @@ describe("the record of a pair", () => {
       changedPercent: 1.2766,
       changedBounds: { x: 4, y: 6, width: 5, height: 3 },
       changedAreas: [{ number: 1, x: 4, y: 6, width: 5, height: 3, changedPixels: 15 }],
-      ignoredZones: [{ number: 1, x: 30, y: 20, width: 5, height: 5, changedPixels: 0 }],
+      ignoredZones: [{ number: 1, x: 30, y: 20, width: 5, height: 5, differentPixels: 0 }],
       maxChannelDelta: 255,
       peakAt: { x: 4, y: 6 },
     });
@@ -59,6 +60,14 @@ describe("a set", () => {
     expect(markdown([measured("a*b", 5)], defaults)).toBe("**a\\*b: 1.28% changed**\n\n1 changed area. 15 of 1,175 pixels changed. a\\*b.old.png compared with a\\*b.new.png. 1 ignored zone, 25 pixels.");
     expect(markdown([measured("same", 0)], defaults)).toBe("**same: Identical**\n\nBoth pictures are the same in every pixel. same.old.png compared with same.new.png. 1 ignored zone, 25 pixels.");
   });
+  it("brings no invisible letters into a ticket", () => {
+    setDictionary("ar", {});
+    const [text, note] = [markdown([measured("home", 5)], defaults), noteText(measured("home", 5))];
+    setDictionary("en", {});
+    expect(note).toContain("\u2068home.old.png\u2069");
+    expect(text).toContain("home.old.png");
+    expect(text).not.toMatch(/[\u2066-\u2069]/);
+  });
   it("tells two files with the same name apart by their folders", () => {
     const [a, b] = ["monday", "friday"].map((folder) => ({ id: folder, name: "cart.png", path: `${folder}/cart.png` }));
     const pair = judge("cart", new Sheet(4, 4), new Sheet(4, 4), { pair: { a, b } });
@@ -79,12 +88,12 @@ describe("the page", () => {
   it("shows names as they are, whatever is in them", () => {
     expect(page).not.toContain("<script>alert");
     expect(page).toContain("a&#34;&#62;&#60;script&#62;alert(1)");
-    expect(page).toContain("<p>&#60;b&#62;, home</p>");
+    expect(page).toContain("<p><bdi>&#60;b&#62;</bdi>, <bdi>home</bdi></p>");
     expect(page).not.toContain("Nothing");
   });
   it("says how much changed beside each name, unless the head has said it", () => {
-    expect(page).toContain("<h2>two<b>1.24%</b></h2>");
-    expect(htmlReport({ ...head, pairs: [{ ...pair, name: "Before and after", share: "" }], lists: [], words })).toContain("<h2>Before and after</h2>");
+    expect(page).toContain("<h2><bdi>two</bdi><b>1.24%</b></h2>");
+    expect(htmlReport({ ...head, pairs: [{ ...pair, name: "Before and after", share: "" }], lists: [], words })).toContain("<h2><bdi>Before and after</bdi></h2>");
   });
   it("brings its typeface along", () => {
     expect(page).toContain('<style>@font-face{font-family:"Host Grotesk"}');
