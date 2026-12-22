@@ -10,7 +10,11 @@ const questions = [
   },
   {
     ask: "Why does it find changes that I cannot see?",
-    answer: "Usually because the screenshots were saved as JPEG, which changes many colours a little, or because letters were smoothed in another way. Save screenshots as PNG, leave “Ignore soft edges” on, and raise the tolerance until the noise is gone.",
+    answer: "Usually because the screenshots were saved as JPEG, which changes many colours a little, or because letters were smoothed in another way. Save screenshots as PNG, leave “Ignore soft edges” on, and raise the tolerance until the noise is gone. For JPEG and WebP files the list offers the tolerance that clears it.",
+  },
+  {
+    ask: "What is the difference between “Identical” and “Within tolerance”?",
+    answer: "Identical means that every pixel of the two files is the same. If something differs without counting, the result says so and why: colours within the tolerance, soft edges, ignored zones, transparency, or rows that a move left without a counterpart. One click counts them too.",
   },
   {
     ask: "Everything lights up although little has changed. What now?",
@@ -18,11 +22,11 @@ const questions = [
   },
   {
     ask: "How are images of different sizes compared?",
-    answer: "They are laid on each other at the top left, or in the middle if you prefer. Where only one of them has something, it is compared with the background, white or black, and counts as a change unless it looks the same.",
+    answer: "They are laid on each other at the top left, or in the middle if you prefer. What only one of them has always counts as changed, and a checkerboard shows where the other one ends.",
   },
   {
     ask: "Which files can I open, and how large may they be?",
-    answer: "PNG, JPEG, WebP, AVIF, GIF, BMP and whatever else your browser can show. Up to 16 million pixels are compared as they are, such as a page 1,280 pixels wide and 12,500 pixels long. Larger pictures are made smaller first, both by the same factor, and the editor tells you.",
+    answer: "PNG, JPEG, WebP, AVIF, GIF, BMP and SVG. Up to 16 million pixels are compared as they are, such as a page 1,280 pixels wide and 12,500 pixels long. Larger pictures are made smaller first, both by the same factor, and the editor tells you. Places and sizes are still those of your files. Of an animation the first picture is compared.",
   },
   {
     ask: "How many pictures can I compare at once?",

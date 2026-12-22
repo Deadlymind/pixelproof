@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Bench, cargo } from "./bench";
-import { compare, percent, shareOf, usual } from "./compare";
+import { clearing, compare, percent, shareOf, usual } from "./compare";
 import { cyan, magenta, paint } from "./paint";
 import { Sheet } from "./picture.fixture";
 
@@ -12,8 +12,8 @@ describe("the whole comparison", () => {
     const b = new Sheet(60, 40).box(4, 4, 6, 5).box(30, 20, 10, 2);
     const { result } = compare(a.data, b.data, 60, 40, options);
     expect(result.areas).toEqual([
-      { x: 4, y: 4, w: 6, h: 5, pixels: 30 },
-      { x: 30, y: 20, w: 10, h: 2, pixels: 20 },
+      { x: 4, y: 4, w: 6, h: 5, pixels: 30, peak: 100 },
+      { x: 30, y: 20, w: 10, h: 2, pixels: 20, peak: 100 },
     ]);
     expect(shareOf(result)).toBeCloseTo((100 * 50) / 2400, 6);
     expect(result.ms).toBeGreaterThanOrEqual(0);
@@ -22,6 +22,23 @@ describe("the whole comparison", () => {
     const { result } = compare(new Sheet(5, 5).data, new Sheet(5, 5).box(0, 0, 5, 5).data, 5, 5, { ...options, zones: [{ x: 0, y: 0, w: 5, h: 5 }] });
     expect(result).toMatchObject({ compared: 0, changed: 0, areas: [], hidden: [25] });
     expect(shareOf(result)).toBe(0);
+  });
+});
+
+describe("the tolerance that clears the specks of a compressed picture", () => {
+  const speck = (steps: number) => [255 - steps, 255 - steps, 255 - steps] as const;
+  const a = new Sheet(80, 40);
+  const b = new Sheet(80, 40).box(4, 4, 1, 1, speck(20)).box(30, 9, 2, 1, speck(37)).box(60, 20, 9, 9);
+  const found = (tolerance: number) => compare(a.data, b.data, 80, 40, { ...options, tolerance }).result;
+  it("is as high as the strongest speck, and leaves real changes alone", () => {
+    expect(found(5).areas).toHaveLength(3);
+    const needed = clearing(found(5).areas, 5);
+    expect(needed).toBe(15);
+    expect(found(needed ?? 0).areas).toEqual([{ x: 60, y: 20, w: 9, h: 9, pixels: 81, peak: 100 }]);
+  });
+  it("is not offered when there are none", () => {
+    expect(clearing(found(15).areas, 15)).toBeNull();
+    expect(clearing([], 5)).toBeNull();
   });
 });
 

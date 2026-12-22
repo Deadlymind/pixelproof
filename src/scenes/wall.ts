@@ -5,6 +5,8 @@ import type { Pen } from "./pen";
 
 export const wallWidth = 320;
 export const wallHeight = 230;
+/** Pixels of a file for each unit of the drawing. The home page and the editor compare the same files, so both get the same figures. */
+export const wallScale = 2.5;
 
 type Kind = "list" | "map" | "gauges" | "tide" | "bars" | "gallery" | "form" | "night";
 type Slip = "item" | "shift" | "banner" | "repaint" | "swap";

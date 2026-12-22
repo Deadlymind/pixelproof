@@ -3,15 +3,15 @@
 import { Braces, FileCode, Table } from "lucide-react";
 import type { Side } from "../engine/match";
 import { plural, t } from "@/i18n";
-import { copy, fileName, save, useCommands } from "@/kit";
-import { setTitle, tableWords } from "./exports";
+import { copy, fileName, save, toast, useCommands } from "@/kit";
+import { Begin } from "./Begin";
 import { type Order, Overview } from "./Overview";
 import { markdown, type Measured, setRecord } from "./report";
 import { Out, Steps } from "./Tools";
 import type { Desk } from "./useDesk";
 import { useReport } from "./useReport";
 import type { Outcomes } from "./useSet";
-import { isWhole, pairUp } from "./work";
+import { changePair, isWhole, type Pair, pairUp, removePair, separate, swap, swapAll, type Work } from "./work";
 
 type Props = {
   desk: Desk;
@@ -33,7 +33,7 @@ export function SetDesk({ desk, outcomes, language, order, onOrder, onOpen, pick
   const whole = pairs.filter(isWhole);
   const measured = whole.flatMap((pair): Measured[] => {
     const outcome = of.get(pair.id);
-    return outcome?.state === "done" ? [{ pair, result: outcome.result }] : [];
+    return outcome?.state === "done" ? [{ ...outcome, pair }] : [];
   });
   const ready = all > 0 && done >= all;
   const name = t("comparison");
@@ -42,15 +42,18 @@ export function SetDesk({ desk, outcomes, language, order, onOrder, onOpen, pick
     const broken = whole.filter(({ id }) => of.get(id)?.state === "broken").map((pair) => pair.name);
     save(new Blob([`${JSON.stringify(setRecord(measured, { broken, loose: loose.map(({ path }) => path) }, settings), null, 2)}\n`], { type: "application/json" }), fileName(name, "json"));
   };
-  const copyTable = () => {
-    const changed = measured.filter(({ result }) => result.changed).length;
-    const same = measured.length - changed;
-    void copy(markdown(measured, { title: setTitle(changed, measured.length), columns: tableWords().columns, same: plural(same, "{count} picture stayed the same.", "{count} pictures stayed the same.") }, language), t("Copied as Markdown"));
+  const copyTable = () => void copy(markdown(measured, settings), t("Copied as Markdown"));
+  /** Does something with a whole pair and offers the way back. */
+  const act = (change: (now: Work) => Work, said: string) => {
+    work.set(change);
+    toast(said, { action: { label: t("Undo"), onClick: work.undo } });
   };
+  const turnAll = () => act(swapAll, t("Before and after changed places in every pair."));
   useCommands([
-    { id: "report", title: t("Download report"), group: t("File"), keys: "mod+s", run: makeReport, when: ready, also: "html save export" },
-    { id: "json", title: t("Download data"), group: t("File"), run: downloadData, when: ready, also: "json" },
+    { id: "report", title: t("Download report"), group: t("File"), keys: ["r", "mod+s"], run: makeReport, when: ready, also: "html save export" },
+    { id: "json", title: t("Download data"), group: t("File"), keys: "d", run: downloadData, when: ready, also: "json" },
     { id: "markdown", title: t("Copy as Markdown"), group: t("File"), run: copyTable, when: ready },
+    { id: "swap", title: t("Swap before and after in all pairs"), group: t("Pair"), keys: "s", run: turnAll, when: whole.length > 0, also: "images reverse" },
   ]);
   return (
     <>
@@ -68,6 +71,7 @@ export function SetDesk({ desk, outcomes, language, order, onOrder, onOpen, pick
           ]}
         />
       </div>
+      <Begin work={work.value} pick={pick} />
       <Overview
         work={work.value}
         outcomes={outcomes}
@@ -77,6 +81,10 @@ export function SetDesk({ desk, outcomes, language, order, onOrder, onOpen, pick
         onOpen={onOpen}
         onTolerance={(tolerance) => work.set((now) => ({ ...now, settings: { ...now.settings, tolerance } }), "tolerance")}
         onPairUp={(first, second) => work.set((now) => pairUp(now, first.id, second.id))}
+        onSwap={({ id }: Pair) => work.set((now) => changePair(now, id, swap))}
+        onSwapAll={turnAll}
+        onSeparate={(pair) => act((now) => separate(now, pair.id), t("The two pictures of {name} are without a partner now.", { name: pair.name }))}
+        onRemove={(pair) => act((now) => removePair(now, pair.id), t("{name} was removed.", { name: pair.name }))}
         pick={pick}
         pickFolder={pickFolder}
       />

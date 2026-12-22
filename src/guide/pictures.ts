@@ -62,7 +62,7 @@ function pair(): { a: Small; b: Small } {
 export function lighthouse(): { a: Small; b: Small; found: Small; areas: Area[] } {
   const { a, b } = pair();
   const found = compared(a, b);
-  return { a, b, found: difference(a, b, found), areas: areasOf(found.map, a.width, a.height, 2).list };
+  return { a, b, found: difference(a, b, found), areas: areasOf(found.map, a.width, a.height, 2, found.power).list };
 }
 
 /** The same pair in every view of the editor. */
@@ -150,7 +150,7 @@ export function words(): { picture: Small; letters: Area[]; words: Area[] } {
   const b = copyOf(a);
   write(b, "ALL IS WELL", 2, 2, ink);
   const found = compared(a, b);
-  const joined = (gap: number) => areasOf(found.map, a.width, a.height, gap).list;
+  const joined = (gap: number) => areasOf(found.map, a.width, a.height, gap, found.power).list;
   return { picture: difference(a, b, found), letters: joined(1), words: joined(3) };
 }
 
@@ -165,7 +165,10 @@ export function clock(): { picture: Small; zone: Box; open: Area[]; covered: Are
   write(a, "21:46", 24, 2, colours.w);
   write(b, "21:47", 24, 2, colours.w);
   const zone: Box = { x: 23, y: 1, w: 19, h: 7 };
-  const areas = (zones: readonly Box[]) => areasOf(compared(a, b, { zones }).map, a.width, a.height, 3).list;
+  const areas = (zones: readonly Box[]) => {
+    const { map, power } = compared(a, b, { zones });
+    return areasOf(map, a.width, a.height, 3, power).list;
+  };
   return { picture: b, zone, open: areas([]), covered: areas([zone]) };
 }
 

@@ -186,6 +186,19 @@ img {
   white-space: nowrap;
 }
 
+/* Nothing can be dropped with a finger */
+.by-finger {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .by-mouse {
+    display: none;
+  }
+  .by-finger {
+    display: revert;
+  }
+}
+
 /* The one large figure of a page. It is as wide as its digits, so that it stands on the right in Arabic. */
 .figure {
   width: fit-content;
@@ -233,6 +246,10 @@ img {
   margin-inline-start: 0.35em;
   font: 750 0.3em / 1 var(--type);
   letter-spacing: -0.02em;
+}
+.figure small[data-mark="%"] {
+  margin-inline: 0.12em 0.04em;
+  font-size: 0.46em;
 }
 
 /* Buttons are square: they set the machine to work. Under the pointer they fall out of register. */

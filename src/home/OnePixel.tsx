@@ -78,11 +78,11 @@ export function OnePixel() {
     const size = { width: wide, height: tall };
     const { outside } = frameOf(size, size, { ...unmoved, x: at.x, y: at.y });
     void (async () => {
-      await engine.load({ width: wide, height: tall, a, b });
+      await engine.load({ ...size, a, b });
       const answer = await engine.compare({ ...usual, outside }, "difference");
       const overlay = await engine.paint("overlay");
       if (!active || !answer?.picture) return;
-      setOutcome({ result: answer.result, difference: canvasOf(answer.picture, wide, tall), overlay: canvasOf(overlay.picture, wide, tall) });
+      setOutcome({ result: answer.result, difference: canvasOf(answer.picture, size), overlay: canvasOf(overlay.picture, size) });
     })().catch(() => undefined);
     return () => {
       active = false;
@@ -142,11 +142,11 @@ export function OnePixel() {
     <section className="pixel" ref={root}>
       <div className="pixel-text">
         <h2>One pixel lower, and every letter differs</h2>
-        <p>Both screens are the same. The later one only slipped, and a plain comparison calls every letter a change. PixelProof notices the slip and moves the picture back.</p>
+        <p>This is one screen, taken twice. The second time it had slipped, and a plain comparison calls every letter a change. PixelProof notices the slip and moves the picture back.</p>
         <p className="pixel-share" data-user-content="">
           {outcome ? (
             <>
-              <strong>{outcome.result.changed.toLocaleString(language)}</strong> <span>{plural(outcome.result.changed, "pixel differs", "pixels differ")}</span>
+              <strong>{outcome.result.changed.toLocaleString(language)}</strong> <span>{plural(outcome.result.changed, "changed pixel", "changed pixels")}</span>
             </>
           ) : null}
         </p>
@@ -188,6 +188,7 @@ export function OnePixel() {
           <span className="pixel-spot" aria-hidden="true" style={{ left: `${((spot.x - lens / 2) / wide) * 100}%`, top: `${((spot.y - lens / 2) / tall) * 100}%`, width: `${(lens / wide) * 100}%`, height: `${(lens / tall) * 100}%` }} />
         </div>
         <canvas className="pixel-lens" data-empty={outcome ? undefined : ""} ref={magnifier} width={lens * zoom} height={lens * zoom} role="img" aria-label={t("The marked spot magnified: cyan is the earlier screen, magenta the later one")} />
+        <p className="pixel-note">Tap the picture to magnify another spot.</p>
       </div>
     </section>
   );

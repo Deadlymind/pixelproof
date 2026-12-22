@@ -5,7 +5,9 @@ export type Found = {
   file: File;
 };
 
-export const imageEndings = ".png,.jpg,.jpeg,.webp,.avif,.gif,.bmp";
+export const imageEndings = ".png,.jpg,.jpeg,.webp,.avif,.gif,.bmp,.svg";
+/** These leave faint specks around edges, because they save what the eye hardly sees less exactly. */
+export const isLossy = (name: string): boolean => /\.(jpe?g|webp|avif)$/i.test(name);
 export const isImage = ({ name, type }: { name: string; type: string }): boolean => type.startsWith("image/") || imageEndings.split(",").some((ending) => name.toLowerCase().endsWith(ending));
 /** Files that systems leave in folders by themselves. */
 const isJunk = (name: string): boolean => name.startsWith(".") || name === "Thumbs.db" || name === "desktop.ini";

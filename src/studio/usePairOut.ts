@@ -2,9 +2,8 @@
 // Everything that one pair can leave the workspace as.
 import { t } from "@/i18n";
 import { copy, fileName, save } from "@/kit";
-import { percent } from "../engine/compare";
 import type { Fields } from "./draw";
-import { tableWords, triptych, viewPicture } from "./exports";
+import { triptych, viewPicture } from "./exports";
 import { markdown, record } from "./report";
 import { attempt, Told } from "./told";
 import type { Shown } from "./useProof";
@@ -21,7 +20,6 @@ type Props = {
   share: number;
   marks: boolean;
   fields: Fields;
-  language: string;
   /** What is on screen, painted for another view. */
   paint: (view: Found) => Promise<Shown | null>;
 };
@@ -38,7 +36,7 @@ export type Exports = {
   table: () => void;
 };
 
-export function usePairOut({ work, pair, shown, view, share, marks, fields, language, paint }: Props): Exports {
+export function usePairOut({ work, pair, shown, view, share, marks, fields, paint }: Props): Exports {
   const report = useReport();
   const nameFor = (kind: string, ending: string) => fileName(`${pair.name}-${kind}`, ending);
   /** Everything goes out as it was compared, even while the next comparison is on its way. */
@@ -62,14 +60,11 @@ export function usePairOut({ work, pair, shown, view, share, marks, fields, lang
     report: () => report.make({ ...work, pairs: [pair], loose: [] }, pair.name),
     data: () => {
       if (!shown) return;
-      const { result, composed, settings } = shown;
-      save(new Blob([`${JSON.stringify(record({ pair: compared(shown), result, composed }, settings), null, 2)}\n`], { type: "application/json" }), nameFor("comparison", "json"));
+      save(new Blob([`${JSON.stringify(record({ ...shown, pair: compared(shown) }, shown.settings), null, 2)}\n`], { type: "application/json" }), nameFor("comparison", "json"));
     },
     table: () => {
       if (!shown) return;
-      const { result } = shown;
-      const { columns, row } = tableWords();
-      void copy(markdown([{ pair, result }], { title: row(pair.name, percent(result.changed, result.compared, language)), columns, same: "" }, language), t("Copied as Markdown"));
+      void copy(markdown([{ ...shown, pair: compared(shown) }], shown.settings), t("Copied as Markdown"));
     },
   };
 }

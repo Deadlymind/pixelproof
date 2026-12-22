@@ -63,7 +63,10 @@ export function drawStage(c: CanvasRenderingContext2D, sight: Sight): void {
   c.restore();
 
   if (zoom >= 12) grid(c, here, layers, room);
-  if (view === "split") line(c, edge, y, y + layers.height * zoom, room);
+  if (view === "split") {
+    const main = areas[chosen];
+    line(c, edge, handleAt(edge, y, y + layers.height * zoom, room, main ? { x: x + main.x * zoom, y: y + main.y * zoom, w: main.w * zoom, h: main.h * zoom } : null), room);
+  }
   mark(c, sight, here);
   if (spot) reticle(c, spot, here);
 }
@@ -78,15 +81,26 @@ function grid(c: CanvasRenderingContext2D, { zoom, x, y }: Camera, { width, heig
   for (let row = top; row <= bottom; row += 1) c.fillRect(x + left * zoom, y + row * zoom, (right - left) * zoom, 1);
 }
 
+/**
+ * How far down the handle sits on the edge: in the middle of what can be seen of
+ * the picture, unless it would lie on the chosen area and its number.
+ */
+export function handleAt(edge: number, top: number, bottom: number, room: Size, main: Box | null): number {
+  const middle = (Math.max(0, top) + Math.min(room.height, bottom)) / 2;
+  const [side, air] = [24, 46];
+  if (!main || edge < main.x - side || edge > main.x + main.w + side || middle < main.y - air || middle > main.y + main.h + air) return middle;
+  if (main.y + main.h + air <= room.height - side) return main.y + main.h + air;
+  return main.y - air >= side ? main.y - air : room.height - side;
+}
+
 /** The edge between before and after, with the round handle on it. */
-function line(c: CanvasRenderingContext2D, x: number, top: number, bottom: number, room: Size): void {
+function line(c: CanvasRenderingContext2D, x: number, y: number, room: Size): void {
   c.fillStyle = "#007fa8";
   c.fillRect(x - 6.5, 0, 5, room.height);
   c.fillStyle = magenta;
   c.fillRect(x + 1.5, 0, 5, room.height);
   c.fillStyle = ink;
   c.fillRect(x - 1.5, 0, 3, room.height);
-  const y = (Math.max(0, top) + Math.min(room.height, bottom)) / 2;
   c.beginPath();
   c.arc(x, y, 18, 0, Math.PI * 2);
   c.fillStyle = yellow;
@@ -151,8 +165,8 @@ function mark(c: CanvasRenderingContext2D, { areas, chosen, room, fields }: Pick
   });
 }
 
-/** Stripes over a zone that does not count. */
-function hatch(c: CanvasRenderingContext2D, { x, y, w, h }: Box): void {
+/** Stripes over a zone that does not count, and a word that says so. */
+function hatch(c: CanvasRenderingContext2D, { x, y, w, h }: Box, word: string, room: Size, type: string): void {
   c.save();
   c.beginPath();
   c.rect(x, y, w, h);
@@ -171,10 +185,20 @@ function hatch(c: CanvasRenderingContext2D, { x, y, w, h }: Box): void {
   c.strokeStyle = ink;
   c.lineWidth = 1.5;
   c.strokeRect(x, y, w, h);
+  c.font = `650 12px ${type}`;
+  const wide = c.measureText(word).width + 12;
+  const left = Math.max(0, Math.min(x, room.width - wide));
+  const top = y + h + 19 > room.height ? y - 19 : y + h;
+  c.fillStyle = ink;
+  c.fillRect(left, top, wide, 19);
+  c.fillStyle = "#ffffff";
+  c.textAlign = "center";
+  c.textBaseline = "alphabetic";
+  c.fillText(word, left + wide / 2, top + 13.5);
 }
 
 /** The picture as it goes into a file: without the fields around it, and without a handle on the edge. */
-export function drawPlain(c: CanvasRenderingContext2D, { view, share, layers, fields, areas, zones }: Pick<Sight, "view" | "share" | "layers" | "fields" | "areas"> & { zones: readonly Box[] }): void {
+export function drawPlain(c: CanvasRenderingContext2D, { view, share, layers, fields, areas, zones, ignored }: Pick<Sight, "view" | "share" | "layers" | "fields" | "areas"> & { zones: readonly Box[]; ignored: string }): void {
   // Marks grow with the picture, or they would be tiny on a large one.
   const k = Math.max(1, layers.width / 1280);
   c.save();
@@ -187,8 +211,9 @@ export function drawPlain(c: CanvasRenderingContext2D, { view, share, layers, fi
       c.fillRect(edge + from, 0, width, layers.height / k);
     }
   }
-  for (const { x, y, w, h } of zones) hatch(c, { x: x / k, y: y / k, w: w / k, h: h / k });
-  mark(c, { areas, chosen: -1, room: { width: layers.width / k, height: layers.height / k }, fields }, { zoom: 1 / k, x: 0, y: 0 });
+  const room = { width: layers.width / k, height: layers.height / k };
+  for (const { x, y, w, h } of zones) hatch(c, { x: x / k, y: y / k, w: w / k, h: h / k }, ignored, room, fields.type);
+  mark(c, { areas, chosen: -1, room, fields }, { zoom: 1 / k, x: 0, y: 0 });
   c.restore();
 }
 

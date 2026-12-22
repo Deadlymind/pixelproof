@@ -23,7 +23,7 @@
 .halved h1 {
   font-size: clamp(54px, 8.6vw, 132px);
   font-weight: 750;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.025em;
   line-height: 0.92;
 }
 .halved-name .figure {

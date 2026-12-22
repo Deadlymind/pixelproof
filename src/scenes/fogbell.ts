@@ -47,14 +47,18 @@ export const barChanges: readonly Change[] = [
   { id: "keeper", says: "The keeper shaved off his moustache", at: [612, 26] },
 ];
 
-export function bell(pen: Pen, x: number, y: number, colour: string, { scale = 1, muted = false } = {}): void {
+/** Crossed out when it is muted, with a gap in the colour of the `ground` between the bell and the stroke. */
+export function bell(pen: Pen, x: number, y: number, colour: string, { scale = 1, muted = false, ground = tint.night } = {}): void {
   pen.at(
     x,
     y,
     () => {
       pen.fill("M0-9c3.6 0 5.9 2.7 5.9 6.2 0 3.8.9 5.7 2.3 7.6H-8.2C-6.8 2.9-5.9 1-5.9-2.8-5.9-6.3-3.6-9 0-9Z", colour);
       pen.fill("M-2.5 6.4h5a2.5 2.5 0 0 1-5 0Z", colour);
-      if (muted) pen.line("M-9.5 8.5 9.5-8.5", colour, 2.4);
+      if (muted) {
+        pen.line("M-9.5 8.5 9.5-8.5", ground, 6.4);
+        pen.line("M-9.5 8.5 9.5-8.5", colour, 2.4);
+      }
     },
     { scale },
   );

@@ -10,12 +10,12 @@ Find every difference between two screenshots. PixelProof lays them on each othe
 
 - **Areas.** Changed pixels that lie close together become one numbered area, shown in a list with a picture before and after. `N` and `P` go from one to the next, and the view follows.
 - **Five views.** Split, blend, overlay, difference and mask, up to 3,200 % large, with the colour values of any pixel.
-- **What counts.** A tolerance that weighs colours the way people see them, smoothed edges that are recognised and left out, and zones for a clock, an avatar or an advert.
+- **What counts.** A tolerance that weighs colours the way people see them, smoothed edges that are recognised and left out, and zones for a clock, an avatar or an advert. Whatever differs without counting is named, with a click to count it. “Identical” is only said when every pixel of both files is the same.
 - **What only moved.** When a page has slipped by a few pixels, PixelProof notices and offers to put it back. When rows were added or removed, such as a banner, it lines up the rest.
 - **Whole folders.** Drop two folders or a heap of files. Pairs are found by name (`before/home.png` with `after/home.png`, `home-expected.png` with `home-actual.png`, `home-1.4.png` with `home-1.5.png`) and sorted by how much changed.
 - **Results.** The view as a PNG, before, after and difference side by side, one HTML report with everything inside it, JSON for scripts, a Markdown table for a ticket.
 
-There is undo and redo, a key for every action (press `?`), 20 languages, a light and a dark theme, and it works offline. The last work is there again on the next visit.
+There is undo and redo, keys for the usual steps (press `?`), a search for every action (`Ctrl K`), 20 languages, a light and a dark theme, and it works offline. The last work is there again on the next visit.
 
 ## Privacy
 
@@ -31,6 +31,7 @@ A static site: Next.js, React and TypeScript, exported to plain files. There is 
 | `areas.ts` | Joins changed pixels that are up to a given distance apart, in one pass over the rows |
 | `shift.ts` | Finds a move of the whole picture: profiles of all edges give a few likely moves, then points on strong edges vote on them, so that real changes do not get in the way |
 | `rows.ts` | Lines up two pictures like two versions of a text, with rows of pixels as its lines |
+| `frame.ts`, `ruler.ts` | Lay two pictures of any size on each other, and turn places on smaller copies into those of the files |
 | `match.ts` | Finds the partner of a picture by its name |
 | `compare.ts`, `bench.ts` | Put the steps together and keep the last pair, so that a new tolerance does not read the pictures again |
 

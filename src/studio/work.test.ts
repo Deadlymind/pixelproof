@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Arrival, changePair, defaults, isSet, moveZones, nothing, pairUp, picturesOf, place, setSide, stem, swap, type Work, zoneAround, zoneEverywhere } from "./work";
+import { labelsOf } from "./names";
+import { type Arrival, blank, changePair, defaults, isEmpty, isSet, moveZones, nothing, pairUp, picturesOf, place, removePair, separate, setSide, startsAnew, stem, swap, swapAll, type Work, zoneAround, zoneEverywhere } from "./work";
 
 const file = (path: string, changedAt = 0): Arrival => ({ picture: { id: path, name: path.replace(/^.*\//, "") }, path, changedAt });
 const names = (work: Work) => work.pairs.map(({ name, a, b }) => [name, a?.id, b?.id]);
@@ -53,6 +54,38 @@ describe("pictures that arrive", () => {
     expect(names(work)).toEqual([["cart", "monday/cart.png", "friday/cart.png"], ["home", "monday/home.png", "friday/home.png"]]);
     expect(work.loose.map(({ path }) => path)).toEqual(["friday/new.png"]);
   });
+  it("folders with names that say nothing are told apart by the age of their files", () => {
+    const { work } = place(nothing, null, [...["home.png", "cart.png"].map((name) => file(`friday/${name}`, 200)), ...["home.png", "cart.png"].map((name) => file(`monday/${name}`, 100))]);
+    expect(names(work)).toEqual([["cart", "monday/cart.png", "friday/cart.png"], ["home", "monday/home.png", "friday/home.png"]]);
+    expect(work.pairs.map(labelsOf)).toEqual([{ a: "monday/cart.png", b: "friday/cart.png" }, { a: "monday/home.png", b: "friday/home.png" }]);
+  });
+  it("two versions of a logo with different endings stay two pairs, also when they come again", () => {
+    const logos = (stamp: string) => ["before/logo.png", "before/logo.webp", "after/logo.png", "after/logo.webp"].map((path): Arrival => ({ ...file(path), picture: { id: `${stamp}${path}`, name: path.slice(path.indexOf("/") + 1) } }));
+    const first = place(nothing, null, logos("1 "));
+    expect(names(first.work)).toEqual([["logo.png", "1 before/logo.png", "1 after/logo.png"], ["logo.webp", "1 before/logo.webp", "1 after/logo.webp"]]);
+    expect(names(place(first.work, null, logos("2 ")).work)).toEqual([["logo.png", "2 before/logo.png", "2 after/logo.png"], ["logo.webp", "2 before/logo.webp", "2 after/logo.webp"]]);
+  });
+  it("two for an empty table are a pair of their own, whatever they are called", () => {
+    // This is how the home page hands them over: the set that was open does not swallow them.
+    const { work, open } = place(nothing, null, [file("Checkout design.png", 100), file("localhost_3000.png", 200)]);
+    expect(isSet(work)).toBe(false);
+    expect(names(work)).toEqual([["localhost_3000", "Checkout design.png", "localhost_3000.png"]]);
+    expect(open).toBe(work.pairs[0].id);
+    // A blank table takes them the same way, or one after the other.
+    const table = blank();
+    expect(names(place(table, table.pairs[0].id, [file("x.png", 1), file("y.png", 2)]).work)).toEqual([["y", "x.png", "y.png"]]);
+    const half = place(table, table.pairs[0].id, [file("x.png")]);
+    expect(half).toMatchObject({ what: "filled", open: table.pairs[0].id });
+    expect(names(half.work)).toEqual([["x", "x.png", undefined]]);
+  });
+  it("a set does not swallow what comes from the home page or from another app", () => {
+    const set = place(nothing, null, ["a-old.png", "a-new.png", "b-old.png", "b-new.png"].map((path) => file(path))).work;
+    const half = place(nothing, null, [file("home.png")]).work;
+    expect([set, half, blank(), { ...set, sample: true }].map((work) => startsAnew(work, "home"))).toEqual([true, true, false, false]);
+    expect([set, half, blank(), { ...set, sample: true }].map((work) => startsAnew(work, "outside"))).toEqual([true, false, false, false]);
+    // Pictures that are opened in the editor join the work there.
+    expect(startsAnew(set)).toBe(false);
+  });
   it("one that is given a side goes there", () => {
     const { work, open } = place(nothing, null, [file("x.png"), file("y.png")]);
     expect(names(setSide(work, open, "a", { id: "z", name: "z.png" }).work)).toEqual([["y", "z", "y.png"]]);
@@ -67,6 +100,32 @@ describe("changing a set", () => {
     expect(names(paired)).toEqual([["r", "p.png", "r.png"]]);
     expect(paired.loose.map(({ id }) => id)).toEqual(["q.png"]);
     expect(pairUp(work, "p.png", "p.png")).toBe(work);
+  });
+  const pairs = place(nothing, null, ["a.before.png", "a.after.png", "b.before.png", "b.after.png"].map((path) => file(path))).work;
+  it("takes a pair off the table, and leaves an empty one when it was the last", () => {
+    const [first, second] = pairs.pairs;
+    const left = removePair(pairs, first.id);
+    expect(names(left)).toEqual([["b", "b.before.png", "b.after.png"]]);
+    const none = removePair(left, second.id);
+    expect(none.pairs).toMatchObject([{ a: null, b: null }]);
+    expect([isEmpty(none), isEmpty(blank()), isEmpty({ ...pairs, sample: true }), isEmpty(left), isEmpty(work)]).toEqual([true, true, true, false, false]);
+  });
+  it("takes a pair apart, and does not put it together again by itself", () => {
+    const apart = separate(pairs, pairs.pairs[0].id);
+    expect(names(apart)).toEqual([["b", "b.before.png", "b.after.png"]]);
+    expect(apart.loose).toMatchObject([{ id: "a.before.png", side: "a", path: "a.before.png" }, { id: "a.after.png", side: "b", path: "a.after.png" }]);
+    const more = place(apart, null, [file("c.before.png"), file("c.after.png")]).work;
+    expect(names(more).map(([name]) => name)).toEqual(["b", "c"]);
+    expect(more.loose).toHaveLength(2);
+    // By hand it can become a pair again.
+    expect(names(pairUp(more, "a.before.png", "a.after.png")).map(([name]) => name)).toEqual(["a.after", "b", "c"]);
+  });
+  it("swaps all pairs at once, with those that wait for a partner", () => {
+    const set = separate(pairs, pairs.pairs[1].id);
+    const swapped = swapAll(set);
+    expect(names(swapped)).toEqual([["a", "a.after.png", "a.before.png"]]);
+    expect(swapped.loose.map(({ side }) => side)).toEqual(["b", "a"]);
+    expect(swapAll(swapped)).toEqual(set);
   });
   it("puts a zone on every pair once", () => {
     const set = pairUp(pairUp(place(nothing, null, ["p", "q", "r", "s"].map((name) => file(`${name}.png`))).work, "p.png", "q.png"), "r.png", "s.png");

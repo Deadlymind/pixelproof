@@ -4,16 +4,18 @@ import { changed } from "./diff";
 
 /** A map from a drawing: # is a changed pixel. */
 const drawn = (...rows: string[]) => ({ map: Uint8Array.from(rows.join(""), (sign) => (sign === "#" ? changed : 0)), width: rows[0].length, height: rows.length });
+/** Every changed pixel is as strong as it can be. */
+const full = (map: Uint8Array) => map.map((kind) => (kind === changed ? 200 : 0));
 const find = (join: number, ...rows: string[]) => {
   const { map, width, height } = drawn(...rows);
-  return areasOf(map, width, height, join).list;
+  return areasOf(map, width, height, join, full(map)).list;
 };
 
 describe("changed areas", () => {
   it("puts neighbours together, also across a corner", () => {
     expect(find(1, "#....", ".#...", "....#")).toEqual([
-      { x: 0, y: 0, w: 2, h: 2, pixels: 2 },
-      { x: 4, y: 2, w: 1, h: 1, pixels: 1 },
+      { x: 0, y: 0, w: 2, h: 2, pixels: 2, peak: 100 },
+      { x: 4, y: 2, w: 1, h: 1, pixels: 1, peak: 100 },
     ]);
   });
   it("joins what lies close enough, in every direction", () => {
@@ -23,8 +25,8 @@ describe("changed areas", () => {
     expect(find(2, "#....", ".....", ".....", "...#.")).toHaveLength(2);
   });
   it("unites branches that only meet further down", () => {
-    expect(find(1, "#...#", "#...#", "#####")).toEqual([{ x: 0, y: 0, w: 5, h: 3, pixels: 9 }]);
-    expect(find(1, "#.#.#", "#.#.#", ".#.#.")).toEqual([{ x: 0, y: 0, w: 5, h: 3, pixels: 8 }]);
+    expect(find(1, "#...#", "#...#", "#####")).toEqual([{ x: 0, y: 0, w: 5, h: 3, pixels: 9, peak: 100 }]);
+    expect(find(1, "#.#.#", "#.#.#", ".#.#.")).toEqual([{ x: 0, y: 0, w: 5, h: 3, pixels: 8, peak: 100 }]);
   });
   it("numbers them the way a page is read", () => {
     expect(find(1, "....#", "#...#", "#....", ".....", "..#..").map(({ x, y }) => [x, y])).toEqual([
@@ -35,13 +37,13 @@ describe("changed areas", () => {
   });
   it("keeps the largest when there are too many, and counts the rest", () => {
     const { map, width, height } = drawn("##..#..#..##");
-    const found = areasOf(map, width, height, 1, 2);
+    const found = areasOf(map, width, height, 1, full(map), 2);
     expect(found.list.map((area) => area.x)).toEqual([0, 10]);
     expect(found.more).toBe(2);
   });
   it("finds nothing in an even map, and one area in a full one", () => {
-    expect(areasOf(new Uint8Array(100), 10, 10, 4)).toEqual({ list: [], more: 0 });
-    expect(areasOf(new Uint8Array(100).fill(changed), 10, 10, 4).list).toEqual([{ x: 0, y: 0, w: 10, h: 10, pixels: 100 }]);
+    expect(areasOf(new Uint8Array(100), 10, 10, 4, new Uint8Array(100))).toEqual({ list: [], more: 0 });
+    expect(areasOf(new Uint8Array(100).fill(changed), 10, 10, 4, new Uint8Array(100).fill(29)).list).toEqual([{ x: 0, y: 0, w: 10, h: 10, pixels: 100, peak: 14.5 }]);
   });
   it("agrees with a slow and simple search on random maps", () => {
     let state = 5;
@@ -72,7 +74,7 @@ describe("changed areas", () => {
           }
         }
       }
-      const { list } = areasOf(map, width, height, join);
+      const { list } = areasOf(map, width, height, join, full(map));
       expect(list.reduce((sum, area) => sum + area.pixels, 0)).toBe(spots.length);
       expect(list).toHaveLength(groups);
     }

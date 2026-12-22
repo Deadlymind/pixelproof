@@ -1,8 +1,10 @@
 "use client";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { percent, type Result, usual } from "@/engine/compare";
-import { plural, t } from "@/i18n";
+import { t } from "@/i18n";
 import { drawScene, height, lettering, scenes, width } from "@/scenes";
+import { areasText, shortText } from "@/studio/says";
+import { plainly } from "@/studio/truth";
 import { canvasOf, drawView, isFound, type Layers, type View, viewNames, viewNotes, views } from "@/studio/views";
 import { Slide } from "@/ui/Slide";
 import { useLocale } from "@/use-locale";
@@ -51,7 +53,7 @@ export function Ways() {
     engine
       .compare({ ...usual, tolerance }, view)
       .then((answer) => {
-        if (active && answer?.picture) setFound({ result: answer.result, painted: canvasOf(answer.picture, answer.result.width, answer.result.height) });
+        if (active && answer?.picture) setFound({ result: answer.result, painted: canvasOf(answer.picture, answer.result) });
       })
       .catch(() => undefined);
     return () => {
@@ -110,7 +112,7 @@ export function Ways() {
         {view === "blend" ? <Slide label={t("Blend position")} value={blend} unit="%" from="var(--after)" to="var(--before)" onChange={setBlend} /> : null}
         {isFound(view) ? <Slide label={t("Tolerance")} value={tolerance} unit="%" onChange={setTolerance} /> : null}
         <p className="ways-figures" role="status" data-user-content="">
-          {figures ? `${plural(figures.areas.length, "{count} changed area", "{count} changed areas")}, ${percent(figures.changed, figures.compared, language)}` : null}
+          {figures ? (figures.changed ? `${areasText(figures)}, ${percent(figures.changed, figures.compared, language)}` : shortText(plainly(figures))) : null}
         </p>
       </div>
     </section>

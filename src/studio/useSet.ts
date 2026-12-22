@@ -3,19 +3,19 @@
 // until something that they depend on changes.
 import { useEffect, useRef, useState } from "react";
 import { Engine } from "../engine/client";
-import type { Result } from "../engine/compare";
 import { inside } from "../engine/diff";
+import { onCopy } from "../engine/ruler";
 import { type Proved, prove, release } from "./prove";
 import { messageOf } from "./told";
+import type { Judged } from "./truth";
 import { isWhole, type Pair, type Work } from "./work";
 
 export type Outcome =
-  | {
+  | (Judged & {
       state: "done";
-      result: Result;
       /** Address of a small picture of the difference. */
       thumb: string;
-    }
+    })
   | { state: "broken"; text: string };
 type Entry = { key: string; outcome: Outcome };
 
@@ -24,12 +24,12 @@ export const ratio = 640 / 460;
 
 /** A small picture of what changed. Of a very tall page it shows the part with the largest area. */
 async function thumbOf({ painted, composed, result }: Proved): Promise<string> {
-  const { width, height } = result;
+  const { width, height, scale: small } = composed.ruler;
   const largest = result.areas.reduce((best, area) => (area.pixels > (best?.pixels ?? 0) ? area : best), result.areas[0]);
   const tall = Math.min(height, Math.round(width / ratio));
   const wide = Math.min(width, Math.round(height * ratio));
   const middle = largest ? { x: largest.x + largest.w / 2, y: largest.y + largest.h / 2 } : { x: width / 2, y: tall / 2 };
-  const crop = inside({ x: Math.min(width - wide, Math.max(0, middle.x - wide / 2)), y: Math.min(height - tall, Math.max(0, middle.y - tall / 2)), w: wide, h: tall }, width, height) ?? { x: 0, y: 0, w: width, h: height };
+  const crop = onCopy(inside({ x: Math.min(width - wide, Math.max(0, middle.x - wide / 2)), y: Math.min(height - tall, Math.max(0, middle.y - tall / 2)), w: wide, h: tall }, width, height) ?? { x: 0, y: 0, w: width, h: height }, small);
   const canvas = document.createElement("canvas");
   canvas.width = 480;
   canvas.height = Math.round(480 / ratio);
@@ -101,7 +101,9 @@ export function useSet(work: Work, active: boolean, language: string): Outcomes 
         try {
           const proved = await prove(engine, pair, work.settings, "difference");
           const thumb = await thumbOf(proved).finally(() => release(proved.composed));
-          if (running) put(pair.id, { key, outcome: { state: "done", result: proved.result, thumb } });
+          const { result, full, beyond } = proved;
+          const { frame, ruler, sizes, align, lined } = proved.composed;
+          if (running) put(pair.id, { key, outcome: { state: "done", result, composed: { frame, ruler, sizes, align, lined }, full, beyond, thumb } });
           else URL.revokeObjectURL(thumb);
         } catch (error) {
           if (running) put(pair.id, { key, outcome: { state: "broken", text: messageOf(error) } });

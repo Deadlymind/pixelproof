@@ -42,12 +42,13 @@ export function Studio() {
     window.scrollTo({ top: open ? 0 : left.current, behavior: "instant" });
   }, [open]);
   const outcomes = useSet(work.value, ready && !pair, language);
-  const intake = useIntake({ accept: `${imageEndings},image/*`, multiple: true, dropText: "", onFiles: (files) => add(fromField(files)) });
+  const intake = useIntake({ accept: `${imageEndings},image/*`, multiple: true, dropText: "", onFiles: (files, how) => add(fromField(files), undefined, how === "sent" || how === "shared" || how === "opened" ? "outside" : undefined) });
   const { field, pickFolder } = useFolders(add);
   useCommands([
     { id: "open", title: t("Open pictures"), group: t("File"), keys: "mod+o", run: intake.pick, also: "choose upload" },
     { id: "folder-before", title: t("Folder with the earlier pictures"), group: t("File"), run: () => pickFolder("a") },
     { id: "folder-after", title: t("Folder with the later pictures"), group: t("File"), run: () => pickFolder("b") },
+    { id: "new", title: t("New comparison"), group: t("File"), run: desk.clear, also: "reset clear empty" },
     { id: "example", title: t("Example pair"), group: t("File"), run: () => desk.load(example()), also: "sample restore" },
     { id: "example-set", title: t("Example with 24 pairs"), group: t("File"), run: () => desk.load(setWork()), also: "sample" },
     { id: "undo", title: t("Undo"), group: t("Edit"), keys: "mod+z", run: work.undo, when: work.canUndo },

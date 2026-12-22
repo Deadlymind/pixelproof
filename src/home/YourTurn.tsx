@@ -36,7 +36,8 @@ export function YourTurn() {
     <section className="turn yours">
       {intake.field}
       <h2>Your turn</h2>
-      <p>Drop two screenshots anywhere on this page, or two whole folders. They stay in this browser.</p>
+      <p className="by-mouse">Drop two screenshots anywhere on this page, or two whole folders. They stay in this browser.</p>
+      <p className="by-finger">Choose two screenshots of the same page. They stay in this browser.</p>
       <button type="button" className="button main" onClick={intake.pick}>
         <ImageUp size={19} aria-hidden="true" />
         Choose screenshots

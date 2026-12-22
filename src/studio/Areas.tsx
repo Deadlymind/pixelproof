@@ -2,19 +2,23 @@
 import { ChevronDown, ChevronUp, Crosshair, Eye, EyeOff } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Area } from "../engine/areas";
+import { clearing } from "../engine/compare";
 import { plural, t } from "@/i18n";
 import type { Point } from "./camera";
 import { Crop } from "./Crop";
-import { countText, sizeText } from "./exports";
+import { Reasons } from "./Reasons";
 import { showChosen } from "./rows";
+import { countText, peakText, resultText, sizeText } from "./says";
 import type { Shown } from "./useProof";
+import type { Settings } from "./work";
 
 type Props = {
   shown: Shown;
   chosen: number;
   /** Whether the list can be seen. On a phone it may be closed. */
   open: boolean;
-  tolerance: number;
+  /** One of the files is a JPEG or the like, which leaves faint specks. */
+  lossy: boolean;
   language: string;
   /** Whether frames and numbers are drawn on the picture. */
   marks: boolean;
@@ -22,19 +26,20 @@ type Props = {
   onChoose: (index: number) => void;
   onStep: (direction: 1 | -1) => void;
   onIgnore: (area: Area) => void;
-  onTolerance: (value: number) => void;
+  onSettings: (change: Partial<Settings>) => void;
+  onZones: () => void;
+  onMoveBack: () => void;
   /** Goes to one pixel and shows its figures. */
   onSpot: (spot: Point) => void;
 };
 
 /** Everything that changed, one row for each area, with a picture of it before and after. */
-export function Areas({ shown, chosen, open, tolerance, language, marks, onMarks, onChoose, onStep, onIgnore, onTolerance, onSpot }: Props) {
+export function Areas({ shown, chosen, open, lossy, language, marks, onMarks, onChoose, onStep, onIgnore, onSettings, onZones, onMoveBack, onSpot }: Props) {
   const list = useRef<HTMLOListElement>(null);
   const [largest, setLargest] = useState(false);
-  const { result, composed } = shown;
+  const { result, composed, settings } = shown;
   const { areas, more, peak, peakAt } = result;
-  const number = (value: number) => value.toLocaleString(language);
-  const strongest = number(Math.max(0.1, Math.round(peak * 10) / 10));
+  const needed = lossy ? clearing(areas, settings.tolerance) : null;
 
   // Choosing an area on the picture brings its row into view.
   // biome-ignore lint/correctness/useExhaustiveDependencies: another area, or a list that opens, is what starts it
@@ -63,7 +68,7 @@ export function Areas({ shown, chosen, open, tolerance, language, marks, onMarks
             </span>
             <Crop composed={composed} area={area} />
             <span className="area-text">
-              <strong>{sizeText(area, language)}</strong> <small>{countText(area.pixels, language)}</small>
+              <strong>{sizeText(area)}</strong> <small>{countText(area.pixels)}</small>
             </span>
           </button>
           {on ? (
@@ -85,26 +90,20 @@ export function Areas({ shown, chosen, open, tolerance, language, marks, onMarks
       </div>
     );
   }
-  if (!areas.length) {
-    const { x, y, rows: lined } = composed.align;
-    return (
-      <div className="none">
-        <h2>Nothing changed</h2>
-        {peak > 0 && tolerance > 0 ? (
-          <>
-            <p data-user-content="">{t("The strongest difference is {peak}%. The tolerance is {tolerance}%, so it does not count.", { peak: strongest, tolerance: number(tolerance) })}</p>
-            <button type="button" className="button" onClick={() => onTolerance(0)}>
-              Count every difference
-            </button>
-          </>
-        ) : (
-          <p>{result.hidden.some(Boolean) ? "Apart from the ignored zones, both pictures are the same in every pixel." : !lined && (x || y) ? "Apart from the move, both pictures are the same in every pixel." : "Both pictures are the same in every pixel."}</p>
-        )}
-      </div>
-    );
-  }
+  if (!areas.length) return <Reasons shown={shown} onSettings={onSettings} onZones={onZones} onMoveBack={onMoveBack} />;
   return (
     <>
+      <p className="areas-sum" data-user-content="">
+        {resultText(shown, settings.background)}
+      </p>
+      {needed ? (
+        <div className="specks" data-user-content="">
+          <p>{t("JPEG, WebP and AVIF leave faint specks around edges.")}</p>
+          <button type="button" className="button small" onClick={() => onSettings({ tolerance: needed })}>
+            {t("Raise the tolerance to {value}%", { value: needed.toLocaleString(language) })}
+          </button>
+        </div>
+      ) : null}
       <div className="areas-head">
         <label className="pick">
           <span className="unseen">Order of the areas</span>
@@ -132,7 +131,7 @@ export function Areas({ shown, chosen, open, tolerance, language, marks, onMarks
         <button type="button" className="peak" data-user-content="" onClick={() => onSpot(peakAt)}>
           <Crosshair size={20} aria-hidden="true" />
           <span>
-            <strong>{t("Strongest difference, {peak}%", { peak: strongest })}</strong> <small>{t("One pixel at X {x}, Y {y}", peakAt)}</small>
+            <strong>{t("Strongest difference, {peak}%", { peak: peakText(peak) })}</strong> <small>{t("One pixel at X {x}, Y {y}", peakAt)}</small>
           </span>
         </button>
       ) : null}

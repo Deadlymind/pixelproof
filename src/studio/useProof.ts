@@ -1,29 +1,33 @@
 "use client";
 // Opens a pair, lays it out and has it compared. Every step runs again only
 // when something that it depends on has changed.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Hint, Probe } from "../engine/bench";
 import { Engine } from "../engine/client";
 import type { Result } from "../engine/compare";
 import type { Size } from "../engine/frame";
 import type { Side } from "../engine/match";
+import { bandsOnFile, resultOnFile, spotOnCopy } from "../engine/ruler";
 import type { Band } from "../engine/rows";
 import type { Composed } from "./compose";
+import { optionsOf } from "./options";
 import { open, type Opened } from "./pictures";
-import { type Laid, layOut, linesOf, optionsOf, release } from "./prove";
+import { beyondBoth, type Closer, type Laid, layOut, linesOf, lookCloser, release } from "./prove";
 import { messageOf } from "./told";
+import { untouched } from "./truth";
 import { canvasOf, type Found, isFound, type View } from "./views";
 import type { Pair, Settings, Zone } from "./work";
 
 export type Shown = {
   composed: Composed;
+  /** In pixels of the files, like everything else that leaves this module. */
   result: Result;
   /** What it was compared with. A slider or a zone may already be further than the engine. */
   settings: Settings;
   zones: readonly Zone[];
   /** What the engine painted, and for which view. */
   painted: { view: Found; canvas: HTMLCanvasElement } | null;
-};
+} & Closer;
 /** A side that could not be opened, or, without a side, a comparison that the browser gave up. */
 export type Trouble = { side: Side | null; text: string };
 export type Half = { side: Side; picture: Opened };
@@ -52,6 +56,12 @@ function useGivenBack<T>(used: readonly (T | null | undefined)[], giveBack: (old
     };
   }, []);
 }
+
+/** A move, and rows that were added, in pixels of the files. */
+const onFiles = ({ shift, lining }: Hint, { ruler: { scale } }: Composed): Hint => {
+  const whole = (value: number) => Math.round(value / scale);
+  return { shift: shift && { ...shift, x: whole(shift.x), y: whole(shift.y) }, lining: lining && { ...lining, added: whole(lining.added), removed: whole(lining.removed) } };
+};
 
 type Sources = { key: string; a: Opened | null; b: Opened | null };
 const closeBoth = ({ a, b }: Sources) => {
@@ -82,10 +92,11 @@ type Proof = {
 export function useProof(pair: Pair | undefined, settings: Settings, view: View, language: string): Proof {
   const [engine, setEngine] = useState<Engine | null>(null);
   const [sources, setSources] = useState<Sources | null>(null);
-  const [laid, setLaid] = useState<(Laid & { key: string; background: Settings["background"] }) | null>(null);
+  const [laid, setLaid] = useState<(Laid & { key: string; background: Settings["background"]; beyond: Closer["beyond"] }) | null>(null);
   const [shown, setShown] = useState<Shown | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [hint, setHint] = useState<Hint | null>(null);
+  const [closer, setCloser] = useState<(Closer & { composed: Composed }) | null>(null);
   const [attempt, setAttempt] = useState(0);
   useGivenBack([sources], closeBoth);
   // While a slider moves, some pictures are laid out and never shown.
@@ -135,10 +146,11 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
       return;
     }
     let active = true;
+    const beyond = beyondBoth(sources.a, sources.b);
     layOut(engine, sources.a, sources.b, align, background, () => active)
       .then((found) => {
         if (!found) return;
-        if (active) setLaid({ ...found, key: sources.key, background });
+        if (active) setLaid({ ...found, key: sources.key, background, beyond });
         else release(found.composed);
       })
       .catch((error) => {
@@ -166,9 +178,11 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
       .compare(optionsOf(used, zones, laid.composed), look)
       .then((answer) => {
         if (!active || !answer || outdated()) return;
-        const { result, picture } = answer;
+        const { composed, beyond } = laid;
+        const { picture } = answer;
         setTrouble(null);
-        setShown({ composed: laid.composed, result, settings: used, zones, painted: look && picture ? { view: look, canvas: canvasOf(picture, result.width, result.height) } : null });
+        // Until somebody has looked closer, whatever could not be compared may differ.
+        setShown({ composed, result: resultOnFile(answer.result, composed.ruler), full: null, beyond, settings: used, zones, painted: look && picture ? { view: look, canvas: canvasOf(picture, composed.frame) } : null });
       })
       .catch((error) => {
         if (active) setTrouble({ side: null, text: messageOf(error) });
@@ -177,6 +191,23 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
       active = false;
     };
   }, [engine, laid, zones, tolerance, measure, ignoreSoft, join, look]);
+
+  // Two copies that look alike say little about the large pictures, and the first picture of an animation about the others.
+  const alike = shown && untouched(shown.result) && (shown.composed.ruler.scale < 1 || shown.beyond.length) ? shown : null;
+  const known = alike !== null && closer?.composed === alike.composed;
+  useEffect(() => {
+    if (!alike || known || !sources?.a || !sources.b) return;
+    let active = true;
+    lookCloser(sources.a, sources.b, alike)
+      .then((found) => {
+        if (active) setCloser({ composed: alike.composed, ...found });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [alike, known, sources]);
+  const now = useMemo(() => (alike && known && closer ? { ...alike, full: closer.full, beyond: closer.beyond } : shown), [shown, alike, known, closer]);
 
   // Whether the pictures would fit better in another place. Asked once, and not again after an answer.
   const asked = Boolean(align && !align.rows && !align.x && !align.y && align.anchor === "start" && !pair?.settled);
@@ -188,7 +219,7 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
     engine
       .hint(rows.a, rows.b)
       .then((found) => {
-        if (active && (found.shift || found.lining)) setHint(found);
+        if (active && (found.shift || found.lining)) setHint(onFiles(found, laid.composed));
       })
       .catch(() => undefined);
     return () => {
@@ -200,37 +231,44 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
     setTrouble(null);
     setAttempt((count) => count + 1);
   }, []);
-  const probe = useCallback((x: number, y: number) => (engine ? engine.probe(x, y, measure).catch(() => null) : Promise.resolve(null)), [engine, measure]);
+  const scale = laid?.composed.ruler.scale ?? 1;
+  const probe = useCallback(
+    (x: number, y: number) => {
+      const spot = spotOnCopy({ x, y }, scale);
+      return engine ? engine.probe(spot.x, spot.y, measure).catch(() => null) : Promise.resolve(null);
+    },
+    [engine, measure, scale],
+  );
   const bands = useCallback(async () => {
-    if (laid?.bands) return laid.bands;
+    if (laid?.bands) return bandsOnFile(laid.bands, scale);
     if (!sources?.a || !sources.b) return [];
     const spare = new Engine();
     try {
-      return (await linesOf(spare, sources.a, sources.b, background)) ?? [];
+      return bandsOnFile((await linesOf(spare, sources.a, sources.b, background)) ?? [], scale);
     } finally {
       spare.close();
     }
-  }, [laid, sources, background]);
+  }, [laid, sources, background, scale]);
   const find = useCallback(async (): Promise<Hint> => {
     if (!engine || !laid) return { shift: null, lining: null };
     const { rows } = laid.composed;
-    return engine.hint(rows.a, rows.b);
+    return onFiles(await engine.hint(rows.a, rows.b), laid.composed);
   }, [engine, laid]);
   const paint = useCallback(
     async (wanted: Found): Promise<Shown | null> => {
-      if (!engine || !shown || shown.painted?.view === wanted) return shown;
+      if (!engine || !now || now.painted?.view === wanted) return now;
       const { picture } = await engine.paint(wanted);
-      const { width, height } = shown.result;
-      if (picture.length !== width * height * 4) return null;
-      return { ...shown, painted: { view: wanted, canvas: canvasOf(picture, width, height) } };
+      const { frame } = now.composed;
+      if (picture.length !== frame.width * frame.height * 4) return null;
+      return { ...now, painted: { view: wanted, canvas: canvasOf(picture, frame) } };
     },
-    [engine, shown],
+    [engine, now],
   );
 
   const ready = sources?.key === key;
   const picture = ready && !(sources.a && sources.b) ? (sources.a ?? sources.b) : null;
   return {
-    shown: sources && !(sources.a && sources.b) ? null : shown,
+    shown: sources && !(sources.a && sources.b) ? null : now,
     half: picture && sources ? { side: sources.a ? "a" : "b", picture } : null,
     sizes: ready ? { a: sources.a, b: sources.b } : null,
     trouble,

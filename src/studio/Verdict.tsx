@@ -1,11 +1,13 @@
 "use client";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, EyeOff } from "lucide-react";
+import type { MouseEvent } from "react";
 import type { Area } from "../engine/areas";
 import { percent } from "../engine/compare";
 import { t } from "@/i18n";
 import { Figure } from "@/ui/Figure";
 import { Slide } from "@/ui/Slide";
-import { areasText, inShort, pixelsText, sizeText, timeText, western } from "./exports";
+import { western } from "./exports";
+import { areasText, inShort, resultText, shortText, sizeText, smallerText, timeText } from "./says";
 import type { Shown } from "./useProof";
 
 type Props = {
@@ -16,25 +18,38 @@ type Props = {
   language: string;
   /** The place of the chosen area in the list, or -1. */
   chosen: number;
+  /** Whether the list below can be seen, and the id of it. */
+  open: boolean;
+  panel: string;
+  onOpen: (open: boolean) => void;
   onStep: (direction: 1 | -1) => void;
+  /** Leaves the chosen area out of the result. */
+  onIgnore: () => void;
 };
 
 /**
- * The result in one large figure and one line. On a phone the list may be
- * closed, so there it also steps from area to area and says which one it is.
+ * The result in one large figure and a few sentences. On a phone this is one
+ * row, and the handle of the list: it opens it, steps from area to area without
+ * it, and says which one it is.
  */
-export function Verdict({ shown, busy, stopped, language, chosen, onStep }: Props) {
+export function Verdict({ shown, busy, stopped, language, chosen, open, panel, onOpen, onStep, onIgnore }: Props) {
   const result = shown?.result;
-  const scale = shown?.composed.scale ?? 1;
+  const scale = shown?.composed.ruler.scale ?? 1;
   const area: Area | undefined = result?.areas[chosen];
+  /** A tap beside the buttons does what the last one of them does. */
+  const tap = (event: MouseEvent) => {
+    if (!(event.target instanceof Element && event.target.closest("button"))) onOpen(!open);
+  };
   return (
-    <div className="verdict" data-busy={busy || undefined}>
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the button at the end does the same with keys
+    // biome-ignore lint/a11y/noStaticElementInteractions: it is only a larger place to tap
+    <div className="verdict" data-busy={busy || undefined} data-area={area ? chosen + 1 : undefined} onClick={tap}>
       <Figure text={result?.compared ? percent(result.changed, result.compared, western(language)) : "?"} />
       <p className="verdict-text" role="status" data-user-content="">
-        {result?.compared ? (
+        {shown && result?.compared ? (
           <>
-            <strong>{areasText(result)}</strong> <span className="verdict-long">{pixelsText(result)}</span> <span className="verdict-long">{timeText(result.ms, language)}</span>
-            <span className="verdict-short">{inShort(result.changed, language)}</span>
+            <strong>{result.changed ? areasText(result) : shortText(shown)}</strong> {result.changed ? <span className="verdict-long">{resultText(shown, shown.settings.background)}</span> : null} <span className="verdict-long">{timeText(result.ms)}</span>
+            {result.changed ? <span className="verdict-short">{inShort(result.changed)}</span> : null}
           </>
         ) : result ? (
           t("Nothing is left to compare")
@@ -45,23 +60,37 @@ export function Verdict({ shown, busy, stopped, language, chosen, onStep }: Prop
         ) : (
           t("There is nothing to compare yet.")
         )}
-        {scale < 1 ? <small>{t("Both pictures were made smaller, to {scale} of their size, because they are too large for a browser.", { scale: scale.toLocaleString(language, { style: "percent" }) })}</small> : null}
+        {scale < 1 ? (
+          <small>
+            {smallerText(scale)} {t("Places and sizes are those of the files, to within a pixel or two.")}
+          </small>
+        ) : null}
       </p>
       {result && area ? (
         <p className="verdict-area" data-user-content="">
-          <strong>{t("Area {number} of {count}", { number: chosen + 1, count: result.areas.length })}</strong> <span>{sizeText(area, language)}</span>
+          <strong>{t("Area {number} of {count}", { number: chosen + 1, count: result.areas.length })}</strong> <span>{sizeText(area)}</span>
         </p>
       ) : null}
-      {result?.areas.length ? (
-        <div className="verdict-steps">
-          <button type="button" className="icon-button" aria-label="Previous area" title="Previous area" onClick={() => onStep(-1)}>
-            <ChevronLeft size={22} aria-hidden="true" />
-          </button>
-          <button type="button" className="icon-button" aria-label="Next area" title="Next area" onClick={() => onStep(1)}>
+      <div className="verdict-steps">
+        {area ? (
+          <>
+            <button type="button" className="icon-button" aria-label="Ignore this area" title="Ignore this area" onClick={onIgnore}>
+              <EyeOff size={20} aria-hidden="true" />
+            </button>
+            <button type="button" className="icon-button step" aria-label="Previous area" title="Previous area" onClick={() => onStep(-1)}>
+              <ChevronLeft size={22} aria-hidden="true" />
+            </button>
+          </>
+        ) : null}
+        {result?.areas.length ? (
+          <button type="button" className="icon-button step" aria-label="Next area" title="Next area" onClick={() => onStep(1)}>
             <ChevronRight size={22} aria-hidden="true" />
           </button>
-        </div>
-      ) : null}
+        ) : null}
+        <button type="button" className="icon-button" aria-label="Areas, zones and settings" title="Areas, zones and settings" aria-expanded={open} aria-controls={panel} onClick={() => onOpen(!open)}>
+          {open ? <ChevronDown size={22} aria-hidden="true" /> : <ChevronUp size={22} aria-hidden="true" />}
+        </button>
+      </div>
     </div>
   );
 }

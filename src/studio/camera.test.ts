@@ -10,6 +10,12 @@ describe("the camera", () => {
     expect(camera.x).toBeCloseTo(18, 6);
     expect(camera.y).toBeCloseTo((700 - 482) / 2, 6);
   });
+  it("leaves hardly any room around the picture on a phone", () => {
+    const camera = fit({ width: 780, height: 1688 }, { width: 390, height: 520 });
+    expect(camera.zoom).toBeCloseTo((520 - 16) / 1688, 6);
+    expect(camera.y).toBeCloseTo(8, 6);
+    expect(fit({ width: 1280, height: 920 }, { width: 390, height: 520 }).zoom).toBeCloseTo((390 - 16) / 1280, 6);
+  });
   it("enlarges small pictures by whole numbers only", () => {
     expect(fit({ width: 100, height: 100 }, room).zoom).toBe(6);
     expect(fit({ width: 10, height: 10 }, room).zoom).toBe(8);

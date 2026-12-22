@@ -7,7 +7,7 @@ export type CompareOptions = DiffOptions & {
   join: number;
 };
 
-export type Result = Omit<Diff, "map"> & {
+export type Result = Omit<Diff, "map" | "power"> & {
   width: number;
   height: number;
   areas: Area[];
@@ -21,11 +21,21 @@ export type Settings = Pick<CompareOptions, "tolerance" | "measure" | "ignoreSof
 /** 5 of 100 is about 13 steps of grey out of 255: more than a screen adds by itself, less than anyone would call a change. */
 export const usual: Settings = { tolerance: 5, measure: "eye", ignoreSoft: true, join: 16 };
 
-export function compare(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, height: number, options: CompareOptions): { result: Result; map: Uint8Array } {
+export function compare(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, height: number, options: CompareOptions, veil: Uint8Array | null = null): { result: Result; map: Uint8Array } {
   const start = performance.now();
-  const { map, ...counts } = diff(a, b, width, height, options);
-  const { list, more } = areasOf(map, width, height, options.join);
+  const { map, power, ...counts } = diff(a, b, width, height, options, veil);
+  const { list, more } = areasOf(map, width, height, options.join, power);
   return { map, result: { ...counts, width, height, areas: list, more, ms: performance.now() - start } };
+}
+
+/**
+ * JPEG and its like leave faint specks around edges. This is the tolerance that
+ * clears all areas which are no stronger than that, or null when there are none.
+ */
+export function clearing(areas: readonly Area[], tolerance: number, strongest = 25): number | null {
+  const specks = areas.filter(({ peak }) => peak <= strongest);
+  const needed = Math.ceil(Math.max(0, ...specks.map(({ peak }) => peak)));
+  return needed > tolerance ? needed : null;
 }
 
 /** The changed share of everything that was compared, from 0 to 100. */

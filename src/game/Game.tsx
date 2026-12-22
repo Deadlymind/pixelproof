@@ -20,6 +20,7 @@ type Said = "start" | "found" | "again" | "miss" | "shown";
 type Score = { found: number; seconds: number; ms: number };
 
 const options = { ...usual, join: 24 };
+const middle: Point = { x: width / 2, y: height / 2 };
 const inHash = () => readCode(/^#round-(.+)$/.exec(location.hash)?.[1]);
 /** Keeps a round that does not come out with exactly seven areas from being dealt. */
 const tries = 12;
@@ -32,10 +33,11 @@ export function Game() {
   const language = useLocale();
   const canvases = { a: useRef<HTMLCanvasElement>(null), b: useRef<HTMLCanvasElement>(null) };
   const aims = { a: useRef<SVGGElement>(null), b: useRef<SVGGElement>(null) };
+  const later = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLElement>(null);
   const pixels = useRef<{ a: ImageData; b: ImageData } | null>(null);
   const time = useRef(0);
-  const cross = useRef<Point>({ x: width / 2, y: height / 2 });
+  const cross = useRef<Point>(middle);
   const finger = useRef(false);
 
   const [wanted, setWanted] = useState<Code | null>(null);
@@ -53,7 +55,9 @@ export function Game() {
     setWanted(inHash() ?? { scene: 0, seed: daily(Date.now()) });
     const change = () => {
       const code = inHash();
-      if (code) setWanted(code);
+      if (!code) return;
+      setScores([]);
+      setWanted(code);
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
@@ -79,6 +83,7 @@ export function Game() {
         if (result.areas.length !== goal && extra < tries - 1) continue;
         pixels.current = { a: one, b: two };
         time.current = 0;
+        cross.current = middle;
         setDealt({ code, areas: result.areas, names: nameAreas(result.areas, round.changes, factor).map((change) => change?.says ?? "") });
         setFound([]);
         setMiss(null);
@@ -148,6 +153,12 @@ export function Game() {
       if (on) sign.setAttribute("transform", `translate(${point.x} ${point.y})`);
     }
   };
+  /** Somebody who plays with the keyboard sees where Enter would mark something, from the first moment. */
+  const aimByKeys = (picture: Element | null) => {
+    if (picture?.matches(".picture-button:focus-visible")) aim(cross.current, ["a", "b"]);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new round is what starts it
+  useEffect(() => aimByKeys(document.activeElement), [dealt]);
   const start = () => {
     if (phase === "ready") setPhase("playing");
   };
@@ -197,6 +208,8 @@ export function Game() {
     if (over) setScores([]);
     history.replaceState(history.state, "", `#round-${codeOf(following)}`);
     setWanted(following);
+    // This button is about to become the one that gives the round away.
+    later.current?.focus({ preventScroll: true });
   };
   const share = () => {
     if (!dealt) return;
@@ -225,6 +238,7 @@ export function Game() {
   const picture = (side: Side) => (
     <div className="picture">
       <button
+        ref={side === "b" ? later : undefined}
         type="button"
         className="picture-button"
         aria-label={side === "a" ? t("Picture before the changes. Arrow keys move the crosshair, Enter marks a difference.") : t("Picture after the changes. Arrow keys move the crosshair, Enter marks a difference.")}
@@ -237,6 +251,7 @@ export function Game() {
           aim(pointOf(event), [side === "a" ? "b" : "a"]);
         }}
         onPointerLeave={() => aim(null, [])}
+        onFocus={(event) => aimByKeys(event.currentTarget)}
         onBlur={() => aim(null, [])}
         onKeyDown={press}
         // A press of Enter or Space counts no clicks: it marks where the crosshair is.
@@ -263,18 +278,20 @@ export function Game() {
         <p>After</p>
       </div>
       <div className="strip">
-        {phase === "shown" && last ? <Figure className="game-figure" text={String(over ? scores.reduce((sum, { ms }) => sum + ms, 0) : last.ms)} unit="ms" /> : <Figure className="game-figure" by="person" text={clock(seconds)} />}
-        <div className="game-state">
-          <div className="slots" aria-hidden="true">
-            {Array.from({ length: goal }, (_, slot) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: seven fixed places
-              <span key={slot} data-state={slot < found.length ? "found" : phase === "shown" ? "engine" : "open"} />
-            ))}
-            <small data-user-content="">{t("Round {round} of 3", { round: Math.min(3, round) })}</small>
+        <div className="score">
+          {phase === "shown" && last ? <Figure className="game-figure" text={String(over ? scores.reduce((sum, { ms }) => sum + ms, 0) : last.ms)} unit="ms" /> : <Figure className="game-figure" by="person" text={clock(seconds)} />}
+          <div className="game-state">
+            <div className="slots" aria-hidden="true">
+              {Array.from({ length: goal }, (_, slot) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: seven fixed places
+                <span key={slot} data-state={slot < found.length ? "found" : phase === "shown" ? "engine" : "open"} />
+              ))}
+              <small data-user-content="">{t("Round {round} of 3", { round: Math.min(3, round) })}</small>
+            </div>
+            <p role="status" data-user-content="">
+              {sentence()}
+            </p>
           </div>
-          <p role="status" data-user-content="">
-            {sentence()}
-          </p>
         </div>
         <div className="game-actions">
           {phase === "shown" ? (

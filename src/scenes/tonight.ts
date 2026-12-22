@@ -136,7 +136,7 @@ function side(pen: Pen, is: Is): void {
   });
 
   pen.box(420, 406, 204, 38, tint.lamp, 8);
-  bell(pen, 446, 425, tint.night, { scale: 0.95, muted: is("bell") });
+  bell(pen, 446, 425, tint.night, { scale: 0.95, muted: is("bell"), ground: tint.lamp });
   pen.words(t("Sound the bell"), 464, 429.5, { size: 13.5, weight: 680, colour: tint.night, room: 150 });
 }
 

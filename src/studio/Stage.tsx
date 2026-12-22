@@ -80,7 +80,7 @@ export function Stage(props: Props) {
       c.canvas.width = wide;
       c.canvas.height = tall;
     }
-    const { a, b, frame: size } = now.composed;
+    const { a, b, ruler: size } = now.composed;
     drawStage(c, { room, ratio, camera, view: look, share, fields, layers: { a, b, painted: now.painted?.canvas ?? null, width: size.width, height: size.height }, areas: marks ? now.result.areas : [], chosen: marks ? chosen : -1, spot });
   }, [eye]);
   const request = useCallback(() => {
@@ -100,7 +100,7 @@ export function Stage(props: Props) {
     },
     [],
   );
-  const size = shown?.composed.frame;
+  const size = shown?.composed.ruler;
   useEffect(() => {
     if (size) eye.measure({ picture: { width: size.width, height: size.height } });
   }, [eye, size]);
@@ -143,7 +143,7 @@ export function Stage(props: Props) {
     if (!doing) {
       if (event.pointerType !== "mouse" || (event.target as Element).closest(".over-stage")) return;
       const spot = toPicture(eye.camera, at);
-      const inside = spot.x >= 0 && spot.y >= 0 && spot.x < width && spot.y < shown.composed.frame.height;
+      const inside = spot.x >= 0 && spot.y >= 0 && spot.x < width && spot.y < shown.composed.ruler.height;
       props.onHover(inside ? { x: Math.floor(spot.x), y: Math.floor(spot.y) } : null);
       over(drawing || event.shiftKey ? "draw" : nearEdge(at, 14) ? "edge" : props.marks && hit(shown.result.areas, spot.x, spot.y, 5 / eye.camera.zoom) >= 0 ? "area" : eye.larger ? "far" : "");
       return;
@@ -191,7 +191,7 @@ export function Stage(props: Props) {
       const reach = (event.pointerType === "mouse" ? 5 : 16) / eye.camera.zoom;
       const index = props.marks ? hit(shown.result.areas, spot.x, spot.y, reach) : -1;
       props.onChoose(index);
-      if (index < 0 && spot.x >= 0 && spot.y >= 0 && spot.x < width && spot.y < shown.composed.frame.height) props.onSpot({ x: Math.floor(spot.x), y: Math.floor(spot.y) });
+      if (index < 0 && spot.x >= 0 && spot.y >= 0 && spot.x < width && spot.y < shown.composed.ruler.height) props.onSpot({ x: Math.floor(spot.x), y: Math.floor(spot.y) });
     }
     // One finger of a pinch stays: it must not jump into a drag.
     if (doing.kind === "pinch") fingers.current.clear();

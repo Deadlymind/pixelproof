@@ -1,5 +1,5 @@
 "use client";
-import { type ReactNode, useId, useRef } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 
 export type MenuItem = {
   id: string;
@@ -17,13 +17,16 @@ type Props = {
   items: readonly MenuItem[];
   /** Why the menu cannot be used now. */
   idle?: string;
+  /** For menus that come in large numbers: the list is only made once somebody reaches for it. */
+  lazy?: boolean;
   /** Below the actions. */
   children?: ReactNode;
 };
 
 /** A button that opens a list of actions. */
-export function Menu({ label, className, button, items, idle, children }: Props) {
+export function Menu({ label, className, button, items, idle, lazy = false, children }: Props) {
   const id = useId();
+  const [made, setMade] = useState(!lazy);
   const menu = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   // Below the button if there is room, above it if not, and never outside of the window.
@@ -38,11 +41,11 @@ export function Menu({ label, className, button, items, idle, children }: Props)
   };
   return (
     <>
-      <button ref={opener} type="button" className={className} popoverTarget={id} aria-label={label} title={idle ?? label} disabled={idle !== undefined}>
+      <button ref={opener} type="button" className={className} popoverTarget={id} aria-label={label} title={idle ?? label} disabled={idle !== undefined} onPointerEnter={() => setMade(true)} onFocus={() => setMade(true)}>
         {button}
       </button>
       <div ref={menu} id={id} popover="auto" className="menu" onToggle={(event) => (event.newState === "open" ? place() : undefined)}>
-        {items.map((item) => (
+        {(made ? items : []).map((item) => (
           <button
             key={item.id}
             type="button"

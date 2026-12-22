@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { Slide } from "@/ui/Slide";
 import type { Eye } from "./eye";
+import { ViewIcon } from "./ViewIcon";
 import { type View, viewNames, viewNotes, views } from "./views";
 
 type Props = {
@@ -27,6 +28,7 @@ export function ViewBar({ view, onView, split, blend, onSplit, onBlend, eye, lan
           {views.map((name) => (
             <label key={name} title={t(viewNotes[name])}>
               <input type="radio" name="view" value={name} checked={view === name} onChange={() => onView(name)} />
+              <ViewIcon view={name} />
               <span>{viewNames[name]}</span>
             </label>
           ))}

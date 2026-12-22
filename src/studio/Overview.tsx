@@ -1,19 +1,23 @@
 "use client";
-import { FolderInput, FolderOutput } from "lucide-react";
+import { ArrowLeftRight, EllipsisVertical, FolderInput, FolderOutput, Trash2, Unlink2 } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
-import { percent, shareOf } from "../engine/compare";
+import { shareOf } from "../engine/compare";
 import { byName, type Side } from "../engine/match";
 import { plural, t } from "@/i18n";
 import { Choice } from "@/ui/Choice";
 import { Figure } from "@/ui/Figure";
-import { setTitle, timeText } from "./exports";
+import { Menu } from "@/ui/Menu";
+import { labelsOf } from "./names";
 import { fileOf } from "./pictures";
+import { setTitle } from "./report";
+import { shortText, timeText } from "./says";
+import { type State, stateOf } from "./truth";
 import type { Outcome, Outcomes } from "./useSet";
 import { Tolerance } from "./Verdict";
 import { isWhole, type Loose, type Pair, type Work } from "./work";
 
 /** Which pictures the overview shows, and which of them comes first. */
-export type Order = { filter: "all" | "changed" | "same"; by: "change" | "name" };
+export type Order = { filter: "all" | State; by: "change" | "name" };
 type Props = {
   work: Work;
   outcomes: Outcomes;
@@ -23,13 +27,18 @@ type Props = {
   onOpen: (id: string, shown: readonly string[]) => void;
   onTolerance: (value: number) => void;
   onPairUp: (first: Loose, second: Loose) => void;
+  onSwap: (pair: Pair) => void;
+  onSwapAll: () => void;
+  /** Takes a pair apart: its pictures go to those without a partner. */
+  onSeparate: (pair: Pair) => void;
+  onRemove: (pair: Pair) => void;
   pick: () => void;
   pickFolder: (side: Side) => void;
 };
 
 /** All pairs of a set at a glance, those that changed most first. */
 export function Overview(props: Props) {
-  const { work, outcomes, language, onOrder, onOpen, onTolerance, onPairUp } = props;
+  const { work, outcomes, language, onOrder, onOpen, onTolerance, onPairUp, onSwapAll } = props;
   const { filter, by } = props.order;
   const { of, done, all } = outcomes;
   const pairs = work.pairs.filter(isWhole);
@@ -41,13 +50,13 @@ export function Overview(props: Props) {
     const result = resultOf(pair);
     return result ? shareOf(result) : 0;
   };
-  /** Pictures that could not be compared come first: somebody has to look at them. */
-  const weight = (pair: Pair) => (of.get(pair.id)?.state === "broken" ? 101 : resultOf(pair) ? share(pair) : -1);
-  const changed = pairs.filter((pair) => resultOf(pair)?.changed);
-  const same = pairs.filter((pair) => resultOf(pair)?.changed === 0);
+  /** Pictures that could not be compared come first: somebody has to look at them. Identical ones come last. */
+  const weight = (pair: Pair) => ({ broken: 400, changed: 200 + share(pair), within: 100 + (resultOf(pair)?.peak ?? 0) / 100, same: 1, waiting: 0 })[kindOf(of.get(pair.id))];
+  const are = (state: State) => pairs.filter((pair) => kindOf(of.get(pair.id)) === state);
+  const changed = are("changed");
   const ms = pairs.reduce((sum, pair) => sum + (resultOf(pair)?.ms ?? 0), 0);
   const most = Math.max(0.0001, ...pairs.map(share));
-  const shown = [...(filter === "changed" ? changed : filter === "same" ? same : pairs)].sort((one, two) => (by === "change" ? weight(two) - weight(one) : 0) || byName(one.name, two.name));
+  const shown = [...(filter === "all" ? pairs : are(filter))].sort((one, two) => (by === "change" ? weight(two) - weight(one) : 0) || byName(one.name, two.name));
   const number = (value: number) => value.toLocaleString(language);
 
   if (!pairs.length) return <OneSide {...props} />;
@@ -57,11 +66,11 @@ export function Overview(props: Props) {
         <Figure text={String(changed.length)} />
         <div className="overview-text" data-user-content="">
           <p role="status">
-            <strong>{setTitle(changed.length, pairs.length)}</strong> <span>{done < all ? t("{done} of {all} compared", { done: number(done), all: number(all) }) : timeText(ms, language)}</span>
+            <strong>{setTitle(changed.length, pairs.length)}</strong> <span>{done < all ? t("{done} of {all} compared", { done: number(done), all: number(all) }) : timeText(ms)}</span>
           </p>
           <div className="map" aria-hidden="true">
             {pairs.map((pair) => (
-              <i key={pair.id} data-state={stateOf(of.get(pair.id))} />
+              <i key={pair.id} data-state={kindOf(of.get(pair.id))} />
             ))}
           </div>
         </div>
@@ -76,7 +85,8 @@ export function Overview(props: Props) {
           options={[
             { value: "all", label: t("All {count}", { count: number(pairs.length) }) },
             { value: "changed", label: t("Changed {count}", { count: number(changed.length) }) },
-            { value: "same", label: t("Identical {count}", { count: number(same.length) }) },
+            { value: "within", label: t("Within tolerance {count}", { count: number(are("within").length) }) },
+            { value: "same", label: t("Identical {count}", { count: number(are("same").length) }) },
           ]}
           onChange={(value) => onOrder({ filter: value })}
         />
@@ -87,34 +97,71 @@ export function Overview(props: Props) {
             <option value="name">By name</option>
           </select>
         </label>
+        <button type="button" className="button small" title="Swap before and after in all pairs" onClick={onSwapAll}>
+          <ArrowLeftRight size={17} aria-hidden="true" />
+          Swap all
+        </button>
       </div>
       {shown.length ? (
         <ol className="tiles" data-user-content="">
           {shown.map((pair) => (
-            <Tile key={pair.id} pair={pair} outcome={of.get(pair.id)} part={share(pair) / most} language={language} onOpen={() => onOpen(pair.id, shown.map(({ id }) => id))} />
+            <Tile
+              key={pair.id}
+              pair={pair}
+              outcome={of.get(pair.id)}
+              part={share(pair) / most}
+              onOpen={() => onOpen(pair.id, shown.map(({ id }) => id))}
+              onSwap={() => props.onSwap(pair)}
+              onSeparate={() => props.onSeparate(pair)}
+              onRemove={() => props.onRemove(pair)}
+            />
           ))}
         </ol>
       ) : (
-        <p className="tiles-none">{filter === "changed" ? "Nothing changed in any of the pictures." : "No picture stayed exactly the same."}</p>
+        <p className="tiles-none">{filter === "changed" ? "No pair has a change beyond the tolerance." : filter === "within" ? "No pair differs within the tolerance only." : "No pair is the same in every pixel."}</p>
       )}
       {work.loose.length ? <LooseEnds loose={work.loose} onPairUp={onPairUp} /> : null}
     </div>
   );
 }
 
-const stateOf = (outcome: Outcome | undefined): string => (outcome?.state === "done" ? (outcome.result.changed ? "changed" : "same") : (outcome?.state ?? "waiting"));
+const kindOf = (outcome: Outcome | undefined): State | "broken" | "waiting" => (outcome?.state === "done" ? stateOf(outcome) : (outcome?.state ?? "waiting"));
 
-function Tile({ pair, outcome, part, language, onOpen }: { pair: Pair; outcome: Outcome | undefined; part: number; language: string; onOpen: () => void }) {
-  const result = outcome?.state === "done" ? outcome.result : null;
-  const share = result ? (result.changed ? percent(result.changed, result.compared, language) : t("Identical")) : outcome ? t("Not compared") : t("Comparing…");
+type TileProps = { pair: Pair; outcome: Outcome | undefined; part: number; onOpen: () => void; onSwap: () => void; onSeparate: () => void; onRemove: () => void };
+
+/** One pair: what changed, which two files these are, and what can be done with them. */
+function Tile({ pair, outcome, part, onOpen, onSwap, onSeparate, onRemove }: TileProps) {
+  const share = outcome?.state === "done" ? shortText(outcome) : outcome ? t("Not compared") : t("Comparing…");
+  const names = labelsOf(pair);
   return (
-    <li data-state={stateOf(outcome)}>
+    <li data-state={kindOf(outcome)}>
       <button type="button" className="tile" onClick={onOpen}>
         <span className="tile-picture">{outcome?.state === "done" && outcome.thumb ? <img src={outcome.thumb} alt="" width={480} height={345} /> : outcome?.state === "broken" ? <span>{outcome.text}</span> : null}</span>
         <span className="tile-bar" aria-hidden="true" style={{ "--part": part } as CSSProperties} />
         <span className="tile-name">{pair.name}</span>
         <span className="tile-share">{share}</span>
       </button>
+      <div className="tile-foot">
+        <span className="tile-files">
+          <span data-side="a">
+            <span className="unseen">{t("Before")}</span> {names.a}
+          </span>
+          <span data-side="b">
+            <span className="unseen">{t("After")}</span> {names.b}
+          </span>
+        </span>
+        <Menu
+          lazy
+          label={t("More for {name}", { name: pair.name })}
+          className="icon-button"
+          button={<EllipsisVertical size={19} aria-hidden="true" />}
+          items={[
+            { id: "swap", title: t("Swap before and after"), icon: <ArrowLeftRight size={20} aria-hidden="true" />, run: onSwap },
+            { id: "separate", title: t("Separate the two"), more: t("They go to those without a partner."), icon: <Unlink2 size={20} aria-hidden="true" />, run: onSeparate },
+            { id: "remove", title: t("Remove this pair"), icon: <Trash2 size={20} aria-hidden="true" />, run: onRemove },
+          ]}
+        />
+      </div>
     </li>
   );
 }

@@ -27,10 +27,11 @@ export function Halves({ pair, half, trouble, onPick, onRetry }: Props) {
       </div>
     );
   }
+  const none = !pair.a && !pair.b;
   const field = (side: Side) => {
     const wrong = trouble?.side === side;
     if (half?.side === side && !wrong) return <Still picture={half.picture} />;
-    const title = wrong ? t("This picture could not be opened") : side === "a" ? t("The earlier picture is missing") : t("Now the later picture");
+    const title = wrong ? t("This picture could not be opened") : side === "a" ? (none ? t("The earlier picture") : t("The earlier picture is missing")) : none ? t("The later picture") : t("Now the later picture");
     return (
       <div className="invite">
         <h2>{title}</h2>

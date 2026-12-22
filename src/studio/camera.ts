@@ -8,8 +8,8 @@ export type Point = { x: number; y: number };
 
 export const smallest = 0.05;
 export const largest = 32;
-/** Room that stays free around the picture. */
-const rim = 18;
+/** What stays free around the picture. On a phone every bit of the window belongs to it. */
+const rimOf = ({ width }: Size): number => (width < 600 ? 8 : 18);
 const steps = [0.05, 0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
@@ -18,6 +18,7 @@ export const toWindow = (camera: Camera, point: Point): Point => ({ x: point.x *
 
 /** Keeps the picture in the window: centred while it is smaller, never pulled past its rim while it is larger. */
 export function hold(camera: Camera, picture: Size, room: Size): Camera {
+  const rim = rimOf(room);
   const along = (at: number, side: number, window: number): number => {
     const long = side * camera.zoom;
     return long + 2 * rim <= window ? (window - long) / 2 : clamp(at, window - long - rim, rim);
@@ -31,6 +32,7 @@ export function hold(camera: Camera, picture: Size, room: Size): Camera {
  * the width and starts at its top.
  */
 export function fit(picture: Size, room: Size): Camera {
+  const rim = rimOf(room);
   const across = Math.max(1, room.width - 2 * rim) / picture.width;
   const down = Math.max(1, room.height - 2 * rim) / picture.height;
   let zoom = Math.min(across, down);

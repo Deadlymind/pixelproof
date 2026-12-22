@@ -5,7 +5,7 @@ import { height, type Scene, width } from "./fogbell";
 import { logbook } from "./logbook";
 import { Pen } from "./pen";
 import { exampleChanges, tonight } from "./tonight";
-import { drawSmall, wall, wallHeight, wallWidth } from "./wall";
+import { drawSmall, wall, wallHeight, wallScale, wallWidth } from "./wall";
 
 export type { Change, Scene } from "./fogbell";
 export { exampleChanges, height, wall, wallHeight, wallWidth, width };
@@ -33,6 +33,6 @@ export function drawScene(canvas: HTMLCanvasElement, scene: Scene, changes: read
   put(canvas, width, height, scale, family, (pen) => scene.draw(pen, (change) => changes.includes(change)));
 }
 
-export function drawWall(canvas: HTMLCanvasElement, index: number, after: boolean, scale = 2): void {
-  put(canvas, wallWidth, wallHeight, scale, "system-ui", (pen) => drawSmall(pen, index, after));
+export function drawWall(canvas: HTMLCanvasElement, index: number, after: boolean): void {
+  put(canvas, wallWidth, wallHeight, wallScale, "system-ui", (pen) => drawSmall(pen, index, after));
 }

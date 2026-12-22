@@ -38,6 +38,15 @@ const german = {
   "Changed {count}": "Geändert {count}",
   "Identical {count}": "Identisch {count}",
   "Most changed first": "Größte Änderung zuerst",
+  "Within tolerance {count}": "Innerhalb der Toleranz {count}",
+  "Swap all": "Alle vertauschen",
+  "Open": "Öffnen",
+  "This is an example.": "Das ist ein Beispiel.",
+  "Drop your two pictures here.": "Lege deine beiden Bilder hier ab.",
+  "Drop your two folders here.": "Lege deine beiden Ordner hier ab.",
+  "Open pictures": "Bilder öffnen",
+  "Choose two screenshots of the same page. They stay in this browser.": "Wähle zwei Screenshots derselben Seite. Sie bleiben in diesem Browser.",
+  "Tap the picture to magnify another spot.": "Tippe auf das Bild, um eine andere Stelle zu vergrößern.",
 };
 
 /** The wall on the home page moves into order by itself. A picture should not catch it half-way. */

@@ -37,13 +37,24 @@ export type DiffOptions = {
 export type Diff = {
   /** One entry per pixel: same, changed, soft, hidden or outside. */
   map: Uint8Array;
+  /** For every changed pixel how far apart its two colours are, in halves of a percent and never less than it is. */
+  power: Uint8Array;
   /** Pixels that counted: everything except zones and what is outside. */
   compared: number;
   changed: number;
+  /** Beyond the tolerance, but left out because they only smooth an edge, and the strongest of them. */
   soft: number;
+  softPeak: number;
+  /** Not the same, but not beyond the tolerance either, and the strongest of them. */
+  faint: number;
+  faintPeak: number;
+  /** Pixels that look alike, but let a different amount of the background through. */
+  clear: number;
   /** Changed pixels that each zone keeps out of the result. */
   hidden: number[];
-  /** The strongest change anywhere it counts, also below the tolerance. */
+  /** Every pixel in a zone that is not the same, however little. */
+  covered: number;
+  /** The strongest change. When nothing counts, it is the strongest of what was left out. */
   peak: number;
   peakAt: Point | null;
   /** Average distance over all compared pixels. */
@@ -81,7 +92,8 @@ export function inside(box: Box, width: number, height: number): Box | null {
   return right > x && bottom > y ? { x, y, w: right - x, h: bottom - y } : null;
 }
 
-export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, height: number, options: DiffOptions): Diff {
+/** `veil` marks the pixels where the two pictures are not equally transparent. */
+export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, height: number, options: DiffOptions, veil: Uint8Array | null = null): Diff {
   const total = width * height;
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) throw new RangeError("A picture needs a whole width and height.");
   if (a.length !== total * 4 || b.length !== total * 4) throw new RangeError("Both pictures must have the size that was given.");
@@ -89,6 +101,7 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
   if (!(tolerance >= 0 && tolerance <= 100)) throw new RangeError("The tolerance goes from 0 to 100.");
 
   const map = new Uint8Array(total);
+  const power = new Uint8Array(total);
   const cover = (box: Box, paint: (from: number, to: number) => void) => {
     const kept = inside(box, width, height);
     if (!kept) return;
@@ -108,28 +121,43 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
   const byEye = measure === "eye";
   // Compared without a square root: only pixels that differ at all pay for one.
   const limit = byEye ? full * (tolerance / 100) ** 2 : (tolerance / 100) * 255;
+  const percentOf = byEye ? (strength: number) => Math.min(100, Math.sqrt(strength / full) * 100) : (strength: number) => (strength / 255) * 100;
 
   const kept = zones.map(() => 0);
   let compared = 0;
   let changes = 0;
   let edges = 0;
+  let faint = 0;
+  let clear = 0;
+  let covered = 0;
   let sum = 0;
   let most = 0;
   let sumOfMost = 0;
   let peak = 0;
   let peakAt = -1;
+  let softPeak = 0;
+  let faintPeak = 0;
+  /** The strongest pixel of those that do not count. */
+  let restAt = -1;
   for (let at = 0, i = 0; at < total; at += 1, i += 4) {
     if (map[at] === outside) continue;
     const zone = zoneOf ? zoneOf[at] : 0;
     if (!zone) compared += 1;
     const forced = extra !== null && extra[at] === 1;
-    if (one[at] === two[at] && !forced) continue;
+    if (one[at] === two[at] && !forced) {
+      if (veil !== null && veil[at]) {
+        if (zone) covered += 1;
+        else clear += 1;
+      }
+      continue;
+    }
     const r = a[i] - b[i];
     const g = a[i + 1] - b[i + 1];
     const c = a[i + 2] - b[i + 2];
     const channel = Math.max(Math.abs(r), Math.abs(g), Math.abs(c));
     const strength = byEye ? seen(r, g, c) : channel;
     if (zone) {
+      covered += 1;
       if (strength > limit || forced) {
         map[at] = hidden;
         kept[zone - 1] += 1;
@@ -139,37 +167,73 @@ export function diff(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number, 
     if (channel > most) most = channel;
     sumOfMost += channel;
     sum += byEye ? Math.sqrt(strength) : strength;
+    if (!forced && strength <= limit) {
+      faint += 1;
+      if (strength > Math.max(faintPeak, softPeak)) restAt = at;
+      if (strength > faintPeak) faintPeak = strength;
+      continue;
+    }
+    const x = at % width;
+    const y = (at - x) / width;
+    if (!forced && ignoreSoft && edged(a, b, x, y, width, height) && (smooths(one, two, a, x, y, width, height) || smooths(two, one, b, x, y, width, height))) {
+      map[at] = soft;
+      edges += 1;
+      if (strength > Math.max(faintPeak, softPeak)) restAt = at;
+      if (strength > softPeak) softPeak = strength;
+      continue;
+    }
+    map[at] = changed;
+    power[at] = Math.min(200, Math.ceil(percentOf(strength) * 2));
+    changes += 1;
     if (strength > peak) {
       peak = strength;
       peakAt = at;
     }
-    if (forced) {
-      map[at] = changed;
-      changes += 1;
-    } else if (strength > limit) {
-      const x = at % width;
-      const y = (at - x) / width;
-      if (ignoreSoft && (smooths(one, two, a, x, y, width, height) || smooths(two, one, b, x, y, width, height))) {
-        map[at] = soft;
-        edges += 1;
-      } else {
-        map[at] = changed;
-        changes += 1;
-      }
-    }
   }
-  const scale = byEye ? (value: number) => (value / Math.sqrt(full)) * 100 : (value: number) => (value / 255) * 100;
+  const top = changes ? peakAt : restAt;
   return {
     map,
+    power,
     compared,
     changed: changes,
     soft: edges,
+    softPeak: percentOf(softPeak),
+    faint,
+    faintPeak: percentOf(faintPeak),
+    clear,
     hidden: kept,
-    peak: Math.min(100, scale(byEye ? Math.sqrt(peak) : peak)),
-    peakAt: peakAt < 0 ? null : { x: peakAt % width, y: Math.floor(peakAt / width) },
-    mean: compared ? scale(sum / compared) : 0,
+    covered,
+    peak: percentOf(changes ? peak : Math.max(softPeak, faintPeak)),
+    peakAt: top < 0 ? null : { x: top % width, y: Math.floor(top / width) },
+    mean: compared ? ((sum / compared) * 100) / (byEye ? Math.sqrt(full) : 255) : 0,
     channel: { max: most, mean: compared ? sumOfMost / compared : 0 },
   };
+}
+
+/** The step from the darkest to the brightest pixel among a pixel and its neighbours. */
+function contrast(data: Uint8ClampedArray, x: number, y: number, width: number, height: number): number {
+  let low = 255;
+  let high = 0;
+  for (let row = Math.max(y - 1, 0); row <= Math.min(y + 1, height - 1); row += 1) {
+    for (let column = Math.max(x - 1, 0); column <= Math.min(x + 1, width - 1); column += 1) {
+      const i = (row * width + column) * 4;
+      const light = data[i] * 0.29889531 + data[i + 1] * 0.58662247 + data[i + 2] * 0.11448223;
+      if (light < low) low = light;
+      if (light > high) high = light;
+    }
+  }
+  return high - low;
+}
+
+/**
+ * Whether both pictures have an edge here, about as strong as each other.
+ * Around a line or a letter that is new, the other picture is even: its
+ * smoothed pixels belong to the change.
+ */
+function edged(a: Uint8ClampedArray, b: Uint8ClampedArray, x: number, y: number, width: number, height: number): boolean {
+  const one = contrast(a, x, y, width, height);
+  const two = contrast(b, x, y, width, height);
+  return Math.min(one, two) * 3 >= Math.max(one, two);
 }
 
 /**

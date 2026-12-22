@@ -1,5 +1,5 @@
 // Figures made of squares, five across and seven down, like the large ones in
-// the editor. A report is a single file, so it cannot bring a typeface along.
+// the editor. A report is a single file, so it cannot bring their typeface along.
 const shapes: Record<string, { wide: number; rows: readonly number[] }> = {
   "0": { wide: 5, rows: [14, 17, 17, 17, 17, 17, 14] },
   "1": { wide: 5, rows: [4, 12, 4, 4, 4, 4, 14] },
@@ -11,7 +11,8 @@ const shapes: Record<string, { wide: number; rows: readonly number[] }> = {
   "7": { wide: 5, rows: [31, 1, 2, 4, 8, 8, 8] },
   "8": { wide: 5, rows: [14, 17, 17, 14, 17, 17, 14] },
   "9": { wide: 5, rows: [14, 17, 17, 15, 1, 2, 12] },
-  "%": { wide: 5, rows: [24, 25, 2, 4, 8, 19, 3] },
+  // Wider than the others: with less room its two rings are only dots, and it reads as a cross.
+  "%": { wide: 7, rows: [113, 82, 116, 8, 23, 37, 71] },
   "<": { wide: 3, rows: [0, 1, 2, 4, 2, 1, 0] },
   ">": { wide: 3, rows: [0, 4, 2, 1, 2, 4, 0] },
   ".": { wide: 2, rows: [0, 0, 0, 0, 0, 3, 3] },

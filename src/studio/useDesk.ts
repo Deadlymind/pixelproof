@@ -11,7 +11,7 @@ import { collect } from "./inbox";
 import { bringBack, draftName, keep, tidy } from "./keep";
 import { hold } from "./pictures";
 import { example, roundWork, setWork } from "./samples";
-import { type Arrival, isSet, makeId, type Pair, place, setSide, type Work } from "./work";
+import { type Arrival, blank, type From, isEmpty, isSet, makeId, nothing, type Pair, place, setSide, startsAnew, type Work } from "./work";
 
 export type Desk = {
   work: History<Work>;
@@ -19,15 +19,17 @@ export type Desk = {
   ready: boolean;
   /** The pair on the stage, or undefined while a whole set is on the table. */
   pair: Pair | undefined;
-  /** Finds a place for pictures that came from anywhere. */
-  add: (coming: readonly Found[] | Promise<readonly Found[]>, side?: Side) => void;
+  /** Finds a place for pictures. Those that were not opened here may start a new comparison. */
+  add: (coming: readonly Found[] | Promise<readonly Found[]>, side?: Side, from?: From) => void;
   /** Opens a pair of the set, or goes back to all of them. */
   show: (id: string | null) => void;
   /** One of the examples. */
   load: (work: Work) => void;
+  /** An empty table. The work before it is one step back. */
+  clear: () => void;
 };
 
-const opens = () => t("PixelProof opens PNG, JPEG, WebP, AVIF, GIF and BMP.");
+const opens = () => t("PixelProof opens PNG, JPEG, WebP, AVIF, GIF, BMP and SVG.");
 /** Which pair of a set this entry in the browser's history shows. */
 const pairInHistory = (): string | null => (history.state as { pair?: string } | null)?.pair ?? null;
 
@@ -39,7 +41,7 @@ function sampleOf(name: string | null): Work | null {
 
 export function useDesk(): Desk {
   const work = useHistory<Work>(example);
-  const { value, set, reset } = work;
+  const { value, set, reset, undo } = work;
   const [ready, setReady] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
   const latest = useRef({ value, open: null as string | null });
@@ -122,7 +124,7 @@ export function useDesk(): Desk {
   /** Pictures that arrive before the draft was read wait for it. */
   const queue = useRef<(() => void)[] | null>([]);
   const add = useCallback(
-    (coming: readonly Found[] | Promise<readonly Found[]>, side?: Side) => {
+    (coming: readonly Found[] | Promise<readonly Found[]>, side?: Side, from?: From) => {
       const take = (found: readonly Found[]) => {
         const good = found.filter(({ file }) => isImage(file));
         if (!good.length) {
@@ -135,14 +137,23 @@ export function useDesk(): Desk {
           return { picture: { id, name: file.name || t("Pasted picture") }, path, changedAt: file.lastModified, side };
         });
         const { value: now, open } = latest.current;
-        const placed = place(now, open, arrivals);
+        const anew = startsAnew(now, from);
+        const placed = anew ? place(nothing, null, arrivals) : place(now, open, arrivals);
         put(placed.work, placed.open);
         const others = found.length - good.length;
         const notes = [
           placed.skipped ? plural(placed.skipped, "{count} picture of a difference was left out.", "{count} pictures of differences were left out.") : "",
           others ? plural(others, "{count} file is not a picture and was left out.", "{count} files are not pictures and were left out.") : "",
         ].filter(Boolean);
-        if (notes.length) toast(notes.join(" "));
+        const back = { label: t("Undo"), onClick: undo };
+        if (anew) toast(t("This is a new comparison. The earlier one is one step back."), { description: notes.join(" ") || undefined, action: back });
+        else if (placed.what === "set" && arrivals.length === 2 && !side && !isEmpty(now)) {
+          const alone = () => {
+            const pair = place(nothing, null, arrivals);
+            put(pair.work, pair.open);
+          };
+          toast(t("Both pictures went into the open set."), { description: notes.join(" ") || undefined, action: { label: t("Compare only these two"), onClick: alone } });
+        } else if (notes.length) toast(notes.join(" "));
         else if (placed.what === "replaced") toast(t("{name} took the place of the picture before it.", { name: arrivals[0].picture.name }));
       };
       const start = () => {
@@ -153,7 +164,7 @@ export function useDesk(): Desk {
       if (queue.current) queue.current.push(start);
       else start();
     },
-    [put],
+    [put, undo],
   );
 
   const load = useCallback(
@@ -163,6 +174,11 @@ export function useDesk(): Desk {
     },
     [put],
   );
+
+  const clear = useCallback(() => {
+    const next = blank();
+    put(next, next.pairs[0].id);
+  }, [put]);
 
   // What this visit starts with: the draft, and on top of it what the address asks for.
   useEffect(() => {
@@ -188,7 +204,7 @@ export function useDesk(): Desk {
       const waiting = queue.current ?? [];
       queue.current = null;
       for (const go of waiting) go();
-      if (found.length) add(found);
+      if (found.length) add(found, undefined, "home");
       tidy().catch(() => undefined);
     };
     void start();
@@ -197,7 +213,7 @@ export function useDesk(): Desk {
     };
   }, [draft.ready, bringIn, load, add]);
 
-  return { work, ready, pair, add, show, load };
+  return { work, ready, pair, add, show, load, clear };
 }
 
 /** Puts one picture on one side of a pair. */

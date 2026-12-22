@@ -4,6 +4,8 @@ import { type Box, changed } from "./diff";
 export type Area = Box & {
   /** Changed pixels in it. */
   pixels: number;
+  /** How far apart the two colours of its strongest pixel are, from 0 to 100. */
+  peak: number;
 };
 export type Areas = {
   /** In reading order: from top to bottom, and from left to right within a line. */
@@ -15,9 +17,10 @@ export type Areas = {
 /**
  * Changed pixels that lie `join` pixels or less apart, in any direction, belong
  * to one area. One pass over the rows: every column remembers which area it saw
- * last and where, and areas that turn out to touch are united.
+ * last and where, and areas that turn out to touch are united. `power` holds the
+ * strength of each changed pixel in halves of a percent.
  */
-export function areasOf(map: Uint8Array, width: number, height: number, join: number, limit = 600): Areas {
+export function areasOf(map: Uint8Array, width: number, height: number, join: number, power: Uint8Array, limit = 600): Areas {
   const reach = Math.max(1, Math.round(join));
   const seenAt = new Int32Array(width).fill(-1_000_000_000);
   const seenIn = new Int32Array(width);
@@ -27,6 +30,7 @@ export function areasOf(map: Uint8Array, width: number, height: number, join: nu
   const top: number[] = [];
   const bottom: number[] = [];
   const pixels: number[] = [];
+  const peaks: number[] = [];
 
   const rootOf = (label: number): number => {
     let at = label;
@@ -46,6 +50,7 @@ export function areasOf(map: Uint8Array, width: number, height: number, join: nu
     top[keep] = Math.min(top[keep], top[drop]);
     bottom[keep] = Math.max(bottom[keep], bottom[drop]);
     pixels[keep] += pixels[drop];
+    peaks[keep] = Math.max(peaks[keep], peaks[drop]);
     return keep;
   };
 
@@ -61,10 +66,12 @@ export function areasOf(map: Uint8Array, width: number, height: number, join: nu
       const start = x;
       let end = x;
       let count = 0;
+      let peak = 0;
       for (; x < width && x - end <= reach; x += 1) {
         if (map[row + x] !== changed) continue;
         end = x;
         count += 1;
+        if (power[row + x] > peak) peak = power[row + x];
       }
       let label = -1;
       const from = Math.max(0, start - reach);
@@ -82,11 +89,13 @@ export function areasOf(map: Uint8Array, width: number, height: number, join: nu
         top.push(y);
         bottom.push(y);
         pixels.push(count);
+        peaks.push(peak);
       } else {
         left[label] = Math.min(left[label], start);
         right[label] = Math.max(right[label], end);
         bottom[label] = y;
         pixels[label] += count;
+        peaks[label] = Math.max(peaks[label], peak);
       }
       seenAt.fill(y, start, end + 1);
       seenIn.fill(label, start, end + 1);
@@ -96,7 +105,7 @@ export function areasOf(map: Uint8Array, width: number, height: number, join: nu
 
   const all: Area[] = [];
   for (let label = 0; label < parent.length; label += 1) {
-    if (parent[label] === label) all.push({ x: left[label], y: top[label], w: right[label] - left[label] + 1, h: bottom[label] - top[label] + 1, pixels: pixels[label] });
+    if (parent[label] === label) all.push({ x: left[label], y: top[label], w: right[label] - left[label] + 1, h: bottom[label] - top[label] + 1, pixels: pixels[label], peak: peaks[label] / 2 });
   }
   if (all.length <= limit) return { list: inReadingOrder(all), more: 0 };
   all.sort((a, b) => b.pixels - a.pixels);

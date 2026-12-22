@@ -1,56 +1,61 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { compare, percent, type Result, usual } from "@/engine/compare";
-import { paint } from "@/engine/paint";
+import { type Result, shareOf, usual } from "@/engine/compare";
 import { plural, t } from "@/i18n";
 import { drawWall, wall, wallHeight, wallWidth } from "@/scenes";
+import { shortText } from "@/studio/says";
+import { plainly, type State, stateOf } from "@/studio/truth";
+import { canvasOf } from "@/studio/views";
 import { useLocale } from "@/use-locale";
-import { useReady } from "./seen";
+import { useEngine, useReady } from "./seen";
 
-const share = (result: Result | undefined) => (result ? result.changed / Math.max(1, result.compared) : -1);
+/** The files of a pair, in full size. Both are drawn in the same way, or their smoothed edges would differ. */
+const filesOf = (index: number) =>
+  [false, true].map((after) => {
+    const canvas = document.createElement("canvas");
+    drawWall(canvas, index, after);
+    return canvas;
+  });
+const pixelsOf = (canvas: HTMLCanvasElement) => canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
 
 export function Wall() {
-  const language = useLocale();
+  useLocale();
   const root = useRef<HTMLElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   const places = useRef<Map<Element, DOMRect> | null>(null);
-  const near = useReady(root);
+  const engine = useEngine(useReady(root));
   const [results, setResults] = useState<readonly Result[]>([]);
   const [order, setOrder] = useState<readonly number[]>(() => wall.map((_, index) => index));
 
-  // One pair after another, a few per frame, so that the page keeps moving.
+  // One pair after another, at most one in a frame, so that the page keeps moving.
   useEffect(() => {
-    if (!near) return;
-    let frame = 0;
-    let index = 0;
-    const done: Result[] = [];
-    const before = document.createElement("canvas");
-    const step = () => {
-      for (let turn = 0; turn < 2 && index < wall.length; turn += 1, index += 1) {
-        const canvas = canvases.current[index];
-        const c = canvas?.getContext("2d");
-        if (!canvas || !c) return;
-        drawWall(before, index, false, 1);
-        drawWall(canvas, index, true, 1);
-        const a = before.getContext("2d")?.getImageData(0, 0, wallWidth, wallHeight).data;
-        const b = c.getImageData(0, 0, wallWidth, wallHeight).data;
-        if (!a) return;
-        const { result, map } = compare(a, b, wallWidth, wallHeight, usual);
-        if (result.changed) c.putImageData(new ImageData(paint("difference", a, b, map), wallWidth, wallHeight), 0, 0);
-        done.push(result);
-      }
-      setResults([...done]);
-      if (index < wall.length) {
-        frame = requestAnimationFrame(step);
-        return;
+    if (!engine) return;
+    let active = true;
+    void (async () => {
+      const done: Result[] = [];
+      for (const index of wall.keys()) {
+        await new Promise(requestAnimationFrame);
+        if (!active) return;
+        const [before, after] = filesOf(index);
+        const [a, b] = [pixelsOf(before), pixelsOf(after)];
+        if (!a || !b) return;
+        await engine.load({ width: after.width, height: after.height, a, b });
+        const answer = await engine.compare(usual, "difference");
+        const c = canvases.current[index]?.getContext("2d");
+        if (!active || !answer?.picture || !c) return;
+        c.imageSmoothingQuality = "high";
+        c.drawImage(answer.result.changed ? canvasOf(answer.picture, answer.result) : after, 0, 0, wallWidth, wallHeight);
+        done.push(answer.result);
+        setResults([...done]);
       }
       places.current = new Map([...(list.current?.children ?? [])].map((item) => [item, item.getBoundingClientRect()]));
-      setOrder(wall.map((_, one) => one).sort((one, two) => share(done[two]) - share(done[one]) || one - two));
+      setOrder([...wall.keys()].sort((one, two) => shareOf(done[two]) - shareOf(done[one]) || one - two));
+    })().catch(() => undefined);
+    return () => {
+      active = false;
     };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [near]);
+  }, [engine]);
 
   // Every screen slides from where it was to where it belongs now.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the order has changed
@@ -64,8 +69,10 @@ export function Wall() {
     }
   }, [order]);
 
-  const changed = results.filter((result) => result.changed).length;
-  const ms = results.reduce((sum, result) => sum + result.ms, 0);
+  const judged = results.map(plainly);
+  const count = (state: State) => judged.filter((one) => stateOf(one) === state).length;
+  const figures = { changed: count("changed"), within: count("within"), same: count("same"), ms: Math.max(1, Math.round(results.reduce((sum, { ms }) => sum + ms, 0))) };
+  const sum = figures.within ? t("{changed} changed, {within} within the tolerance, {same} identical, {ms} milliseconds.", figures) : t("{changed} changed, {same} identical, {ms} milliseconds.", figures);
   const all = results.length === wall.length;
   return (
     <section className="wall" ref={root}>
@@ -79,7 +86,7 @@ export function Wall() {
         </div>
       </div>
       <p className="wall-figures" role="status" data-user-content="">
-        {all ? `${plural(wall.length, "{count} pair compared", "{count} pairs compared")}, ${t("{changed} changed, {same} identical, {ms} milliseconds.", { changed, same: wall.length - changed, ms: Math.max(1, Math.round(ms)) })}` : results.length ? t("{done} of {all} compared", { done: results.length, all: wall.length }) : plural(wall.length, "{count} pair of screens", "{count} pairs of screens")}
+        {all ? `${plural(wall.length, "{count} pair compared", "{count} pairs compared")}, ${sum}` : results.length ? t("{done} of {all} compared", { done: results.length, all: wall.length }) : plural(wall.length, "{count} pair of screens", "{count} pairs of screens")}
       </p>
       <ol className="wall-grid" ref={list}>
         {order.map((index) => (
@@ -98,7 +105,7 @@ export function Wall() {
               {wall[index].file}
             </span>
             <span className="wall-share" data-user-content="">
-              {results[index] ? (results[index].changed ? percent(results[index].changed, results[index].compared, language) : t("Identical")) : ""}
+              {judged[index] ? shortText(judged[index]) : ""}
             </span>
           </li>
         ))}

@@ -51,7 +51,15 @@ test.describe("spot the difference", () => {
   test("is played with the keyboard alone, and ends by itself", async ({ page }) => {
     const changes = await deal(page, { scene: 1, seed: 7 });
     const { after } = pictures(page);
-    await after.focus();
+    const said = page.getByRole("status").first();
+    const aims = page.locator(".game .aim");
+    await expect(aims.last()).toBeHidden();
+    // Whoever arrives with the keyboard sees where Enter would mark something.
+    await page.getByRole("button", { name: /^Picture before/ }).focus();
+    await page.keyboard.press("Tab");
+    await expect(after).toBeFocused();
+    await expect(aims.first()).toBeVisible();
+    await expect(aims.last()).toBeVisible();
     // The crosshair starts in the middle and moves 12 units with each press.
     const at = { x: width / 2, y: height / 2 };
     const go = async (key: string, back: string, now: number, to: number) => {
@@ -64,7 +72,23 @@ test.describe("spot the difference", () => {
       at.y = Math.max(4, await go("ArrowDown", "ArrowUp", at.y, change.at[1]));
       await page.keyboard.press("Enter");
     }
-    await expect(page.getByRole("status").first()).toHaveText(/^You found all 7 in \d+:\d\d\. The engine took \d+ milliseconds\.$/);
+    await expect(said).toHaveText(/^You found all 7 in \d+:\d\d\. The engine took \d+ milliseconds\.$/);
+    // The next round goes on at the later picture. Another press of Enter marks a spot there and does not give the round away.
+    await page.getByRole("button", { name: "Next round" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(said).toHaveText("Tap what changed. The clock starts with your first move.");
+    await expect(after).toBeFocused();
+    await expect(aims.last()).toBeVisible();
+    await shoot(page, "app-game-keys");
+    await page.keyboard.press("Enter");
+    await expect(said).not.toHaveText(/The engine/);
+    await expect(page.getByRole("button", { name: "Show all seven" })).toBeVisible();
+    // A round that somebody has shared starts a new count.
+    await expect(page.locator(".slots small")).toHaveText("Round 2 of 3");
+    await page.evaluate(() => {
+      location.hash = "#round-3-31";
+    });
+    await expect(page.locator(".slots small")).toHaveText("Round 1 of 3");
   });
 
   test("is played on a phone", async ({ browser }) => {
@@ -82,6 +106,25 @@ test.describe("spot the difference", () => {
     await expect(page.getByRole("listitem").filter({ hasText: changes[6].says })).toBeAttached();
     expect(problems).toEqual([]);
     await context.close();
+  });
+
+  test("fits both pictures and the score into a low phone", async ({ browser }) => {
+    for (const height of [664, 844]) {
+      const context = await browser.newContext({ viewport: { width: 390, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+      const page = await context.newPage();
+      await deal(page, { scene: 2, seed: 31 });
+      const [first, last] = [page.locator(".picture").first(), page.locator(".picture").last()];
+      await first.evaluate((picture) => window.scrollBy({ top: picture.getBoundingClientRect().top - 2, behavior: "instant" }));
+      await page.waitForTimeout(300);
+      await shoot(page, `app-game-${height}`);
+      const [one, two, score] = [await first.boundingBox(), await last.boundingBox(), await page.locator(".score").boundingBox()];
+      expect(one?.y ?? -1, `${height} high`).toBeGreaterThanOrEqual(0);
+      expect((two?.y ?? 0) + (two?.height ?? 0), `${height} high`).toBeLessThanOrEqual(score?.y ?? 0);
+      expect((score?.y ?? 0) + (score?.height ?? 0), `${height} high`).toBeLessThanOrEqual(height + 0.5);
+      // As wide as the phone allows.
+      expect(one?.width ?? 0).toBeGreaterThan(350);
+      await context.close();
+    }
   });
 
   test("deals rounds with exactly seven areas", async ({ page }) => {
@@ -115,7 +158,7 @@ test.describe("the rest of the home page", () => {
     await page.waitForTimeout(300);
     await shoot(page, "app-ways-difference");
     await ways.getByRole("slider", { name: "Tolerance" }).fill("100");
-    await expect(ways.getByRole("status")).toHaveText("0 changed areas, 0.00%");
+    await expect(ways.getByRole("status")).toHaveText(/^Within tolerance, up to [\d.]+%$/);
     expect(problems).toEqual([]);
   });
 
@@ -149,5 +192,31 @@ test.describe("the rest of the home page", () => {
     await expect(grid.getByRole("listitem").nth(9)).toHaveAttribute("data-changed", "false");
     await page.waitForTimeout(500);
     await shoot(page, "app-wall");
+    // The editor compares the same files, so it comes to the same figures.
+    const list = (rows: Locator, name: string, share: string) => rows.evaluateAll((all, [one, two]) => all.map((row) => [row.querySelector(one)?.textContent ?? "", row.querySelector(two)?.textContent ?? ""].join(": ")).sort(), [name, share]);
+    const here = await list(grid.getByRole("listitem"), ".wall-name", ".wall-share");
+    expect(here).toHaveLength(24);
+    await grid.getByRole("link", { name: "Open these 24 in the editor" }).click();
+    await expect(page.locator(".overview").getByRole("status").first()).toContainText(/Compared in/);
+    expect(await list(page.locator(".tiles > li"), ".tile-name", ".tile-share")).toEqual(here);
+  });
+
+  test("speaks to somebody on a phone, and puts the magnifier below the picture", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: sizes.phone, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    await page.goto("/");
+    await settle(page);
+    await expect(page.getByText("Choose two screenshots of the same page. They stay in this browser.")).toBeVisible();
+    await expect(page.getByText(/^Drop two screenshots/)).toBeHidden();
+    await page.locator(".pixel-pictures").scrollIntoViewIfNeeded();
+    await expect(page.getByText("Tap the picture to magnify another spot.")).toBeVisible();
+    await expect(page.locator(".pixel strong")).toHaveText(/^\d\d,\d{3}$/);
+    const [picture, lens] = [await page.locator(".pixel-picture").boundingBox(), await page.locator(".pixel-lens").boundingBox()];
+    expect(lens?.y ?? 0).toBeGreaterThanOrEqual((picture?.y ?? 0) + (picture?.height ?? 0));
+    // The whole width of the phone is there for the picture.
+    expect(picture?.width ?? 0).toBeGreaterThan(385);
+    await page.locator(".pixel-picture").tap({ position: { x: 90, y: 60 } });
+    await shoot(page, "app-pixel-phone");
+    await context.close();
   });
 });

@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { match, type Named } from "./match";
 
 const files = (...paths: string[]): Named[] => paths.map((path) => ({ id: path, path }));
-const pairs = (...paths: string[]) => match(files(...paths)).pairs.map(({ name, a, b }) => `${name}: ${a} | ${b}`);
+const inWords = (found: ReturnType<typeof match>) => found.pairs.map(({ name, a, b }) => `${name}: ${a} | ${b}`);
+const pairs = (...paths: string[]) => inWords(match(files(...paths)));
+/** The same, with the time at which each file was written. */
+const timed = (times: Record<string, number>) => inWords(match(Object.entries(times).map(([path, at]) => ({ id: path, path, at }))));
 
 describe("finding partners by name", () => {
   it("reads words such as before and after, at either end and in any case", () => {
@@ -22,8 +25,39 @@ describe("finding partners by name", () => {
   it("matches two folders, whatever they are called", () => {
     expect(pairs("after/home.png", "before/home.png", "before/shop/cart.png", "after/shop/cart.png")).toEqual(["home: before/home.png | after/home.png", "shop/cart: before/shop/cart.png | after/shop/cart.png"]);
     expect(pairs("release 1.10/home.png", "release 1.9/home.png")).toEqual(["home: release 1.9/home.png | release 1.10/home.png"]);
+    expect(pairs("site/v1.5/home.png", "site/v1.4/home.png")).toEqual(["site/home: site/v1.4/home.png | site/v1.5/home.png"]);
+    expect(pairs("main/home.png", "feature-x/home.png")).toEqual(["home: main/home.png | feature-x/home.png"]);
     // A page that happens to be called "new" is no sign of a side.
     expect(pairs("monday/new.png", "monday/home.png", "friday/new.png", "friday/home.png")).toEqual(["home: friday/home.png | monday/home.png", "new: friday/new.png | monday/new.png"]);
+  });
+  it("puts the folder with the older files first when the names say nothing", () => {
+    expect(timed({ "friday/home.png": 500, "friday/cart.png": 510, "monday/home.png": 100, "monday/cart.png": 120 })).toEqual(["cart: monday/cart.png | friday/cart.png", "home: monday/home.png | friday/home.png"]);
+    expect(timed(Object.fromEntries(["home", "cart", "faq"].flatMap((page) => [[`${page}-dark.png`, 900], [`${page}-light.png`, 800]])))).toEqual(["cart: cart-light.png | cart-dark.png", "faq: faq-light.png | faq-dark.png", "home: home-light.png | home-dark.png"]);
+    // Numbers count up, even if the files were copied in another order.
+    expect(timed({ "1.4/home.png": 900, "1.5/home.png": 100 })).toEqual(["home: 1.4/home.png | 1.5/home.png"]);
+    // A name that is known for a side is worth more than the time.
+    expect(timed({ "before/home.png": 900, "after/home.png": 100 })).toEqual(["home: before/home.png | after/home.png"]);
+  });
+  it("believes the folder rather than the name of a page", () => {
+    const pages = ["new-user", "main-page", "control-panel", "cart"];
+    const found = match(files(...pages.flatMap((page) => [`shots/before/${page}.png`, `shots/after/${page}.png`])));
+    expect(found.loose).toEqual([]);
+    expect(inWords(found)).toEqual(["cart", "control-panel", "main-page", "new-user"].map((page) => `shots/${page}: shots/before/${page}.png | shots/after/${page}.png`));
+    expect(pairs("before/home_before.png", "after/home_after.png")).toEqual(["home: before/home_before.png | after/home_after.png"]);
+  });
+  it("pairs equal endings, and tells the pairs apart by them", () => {
+    expect(pairs("before/logo.png", "before/logo.webp", "after/logo.webp", "after/logo.png")).toEqual(["logo.png: before/logo.png | after/logo.png", "logo.webp: before/logo.webp | after/logo.webp"]);
+    expect(pairs("before/user-list.png", "before/user_list.png", "after/user-list.png", "after/user_list.png")).toHaveLength(2);
+    // With one picture on each side the ending does not matter.
+    expect(pairs("before/logo.png", "after/logo.jpeg")).toEqual(["logo: before/logo.png | after/logo.jpeg"]);
+    expect(match(files("before/logo.png", "before/logo.webp", "after/logo.webp"))).toMatchObject({ pairs: [{ name: "logo.webp" }], loose: [{ id: "before/logo.png", name: "logo.png", side: "a" }] });
+  });
+  it("knows the folders of test tools", () => {
+    const cypress = match(files("diff/home.png", "base/home.png", "actual/home.png", "diff/cart.png", "base/cart.png", "actual/cart.png"));
+    expect(inWords(cypress)).toEqual(["cart: base/cart.png | actual/cart.png", "home: base/home.png | actual/home.png"]);
+    expect(cypress.skipped).toHaveLength(2);
+    expect(pairs("bitmaps_reference/home_0.png", "bitmaps_reference/cart_0.png", "bitmaps_test/20261222-101500/home_0.png", "bitmaps_test/20261222-101500/cart_0.png")).toHaveLength(2);
+    expect(pairs(...["home", "home-retry1"].flatMap((run) => ["expected", "actual", "diff"].map((kind) => `${run}/home-${kind}.png`)), "home/failed.png", "home-retry1/failed.png")).toEqual(["home-retry1/home: home-retry1/home-expected.png | home-retry1/home-actual.png", "home/home: home/home-expected.png | home/home-actual.png"]);
   });
   it("lets the folders decide about a file that is only called a or b", () => {
     expect(pairs("old/a.png", "old/b.png", "new/b.png", "new/a.png")).toEqual(["a: old/a.png | new/a.png", "b: old/b.png | new/b.png"]);
@@ -51,7 +85,14 @@ describe("finding partners by name", () => {
   });
   it("finds any two endings that split the names in halves", () => {
     expect(pairs("home-1.4.png", "home-1.5.png", "cart-1.4.png", "cart-1.5.png")).toEqual(["cart: cart-1.4.png | cart-1.5.png", "home: home-1.4.png | home-1.5.png"]);
-    expect(pairs("green home.png", "blue home.png", "green cart.png", "blue cart.png", "green faq.png", "blue faq.png")).toEqual(["cart: blue cart.png | green cart.png", "faq: blue faq.png | green faq.png", "home: blue home.png | green home.png"]);
+    expect(pairs("home.png", "home (1).png", "my cart.png", "my cart (1).png")).toEqual(["home: home.png | home (1).png", "my cart: my cart.png | my cart (1).png"]);
+  });
+  it("never takes two pages for two versions of one", () => {
+    // Beginnings are no sign of a side: this compared a cart with a home page, three times.
+    expect(pairs("home-v1.png", "home-v2.png", "home-v3.png", "cart-v1.png", "cart-v2.png", "cart-v3.png")).toEqual(["cart: cart-v1.png | cart-v2.png", "home: home-v1.png | home-v2.png"]);
+    expect(pairs("green home.png", "blue home.png", "green cart.png", "blue cart.png")).toEqual([]);
+    expect(pairs(...["home", "cart"].flatMap((page) => [390, 768, 1440].map((width) => `${page}-${width}.png`)))).toEqual([]);
+    expect(pairs("IMG_0001.png", "IMG_0002.png", "IMG_0003.png", "IMG_0004.png")).toEqual([]);
   });
   it("takes a name without any mark as the other half", () => {
     expect(pairs("home.png", "home-new.png")).toEqual(["home: home.png | home-new.png"]);

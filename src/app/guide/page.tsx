@@ -10,7 +10,7 @@ const lead = "PixelProof lays two pictures on each other, compares every pixel a
 export const metadata = pageMetadata("/guide/", "How it works", lead);
 
 const names = [
-  { one: "monday/cart.png", two: "friday/cart.png", why: "The same name in two folders." },
+  { one: "monday/cart.png", two: "friday/cart.png", why: "The same name in two folders. The one with the older files is the earlier one." },
   { one: "cart-before.png", two: "cart-after.png", why: "Also old and new, v1 and v2, baseline and current." },
   { one: "cart-expected.png", two: "cart-actual.png", why: "What test tools leave behind. A file that ends in “diff” is left out." },
   { one: "home-1.4.png", two: "home-1.5.png", why: "Any other two endings, when all files carry one of them." },
@@ -47,8 +47,8 @@ export default function Page() {
         <Figure text="5%" by="person" />
         <div className="guide-text">
           <h2>A little is not a change</h2>
-          <p>For every pixel, PixelProof measures how far the two colours are apart, the way people see it: 0 is the same colour, 100 is black against white. Everything up to the tolerance counts as the same.</p>
-          <p>The usual tolerance is 5. Two greys that are 12 of 255 steps apart still count as the same, and 13 steps are a change.</p>
+          <p>For every pixel, PixelProof measures how far the two colours are apart, the way people see it: 0 is the same colour, 100 is black against white. Up to the tolerance a difference does not count, but the result says that it is there.</p>
+          <p>The usual tolerance is 5. Two greys that are 12 of 255 steps apart are within it, and 13 steps are a change.</p>
         </div>
         <ol className="scale" data-user-content="" style={{ "--usual": "5%" } as CSSProperties}>
           {scale.map(({ one, two, apart }) => (
@@ -66,7 +66,7 @@ export default function Page() {
       <section className="guide-edges">
         <div className="guide-text">
           <h2>Soft edges are recognised</h2>
-          <p>Letters and curves are smoothed, and every machine smooths them a little differently. A pixel that only smooths an edge does not count, as long as the shape beside it is there in both pictures.</p>
+          <p>Letters and curves are smoothed, and every machine smooths them a little differently. A pixel that only smooths an edge does not count, as long as both pictures have that edge. A thin new line counts in full.</p>
         </div>
         <figure>
           <Pixels picture={all} />
@@ -97,7 +97,7 @@ export default function Page() {
         <div className="guide-text">
           <h2>What only moved is lined up</h2>
           <p>When all of a page has slipped by a few pixels, PixelProof notices and offers to move it back.</p>
-          <p>When rows were added, such as a banner, it lines up everything below them, so that only the banner counts.</p>
+          <p>When rows were added, such as a banner, it lines up everything below them, so that only the banner counts. The result says what was moved, and what is left without a counterpart.</p>
         </div>
       </section>
 
@@ -155,7 +155,7 @@ export default function Page() {
           <a className="button main" href="/editor/">
             Open editor
           </a>
-          <span>Every action has a key. Press ? in the editor to see them all.</span>
+          <span>Press ? in the editor for its keys. Ctrl K, or ⌘ K on a Mac, finds every action.</span>
         </p>
       </section>
     </article>

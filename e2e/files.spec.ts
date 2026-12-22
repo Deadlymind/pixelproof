@@ -46,8 +46,32 @@ test("opens every kind of picture that the FAQ names, and all of them look the s
   await expect(page.locator(".tiles > li")).toHaveCount(all.length);
   await expect(page.locator(".tiles > li[data-state=same]")).toHaveCount(kinds.length);
   await expect(page.locator(".tiles > li[data-state=changed]")).toHaveCount(1);
-  await page.locator(".tiles > li[data-state=changed] button").click();
+  await page.locator(".tiles > li[data-state=changed] .tile").click();
   await expect(page.getByRole("button", { name: /^After moved\.after\.svg/ })).toBeVisible();
   await expect(page.locator(".verdict").getByRole("status")).toContainText("384 of 3,072 pixels changed.");
   expect(problems).toEqual([]);
+});
+
+/** The same flag twice. What makes the difference is how long the second picture stays, which nobody sees in the first one. */
+function animated(name: string, pause: number): Sample {
+  const still = Buffer.from(gif, "base64");
+  const next = Buffer.from(still.subarray(25, -1));
+  next.writeUInt16LE(pause, 4);
+  return { name, mimeType: "image/gif", buffer: Buffer.concat([still.subarray(0, -1), next, Buffer.from([0x3b])]) };
+}
+
+test("does not call two animations identical that only begin alike", async ({ page }) => {
+  await page.goto("/editor/");
+  await settle(page);
+  await expect(page.locator(".studio")).toHaveAttribute("data-ready", "true");
+  const field = page.locator('.studio > input[type="file"]:not([data-folder])');
+  await field.setInputFiles([animated("busy.before.gif", 10), animated("busy.after.gif", 20), animated("calm.before.gif", 10), animated("calm.after.gif", 10)]);
+  const share = (name: string) => page.locator(".tiles > li", { hasText: name }).locator(".tile-share");
+  await expect(share("busy")).toHaveText("Only the first frames compared");
+  await expect(share("calm")).toHaveText("Identical");
+  await page.locator(".tile", { hasText: "busy" }).click();
+  await expect(page.getByRole("heading", { name: "Nothing counts as changed" })).toBeVisible();
+  await expect(page.getByText("The two files differ. Of an animation only the first picture is compared, and there is no difference in that one.")).toBeVisible();
+  await page.getByRole("button", { name: "Next pair" }).click();
+  await expect(page.getByRole("heading", { name: "Both pictures are the same in every pixel." })).toBeVisible();
 });

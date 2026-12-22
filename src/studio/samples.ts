@@ -5,7 +5,7 @@ import { codeOf } from "@/game/round";
 import { scenes, wall } from "@/scenes";
 import { makeId, newPair, nothing, type Picture, type Work } from "./work";
 
-const picture = (name: string, scene: string): Picture => ({ id: makeId(), name, scene });
+const picture = (name: string, scene: string, path?: string): Picture => ({ id: makeId(), name, scene, ...(path ? { path } : {}) });
 
 /** The clock in the corner of the example, in pixels of the picture. */
 const clock = { x: 1084, y: 24, w: 96, h: 40 };
@@ -24,5 +24,5 @@ export function roundWork(code: Code): Work {
 
 /** The wall of the home page, as two folders of pictures. */
 export function setWork(): Work {
-  return { ...nothing, sample: true, pairs: wall.map(({ file }, index) => newPair(file, picture(`${file}.png`, `wall/${index}/a`), picture(`${file}.png`, `wall/${index}/b`))) };
+  return { ...nothing, sample: true, pairs: wall.map(({ file }, index) => newPair(file, picture(`${file}.png`, `wall/${index}/a`, `1.4/${file}.png`), picture(`${file}.png`, `wall/${index}/b`, `1.5/${file}.png`))) };
 }

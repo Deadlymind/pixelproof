@@ -191,6 +191,10 @@
 .pixel-lens[data-empty] {
   visibility: hidden;
 }
+.pixel-note {
+  display: none;
+  color: var(--muted);
+}
 
 /* The wall */
 .wall {
@@ -269,7 +273,7 @@
 .turn h2 {
   grid-row: 1 / 3;
   font-size: clamp(64px, 13vw, 200px);
-  letter-spacing: -0.055em;
+  letter-spacing: -0.025em;
   line-height: 0.86;
 }
 .turn p {
@@ -313,8 +317,21 @@
   .pixel {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* The magnifier stands below the picture, or it would cover what it magnifies */
   .pixel-pictures {
-    padding-inline-start: 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: end;
+    gap: 14px 18px;
+    padding: 0;
+  }
+  .pixel-picture {
+    grid-column: 1 / -1;
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .pixel-lens {
+    position: static;
+    width: 100%;
   }
   .wall-head {
     grid-template-columns: 1fr;
@@ -325,6 +342,11 @@
   }
   .turn h2 {
     grid-row: auto;
+  }
+}
+@media (max-width: 900px) and (hover: none) and (pointer: coarse) {
+  .pixel-note {
+    display: block;
   }
 }
 @media (max-width: 720px) {

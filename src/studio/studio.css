@@ -194,6 +194,27 @@ body:has(.studio[data-mode="pair"]) {
     display: none;
   }
 }
+.open-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  padding-inline: 9px 11px;
+  font-size: 15px;
+  font-weight: 600;
+}
+@container (max-width: 345px) {
+  .open-button {
+    padding-inline: 10px;
+  }
+  .open-button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .out-more.button {
   padding-inline: 8px;
   border-inline-start: 1px solid color-mix(in srgb, var(--paper) 45%, transparent);
@@ -543,6 +564,10 @@ body:has(.studio[data-mode="pair"]) {
 .view-switch label:has(:checked) {
   color: var(--ink);
 }
+.view-icon {
+  display: none;
+  flex: none;
+}
 @media (hover: hover) {
   .view-switch label:hover {
     color: var(--ink);
@@ -646,7 +671,7 @@ body:has(.studio[data-mode="pair"]) {
 }
 .verdict-text {
   /* As high as with a result in it, so that nothing below it moves when the result arrives */
-  min-height: 4.74em;
+  min-height: 7.64em;
   color: var(--muted);
   font-size: 15px;
   line-height: 1.45;
@@ -668,7 +693,8 @@ body:has(.studio[data-mode="pair"]) {
 }
 .verdict-short,
 .verdict-area,
-.verdict-steps {
+.verdict-steps,
+.areas-sum {
   display: none;
 }
 .tabs {
@@ -877,15 +903,37 @@ body:has(.studio[data-mode="pair"]) {
 .none {
   display: grid;
   justify-items: start;
-  gap: 10px;
+  gap: 12px;
   padding-top: 18px;
 }
 .studio .none h2 {
   font-size: 26px;
+  line-height: 1.15;
+}
+.none ul {
+  display: grid;
+  gap: 18px;
+}
+.none li {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
 }
 .none p,
 .zones-head p {
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+/* What compression did, and what helps against it */
+.specks {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-block: 8px 10px;
+  padding: 12px 14px 14px;
+  background: color-mix(in srgb, var(--find) 24%, transparent);
+  font-size: 15px;
+  line-height: 1.4;
 }
 
 .zones-head {
@@ -1040,6 +1088,10 @@ body:has(.studio[data-mode="pair"]) {
   outline: 0;
   background: #d6006c;
 }
+.map i[data-state="within"] {
+  outline: 2.5px solid #d6006c;
+  outline-offset: -2.5px;
+}
 .map i[data-state="same"] {
   outline: 0;
   background: var(--edge);
@@ -1067,7 +1119,7 @@ body:has(.studio[data-mode="pair"]) {
 }
 .tile {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(auto, max-content);
   gap: 0 12px;
   width: 100%;
   padding: 0;
@@ -1119,8 +1171,46 @@ body:has(.studio[data-mode="pair"]) {
   color: var(--after-text);
   font-weight: 700;
 }
+/* Why something does not count takes more words than a figure: they get a line of their own. */
+.tiles li[data-state="within"] .tile-share {
+  grid-column: 1 / -1;
+  color: var(--ink);
+  line-height: 1.35;
+}
 .tiles li[data-state="same"] img {
   opacity: 0.62;
+}
+/* The two files of a pair, each beside the colour of its side */
+.tile-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  margin-top: 3px;
+}
+.tile-files {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.tile-files > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-files > span::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 8px;
+  background: #007fa8;
+}
+.tile-files > [data-side="b"]::before {
+  background: #d6006c;
+}
+.tile-foot .icon-button {
+  margin-inline-end: -10px;
 }
 @media (hover: hover) {
   .tile:hover .tile-picture {
@@ -1244,15 +1334,17 @@ body:has(.studio[data-mode="pair"]) {
     --k-toast-bottom: calc(74px + env(safe-area-inset-bottom));
   }
   .studio[data-mode="pair"] {
-    /* The list gets what a window can spare. In a low one it gives way, so that the export stays in sight. */
-    --sheet: clamp(100px, min(100dvh - 496px, max(150px, 100dvh - 620px)), 320px);
-    grid-template: "strip" auto "word" auto "stage" minmax(120px, 1fr) "view" auto "panel" auto "bar" auto / minmax(0, 1fr);
+    grid-template: "strip" auto "word" auto "stage" minmax(110px, 1fr) "view" auto "panel" auto "bar" auto / minmax(0, 1fr);
     height: calc(100dvh - var(--head));
-    min-height: 480px;
+    min-height: 440px;
+  }
+  /* The open list shares the window with the picture. Whatever comes above them takes its room from both. */
+  .studio[data-mode="pair"]:has(.panel[data-open]) {
+    grid-template-rows: auto auto minmax(110px, 2fr) auto minmax(0, 3fr) auto;
   }
   /* On a slow line the page shows before all of it has arrived. What is still missing below the picture has its room already. */
   .studio[data-mode="pair"]:not(:has(.panel)) {
-    grid-template-rows: auto auto minmax(120px, 1fr) 48px 111px auto;
+    grid-template-rows: auto auto minmax(110px, 1fr) 50px 61px auto;
   }
   .strip-top {
     flex-direction: column;
@@ -1295,32 +1387,58 @@ body:has(.studio[data-mode="pair"]) {
   .slot[data-side="b"] {
     padding-left: 30px;
   }
-  /* As long as the list is open, a longer line above it takes its room from the list and not from the picture */
-  .panel {
-    min-height: 111px;
-  }
-  .panel[data-open="true"] {
-    height: calc(111px + var(--sheet));
-  }
   .viewbar-row {
     flex-wrap: nowrap;
-    gap: 0 14px;
-    min-height: 0;
-    padding: 0;
+    gap: 0 6px;
+    min-height: 50px;
+    padding: 0 6px;
   }
+  /* Five small pictures of what the views do. The chosen one says its name. */
   .view-switch {
     flex: 1;
     flex-wrap: nowrap;
     gap: 0;
-    overflow-x: auto;
-    padding-inline: 8px;
-    scrollbar-width: none;
-    /* The last word fades where there is more to come */
-    mask-image: linear-gradient(90deg, transparent, #000 12px calc(100% - 28px), transparent);
+    min-width: 0;
   }
   .view-switch label {
-    min-height: 48px;
-    padding-inline: 8px;
+    position: relative;
+    flex: none;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 15px;
+  }
+  .view-switch label:has(:checked) {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-inline: 10px 13px;
+    background: var(--find);
+    color: var(--on-find);
+  }
+  .view-switch label > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .view-switch label:not(:has(:checked)) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .view-switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+  .view-switch label:has(:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+  .view-icon {
+    display: block;
   }
   .view-more {
     display: contents;
@@ -1330,10 +1448,10 @@ body:has(.studio[data-mode="pair"]) {
   .view-zoom > .zoom-now + .icon-button {
     display: none;
   }
-  .view-zoom {
-    padding-inline-end: 6px;
+  .view-zoom .icon-button {
+    width: 44px;
+    height: 44px;
   }
-  .view-zoom .icon-button,
   .zoom-now {
     min-height: 44px;
   }
@@ -1348,15 +1466,22 @@ body:has(.studio[data-mode="pair"]) {
   }
   .verdict {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 14px;
     min-height: 61px;
-    padding: 8px 16px;
+    padding-block: 7px;
+    padding-inline: 16px 6px;
     border-top: 1px solid var(--line);
+    cursor: pointer;
   }
   .verdict .figure {
     margin: 0;
     font-size: 38px;
+  }
+  /* The chosen area takes the place of the figure */
+  .verdict[data-area] .figure {
+    display: none;
   }
   .verdict-text {
     min-height: 0;
@@ -1365,7 +1490,9 @@ body:has(.studio[data-mode="pair"]) {
   }
   .verdict-text strong {
     font-size: 16px;
+    line-height: 1.25;
   }
+  .verdict-text small,
   .verdict-long,
   .verdict:has(.verdict-area) .verdict-text {
     display: none;
@@ -1388,11 +1515,19 @@ body:has(.studio[data-mode="pair"]) {
   }
   .verdict-steps {
     display: flex;
+    flex: none;
     margin-inline-start: auto;
-    margin-inline-end: -10px;
   }
-  [dir="rtl"] .verdict-steps svg {
+  [dir="rtl"] .verdict-steps .step svg {
     transform: scaleX(-1);
+  }
+  .areas-sum {
+    display: block;
+    padding-block: 6px 10px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
   }
   .verdict-steps .icon-button,
   .set-way .icon-button {
@@ -1413,14 +1548,14 @@ body:has(.studio[data-mode="pair"]) {
     padding-inline: 16px;
   }
   .tabs {
+    flex: none;
     border-top: 1px solid var(--line);
   }
   .sheet {
-    display: none;
     padding: 10px 16px 18px;
   }
-  .panel[data-open="true"] .sheet {
-    display: block;
+  .panel:not([data-open]) :is(.tabs, .sheet) {
+    display: none;
   }
   .areas,
   .zone-list {
@@ -1453,9 +1588,18 @@ body:has(.studio[data-mode="pair"]) {
     justify-content: space-between;
   }
   .word {
+    min-height: 0;
     padding: 10px 14px;
   }
-  .word p {
+  .begin {
+    justify-content: space-between;
+    padding: 4px 6px 4px 14px;
+  }
+  .word.begin p {
+    flex: 1;
+    text-align: start;
+  }
+  .word:not(.begin) p {
     flex: 1 0 100%;
     margin: 0;
     font-size: 15px;
@@ -1527,15 +1671,15 @@ body:has(.studio[data-mode="pair"]) {
     flex: 1;
   }
 }
-@media (max-width: 899px) and (min-height: 740px) {
-  .panel[data-open="auto"] {
-    height: calc(111px + var(--sheet));
+/* A low window: while the list is open, the ways to look at the picture wait */
+@media (max-width: 899px) and (max-height: 640px) {
+  .studio:has(.panel[data-open]) :is(.viewbar, .begin) {
+    display: none;
   }
-  .panel[data-open="auto"] .sheet {
-    display: block;
-  }
-  .studio[data-mode="pair"]:not(:has(.panel)) {
-    grid-template-rows: auto auto minmax(120px, 1fr) 48px calc(111px + var(--sheet)) auto;
+}
+@media (max-width: 479px) {
+  .zoom-now {
+    display: none;
   }
 }
 /* Narrow phones: the figure makes room for the words beside it */

@@ -23,8 +23,10 @@ export type Page = {
     share: string;
     /** The share as a number from 0 to 1, for the bar. */
     part: number;
-    /** One line below the name. */
+    /** One line below the name with the result. Empty when the head of the page says it already. */
     figures: string;
+    /** Which files these are, how they were laid on each other and what was left out. */
+    note: string;
     width: number;
     height: number;
     areas: readonly { box: Box; size: string; more: string }[];
@@ -34,9 +36,9 @@ export type Page = {
     after: string;
     difference: string;
   }[];
-  /** Lists of names under a heading: identical, not compared, without a partner. */
-  lists: readonly { title: string; names: readonly string[] }[];
-  words: { before: string; after: string; split: string; difference: string; view: string; position: string; areas: string; settings: string; settingsText: string; made: string };
+  /** Lists of names under a heading: identical, not compared, without a partner. `lines` gives each of them a line of its own. */
+  lists: readonly { title: string; names: readonly string[]; lines?: boolean }[];
+  words: { before: string; after: string; split: string; difference: string; view: string; position: string; areas: string; settings: string; settingsText: string; ignored: string; made: string };
 };
 
 /** The name under which the file knows its typeface. */
@@ -68,7 +70,7 @@ article{margin-bottom:64px}
 .head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 32px;margin-bottom:14px}
 h2{font-size:clamp(24px,2.6vw,36px);line-height:1.15;letter-spacing:-.025em;overflow-wrap:anywhere}
 h2 b{margin-inline-start:.4em;color:#c00061;font-variant-numeric:tabular-nums;white-space:nowrap}
-.head p{color:#565a66}
+.head p{max-width:90ch;color:#565a66;text-wrap:pretty}
 fieldset{display:flex;gap:4px 22px;margin:0;padding:0;border:0}
 legend{position:absolute;clip-path:inset(50%)}
 label{display:flex;align-items:center;gap:9px;min-height:40px;font-weight:600;cursor:pointer}
@@ -96,6 +98,8 @@ input:focus-visible+.edge svg{outline:3px solid #fff;outline-offset:2px}
 .mark b{position:absolute;z-index:1;left:-6px;bottom:calc(100% + 6px);min-width:20px;padding:0 5px;background:#d6006c;color:#fff;font-size:13px;line-height:20px;text-align:center}
 .mark.low b{top:calc(100% + 6px);bottom:auto}
 .zone{position:absolute;background:repeating-linear-gradient(-45deg,rgb(21 21 26/.55) 0 2px,rgb(255 255 255/.6) 2px 8px);outline:1px solid #15151a}
+.zone b{position:absolute;top:100%;left:-1px;padding:0 6px;background:#15151a;color:#fff;font-size:12px;line-height:19px;white-space:nowrap}
+.zone.high b{top:auto;bottom:100%}
 details{margin-top:14px}
 summary{width:fit-content;padding:4px 0;font-weight:600;cursor:pointer}
 .areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 40px;margin-top:6px}
@@ -126,7 +130,7 @@ const handle = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="
 const percent = (value: number, whole: number): string => `${Math.round((value / whole) * 1e4) / 100}%`;
 
 export function htmlReport({ language, rtl, title, heading, lead, figure, result, font, pairs, lists, words }: Page): string {
-  const articles = pairs.map(({ name, share, figures, width, height, areas, zones, before, after, difference }, index) => {
+  const articles = pairs.map(({ name, share, figures, note, width, height, areas, zones, before, after, difference }, index) => {
     const place = (box: Box) => `left:${percent(box.x, width)};top:${percent(box.y, height)};width:${percent(box.w, width)};height:${percent(box.h, height)}`;
     const picture = (kind: string, address: string, alt: string) => `<img class="${kind}" src="${forHtml(address)}" alt="${forHtml(`${name}, ${alt}`)}" width="${width}" height="${height}">`;
     const radio = (value: string, label: string, on = false) => `<label><input type="radio" name="view-${index + 1}" value="${value}"${on ? " checked" : ""}>${forHtml(label)}</label>`;
@@ -134,12 +138,12 @@ export function htmlReport({ language, rtl, title, heading, lead, figure, result
     const marks = areas.map(({ box }, number) => `<div class="mark${box.y / height < 0.05 ? " low" : ""}" style="${place(box)}"><b>${number + 1}</b></div>`);
     const rows = areas.map(({ size, more }, number) => `<li><b>${number + 1}</b>${forHtml(size)}<span>${forHtml(more)}</span></li>`);
     return `<article id="pair-${index + 1}">
-<div class="head"><div><h2>${forHtml(name)}${share ? `<b>${forHtml(share)}</b>` : ""}</h2><p>${forHtml(figures)}</p></div><fieldset><legend>${forHtml(words.view)}</legend>${radio("split", words.split, true)}${radio("difference", words.difference)}</fieldset></div>
-<div class="stage" data-view="split"><div class="pair">${picture("before", before, words.before)}${picture("after", after, words.after)}${picture("difference", difference, words.difference)}<input type="range" min="0" max="100" step="0.1" value="50" aria-label="${forHtml(words.position)}"><i class="edge">${handle}</i>${zones.map((zone) => `<div class="zone" style="${place(zone)}"></div>`).join("")}${marks.join("")}</div></div>
+<div class="head"><div><h2>${forHtml(name)}${share ? `<b>${forHtml(share)}</b>` : ""}</h2>${[figures, note].filter(Boolean).map((line) => `<p>${forHtml(line)}</p>`).join("")}</div><fieldset><legend>${forHtml(words.view)}</legend>${radio("split", words.split, true)}${radio("difference", words.difference)}</fieldset></div>
+<div class="stage" data-view="split"><div class="pair">${picture("before", before, words.before)}${picture("after", after, words.after)}${picture("difference", difference, words.difference)}<input type="range" min="0" max="100" step="0.1" value="50" aria-label="${forHtml(words.position)}"><i class="edge">${handle}</i>${zones.map((zone) => `<div class="zone${(zone.y + zone.h) / height > 0.95 ? " high" : ""}" style="${place(zone)}"><b>${forHtml(words.ignored)}</b></div>`).join("")}${marks.join("")}</div></div>
 ${rows.length ? `<details${rows.length > 12 ? "" : " open"}><summary>${forHtml(words.areas)}</summary><ol class="areas">${rows.join("")}</ol></details>` : ""}
 </article>`;
   });
-  const others = lists.filter(({ names }) => names.length).map(({ title: kind, names }) => `<section><h3>${forHtml(kind)}</h3><p>${names.map(forHtml).join(", ")}</p></section>`);
+  const others = lists.filter(({ names }) => names.length).map(({ title: kind, names, lines }) => `<section><h3>${forHtml(kind)}</h3><p>${names.map(forHtml).join(lines ? "<br>" : ", ")}</p></section>`);
   const most = Math.max(...pairs.map(({ part }) => part), 1e-9);
   const index = pairs.length > 1 ? `<nav>${pairs.map(({ name, share, part }, at) => `<a href="#pair-${at + 1}"><span>${forHtml(name)}</span><i style="--part:${(part / most).toFixed(4)}"></i><b>${forHtml(share)}</b></a>`).join("")}</nav>` : "";
   const { path, width: wide } = squares(figure);

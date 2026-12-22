@@ -17,7 +17,7 @@ export function Notice({ hint, onAlign, onLeave }: { hint: Hint; onAlign: () => 
   if (!shift && !lining) return null;
   const rows = lining
     ? lining.added && lining.removed
-      ? t("The later picture has {added} new rows and lost {removed}. What is below them only moved.", { added: lining.added, removed: lining.removed })
+      ? `${plural(lining.added, "The later picture has {count} new row.", "The later picture has {count} new rows.")} ${plural(lining.removed, "It lost {count} other.", "It lost {count} others.")} ${t("What is below them only moved.")}`
       : lining.added
         ? plural(lining.added, "The later picture has {count} new row. What is below it only moved.", "The later picture has {count} new rows. What is below them only moved.")
         : plural(lining.removed, "The later picture lost {count} row. What was below it only moved.", "The later picture lost {count} rows. What was below them only moved.")

@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, FileText, FolderInput, FolderOpen, FolderOutput, Images, ImageUp, Redo2, Undo2 } from "lucide-react";
+import { ChevronDown, FilePlus2, FileText, FolderInput, FolderOpen, FolderOutput, Images, ImageUp, Redo2, Undo2 } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { t } from "@/i18n";
 import { Menu, type MenuItem } from "@/ui/Menu";
@@ -21,12 +21,17 @@ export function Steps({ desk, pick, pickFolder }: { desk: Desk; pick: () => void
       </button>
       <Menu
         label="Open"
-        className="icon-button"
-        button={<FolderOpen size={20} aria-hidden="true" />}
+        className="icon-button open-button"
+        button={
+          <>
+            <FolderOpen size={20} aria-hidden="true" /> <span>Open</span>
+          </>
+        }
         items={[
           { id: "files", title: t("Open pictures"), more: t("Two make a pair, more are matched by name."), icon: <ImageUp size={20} aria-hidden="true" />, run: pick },
           { id: "before", title: t("Folder with the earlier pictures"), icon: <FolderInput size={20} aria-hidden="true" />, run: () => pickFolder("a") },
           { id: "after", title: t("Folder with the later pictures"), icon: <FolderOutput size={20} aria-hidden="true" />, run: () => pickFolder("b") },
+          { id: "new", title: t("New comparison"), more: t("With an empty table. Undo brings this one back."), icon: <FilePlus2 size={20} aria-hidden="true" />, run: desk.clear },
           { id: "example", title: t("Example pair"), icon: <FileText size={20} aria-hidden="true" />, run: () => desk.load(example()) },
           { id: "set", title: t("Example with 24 pairs"), icon: <Images size={20} aria-hidden="true" />, run: () => desk.load(setWork()) },
         ]}

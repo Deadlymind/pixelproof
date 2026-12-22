@@ -19,6 +19,8 @@ type Props = {
   settings: Settings;
   onSettings: (change: Partial<Settings>, label?: string) => void;
   align: Align;
+  /** How many pixels of the files one pixel of the comparison stands for. A smaller move would do nothing. */
+  step: number;
   onAlign: (change: Partial<Align>, label?: string) => void;
   onRows: (on: boolean) => void;
   onFind: () => void;
@@ -27,7 +29,7 @@ type Props = {
 };
 
 /** How the pictures are compared, and how they lie on each other. */
-export function Adjust({ settings, onSettings, align, onAlign, onRows, onFind, ready }: Props) {
+export function Adjust({ settings, onSettings, align, step, onAlign, onRows, onFind, ready }: Props) {
   const changed = (Object.keys(defaults) as (keyof Settings)[]).some((key) => settings[key] !== defaults[key]);
   return (
     <div className="adjust">
@@ -71,7 +73,7 @@ export function Adjust({ settings, onSettings, align, onAlign, onRows, onFind, r
           </span>
           <span className="pad">
             {steps.map(({ x, y, name, icon: Icon }) => (
-              <button key={name} type="button" aria-label={name} title={name} onClick={() => onAlign({ x: align.x + x, y: align.y + y }, "shift")}>
+              <button key={name} type="button" aria-label={name} title={name} onClick={() => onAlign({ x: align.x + x * step, y: align.y + y * step }, "shift")}>
                 <Icon size={18} aria-hidden="true" />
               </button>
             ))}
@@ -82,7 +84,7 @@ export function Adjust({ settings, onSettings, align, onAlign, onRows, onFind, r
       <section>
         <h2>Background</h2>
         <Choice
-          legend={t("Colour behind transparent and smaller pictures")}
+          legend={t("Colour behind transparent pictures")}
           name="background"
           value={settings.background}
           options={[

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Box } from "../engine/diff";
+import { onCopy } from "../engine/ruler";
 import type { Composed } from "./compose";
 import { cropOf } from "./framing";
 
@@ -36,7 +37,7 @@ export function Crop({ composed, area }: { composed: Composed; area: Box }) {
     const foot = 4;
     const half = (width - gap) / 2;
     const tall = height - foot;
-    const crop = cropOf(area, half / tall, composed.frame);
+    const crop = onCopy(cropOf(area, half / tall, composed.ruler), composed.ruler.scale);
     const scale = half / crop.w;
     [composed.a, composed.b].forEach((picture, side) => {
       const x = side * (half + gap);

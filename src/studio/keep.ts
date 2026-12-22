@@ -1,8 +1,6 @@
 "use client";
 // Keeps the opened pictures in this browser, beside the draft that names them.
-import { readKey } from "@/kit";
-import { asideOf } from "@/kit/keep";
-import { removeKeys, writeKeys } from "@/kit/store";
+import { asideOf, readKey, removeKeys, writeKeys } from "@/kit";
 import { fileOf, hold } from "./pictures";
 import { picturesOf, type Work } from "./work";
 
