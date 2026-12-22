@@ -955,7 +955,8 @@ body:has(.studio[data-mode="pair"]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  padding: 10px 12px 14px 20px;
+  padding-block: 10px 14px;
+  padding-inline: 20px 12px;
   border-top: 1px solid var(--line);
 }
 .zone-list li[data-on] {
@@ -1630,7 +1631,8 @@ body:has(.studio[data-mode="pair"]) {
   }
   .begin {
     justify-content: space-between;
-    padding: 4px 6px 4px 14px;
+    padding-block: 4px;
+    padding-inline: 14px 6px;
   }
   .word.begin p {
     flex: 1;
