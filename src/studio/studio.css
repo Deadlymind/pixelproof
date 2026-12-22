@@ -1549,9 +1549,18 @@ body:has(.studio[data-mode="pair"]) {
   [dir="rtl"] .verdict-steps .step svg {
     transform: scaleX(-1);
   }
+  /* The list comes first, and what was left out of it after it */
+  .sheet:has(.areas) {
+    display: flex;
+    flex-direction: column;
+  }
+  .sheet:has(.areas) > * {
+    flex: none;
+  }
   .areas-sum {
     display: block;
-    padding-block: 6px 10px;
+    order: 1;
+    padding-block: 12px 0;
     color: var(--muted);
     font-size: 15px;
     line-height: 1.45;
@@ -1728,7 +1737,7 @@ body:has(.studio[data-mode="pair"]) {
 /* A phone on its side: the findings stand beside the picture, and the picture gets the height */
 @media (min-width: 600px) and (max-height: 500px) {
   body:has(.studio[data-mode="pair"]) {
-    --side: clamp(312px, 36vw, 340px);
+    --side: clamp(316px, 40vw, 372px);
     --k-toast-bottom: 54px;
   }
   body:has(.studio[data-mode="pair"]) .k-toasts {
@@ -1770,6 +1779,9 @@ body:has(.studio[data-mode="pair"]) {
   }
   .panel:not([data-open]) .sheet {
     display: block;
+  }
+  .panel:not([data-open]) .sheet:has(.areas) {
+    display: flex;
   }
   .zoom-now {
     display: none;

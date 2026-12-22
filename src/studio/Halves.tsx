@@ -35,7 +35,7 @@ export function Halves({ pair, half, trouble, onPick, onRetry }: Props) {
     return (
       <div className="invite">
         <h2>{title}</h2>
-        <p>{wrong ? trouble?.text : t("Drop it here, paste it or choose a file.")}</p>
+        {wrong ? <p>{trouble?.text}</p> : <p className="by-mouse">{t("Drop it here, paste it or choose a file.")}</p>}
         <button type="button" className="button" onClick={() => onPick(side)}>
           <ImageUp size={19} aria-hidden="true" />
           {wrong ? t("Choose another picture") : side === "a" ? t("Choose the earlier picture") : t("Choose the later picture")}

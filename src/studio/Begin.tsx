@@ -8,7 +8,7 @@ export function Begin({ work, pick }: { work: Work; pick: () => void }) {
   return (
     <div className="word begin">
       <p>
-        {work.sample ? <span>This is an example.</span> : null} <span className="by-mouse">{isSet(work) ? "Drop your two folders here." : "Drop your two pictures here."}</span>
+        {work.sample ? <span>This is an example.</span> : <span className="by-finger">You can choose both at once.</span>} <span className="by-mouse">{isSet(work) ? "Drop your two folders here." : "Drop your two pictures here."}</span>
       </p>
       <button type="button" className="button main small" onClick={pick}>
         <ImageUp size={18} aria-hidden="true" />

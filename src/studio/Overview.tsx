@@ -241,7 +241,9 @@ function OneSide({ work, onPairUp, pick, pickFolder }: Props) {
   const invite = (
     <div className="invite">
       <h2>{missing === "b" ? "Now the later ones" : "Now the earlier ones"}</h2>
-      <p>Drop the other folder here. Pictures with the same name are compared.</p>
+      <p>
+        <span className="by-mouse">Drop the other folder here.</span> Pictures with the same name are compared.
+      </p>
       <button type="button" className="button" onClick={() => pickFolder(missing)}>
         {missing === "b" ? <FolderOutput size={19} aria-hidden="true" /> : <FolderInput size={19} aria-hidden="true" />}
         Choose the folder

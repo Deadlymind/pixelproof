@@ -918,7 +918,8 @@ test("works on a phone", async ({ browser }) => {
   await expect(handle).toHaveAttribute("aria-expanded", "false");
   await handle.tap();
   await expect(handle).toHaveAttribute("aria-expanded", "true");
-  await expect(areas(page).first()).toBeInViewport();
+  // The first area with its two pictures can be seen right away.
+  await expect(areas(page).first()).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Hide the marks" })).toBeVisible();
   expect(alone?.height ?? 0).toBeGreaterThan(((await page.locator(".stage").boundingBox())?.height ?? 0) + 80);
   await page.waitForTimeout(300);

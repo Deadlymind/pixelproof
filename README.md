@@ -1,4 +1,4 @@
-![The editor of PixelProof: one screen on a blue and a magenta field, split down the middle, with six numbered changes and a list that shows each of them before and after](.github/screenshot.jpg)
+![The editor of PixelProof: one screen on a blue and a magenta field, split down the middle, with five numbered changes and a list that shows each of them before and after](.github/screenshot.jpg)
 
 # PixelProof
 
