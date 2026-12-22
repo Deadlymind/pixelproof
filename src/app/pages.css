@@ -110,6 +110,7 @@
 .halved-text li {
   padding-block: 12px;
   border-top: 1px solid var(--line);
+  text-wrap: pretty;
 }
 .halved-text li strong {
   display: block;
