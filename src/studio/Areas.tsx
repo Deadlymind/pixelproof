@@ -77,7 +77,16 @@ export function Areas({ shown, chosen, open, tolerance, language, marks, onMarks
     });
   }, [areas, largest, chosen, composed, language]);
 
+  if (!result.compared) {
+    return (
+      <div className="none">
+        <h2>Nothing is left to compare</h2>
+        <p>Zones cover the whole picture, or the later one was moved out of sight.</p>
+      </div>
+    );
+  }
   if (!areas.length) {
+    const { x, y, rows: lined } = composed.align;
     return (
       <div className="none">
         <h2>Nothing changed</h2>
@@ -89,7 +98,7 @@ export function Areas({ shown, chosen, open, tolerance, language, marks, onMarks
             </button>
           </>
         ) : (
-          <p>{result.hidden.some(Boolean) ? "Apart from the ignored zones, both pictures are the same in every pixel." : "Both pictures are the same in every pixel."}</p>
+          <p>{result.hidden.some(Boolean) ? "Apart from the ignored zones, both pictures are the same in every pixel." : !lined && (x || y) ? "Apart from the move, both pictures are the same in every pixel." : "Both pictures are the same in every pixel."}</p>
         )}
       </div>
     );

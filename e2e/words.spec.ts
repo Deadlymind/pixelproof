@@ -53,6 +53,8 @@ const broken = (page: Page) =>
   page.evaluate(() => {
     const found: string[] = [];
     for (const element of document.querySelectorAll<HTMLElement>("main :is(h1, h2, h3, button, label, .button, .figure)")) {
+      // Names that are only read aloud.
+      if (element.offsetWidth < 2) continue;
       const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       const lines = new Set<number>();
       for (let node = texts.nextNode(); node; node = texts.nextNode()) {
@@ -71,7 +73,7 @@ const broken = (page: Page) =>
     return found;
   });
 
-for (const [size, { width, height }] of Object.entries({ window: { width: 1280, height: 720 }, phone: sizes.phone })) {
+for (const [size, { width, height }] of Object.entries({ window: { width: 1280, height: 720 }, phone: sizes.phone, "small phone": { width: 360, height: 640 } })) {
   test(`long words find room in a ${size}`, async ({ page }) => {
     await page.route("**/locales/de.json*", async (route) => {
       const answer = await route.fetch();
@@ -88,7 +90,20 @@ for (const [size, { width, height }] of Object.entries({ window: { width: 1280, 
       expect(await broken(page), name).toEqual([]);
       // The export stays as high as the bar it stands in.
       if (name !== "home") for (const button of await page.locator(".out > button").all()) expect((await button.boundingBox())?.height, name).toBeLessThanOrEqual(46);
-      await shoot(page, `app-words-${name}-${size}`, whole);
+      await shoot(page, `app-words-${name}-${size.replace(" ", "-")}`, whole);
     }
   });
 }
+
+test("every page is mirrored in Arabic", async ({ page }) => {
+  for (const [name, address] of Object.entries({ home: "/", guide: "/guide/", faq: "/faq/", set: "/editor/?sample=set", lost: "/nowhere/" })) {
+    for (const [size, viewport] of Object.entries({ window: { width: 1280, height: 720 }, phone: sizes.phone })) {
+      await page.setViewportSize(viewport);
+      await page.goto(`${address}${address.includes("?") ? "&" : "?"}lang=ar`);
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      await settle(page, 900);
+      expect(await overflow(page), `${name} in a ${size}`).toEqual([]);
+      await shoot(page, `app-arabic-${name}-${size}`, name !== "set");
+    }
+  }
+});

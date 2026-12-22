@@ -186,8 +186,9 @@ img {
   white-space: nowrap;
 }
 
-/* The one large figure of a page */
+/* The one large figure of a page. It is as wide as its digits, so that it stands on the right in Arabic. */
 .figure {
+  width: fit-content;
   font-family: var(--figure);
   font-weight: 900;
   font-variation-settings: "ROND" 0;

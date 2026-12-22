@@ -653,6 +653,9 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   margin-top: 6px;
   font-size: 14px;
 }
+.verdict-long {
+  display: block;
+}
 .verdict-short,
 .verdict-area,
 .verdict-steps {

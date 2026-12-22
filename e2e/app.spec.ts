@@ -35,7 +35,8 @@ test.describe("spot the difference", () => {
     await after.click({ position: { x: 3, y: 3 } });
     await expect(said).toHaveText("Nothing changed there. Three seconds added.");
     await shoot(page, "app-game-playing");
-    await page.getByRole("button", { name: "Show all seven" }).click();
+    // A double click shows the answer and does not run on into the next round, whose button is in the same place.
+    await page.getByRole("button", { name: "Show all seven" }).dblclick();
     await expect(said).toHaveText(/^You found 2 of 7 in 0:\d\d\. The engine found all 7 in \d+ milliseconds\.$/);
     for (const { says } of changes) await expect(page.getByRole("listitem").filter({ hasText: says })).toBeVisible();
     await page.waitForTimeout(600);

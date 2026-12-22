@@ -29,13 +29,15 @@ export function Verdict({ shown, busy, stopped, language, chosen, onStep }: Prop
   const area: Area | undefined = result?.areas[chosen];
   return (
     <div className="verdict" data-busy={busy || undefined}>
-      <Figure text={result ? percent(result.changed, result.compared, western(language)) : "?"} />
+      <Figure text={result?.compared ? percent(result.changed, result.compared, western(language)) : "?"} />
       <p className="verdict-text" role="status" data-user-content="">
-        {result ? (
+        {result?.compared ? (
           <>
             <strong>{areasText(result)}</strong> <span className="verdict-long">{pixelsText(result)}</span> <span className="verdict-long">{timeText(result.ms, language)}</span>
             <span className="verdict-short">{countText(result.changed, language)}</span>
           </>
+        ) : result ? (
+          t("Nothing is left to compare")
         ) : busy ? (
           t("Comparing…")
         ) : stopped ? (

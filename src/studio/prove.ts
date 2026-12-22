@@ -4,8 +4,10 @@ import type { Result } from "../engine/compare";
 import { unmoved } from "../engine/frame";
 import type { Look } from "../engine/paint";
 import type { Band } from "../engine/rows";
+import { t } from "@/i18n";
 import { type Composed, compose } from "./compose";
 import { open, type Opened } from "./pictures";
+import { Told } from "./told";
 import { canvasOf } from "./views";
 import type { Pair, Picture, Settings, Zone } from "./work";
 
@@ -69,6 +71,7 @@ export async function prove(engine: Engine, pair: Whole, settings: Settings, loo
     laid = await layOut(engine, opened[0], opened[1], pair.align, settings.background);
     const answer = laid && (await engine.compare(optionsOf(settings, pair.zones, laid.composed), look));
     if (!laid || !answer) throw new Error("The comparison was replaced by another one.");
+    if (!answer.result.compared) throw new Told(t("Zones cover the whole picture, or the later one was moved out of sight."));
     return { ...laid, result: answer.result, painted: answer.picture ? canvasOf(answer.picture, answer.result.width, answer.result.height) : null };
   } catch (error) {
     if (laid) release(laid.composed);

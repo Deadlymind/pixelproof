@@ -69,3 +69,15 @@ test("an address that does not exist leads back", async ({ page }) => {
   await page.getByRole("link", { name: "Open editor" }).click();
   await expect(page).toHaveURL(/\/editor\/$/);
 });
+
+for (const width of [320, 360]) {
+  test(`every page fits a phone that is ${width} pixels wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    for (const [name, address] of Object.entries({ home: "/", guide: "/guide/", faq: "/faq/", privacy: "/privacy/", editor: "/editor/", set: "/editor/?sample=set", lost: "/nowhere/" })) {
+      await page.goto(address);
+      await settle(page, 600);
+      expect(await overflow(page), name).toEqual([]);
+      if (width === 320) await shoot(page, `app-tiny-${name}`);
+    }
+  });
+}

@@ -231,9 +231,18 @@ test("offers to align a picture that has slipped", async ({ page }) => {
   await shoot(page, "app-editor-shift");
   await page.getByRole("button", { name: "Align the pictures" }).click();
   await expect(said(page)).toContainText("0 changed areas");
+  await expect(page.getByText("Apart from the move, both pictures are the same in every pixel.")).toBeVisible();
   await page.getByRole("tab", { name: "Settings" }).click();
-  await expect(page.getByRole("spinbutton", { name: "Right" })).toHaveValue("-3");
+  const right = page.getByRole("spinbutton", { name: "Right" });
+  await expect(right).toHaveValue("-3");
   await expect(page.getByRole("spinbutton", { name: "Down" })).toHaveValue("-2");
+  // Moved out of sight there is nothing to compare, and nobody claims that both are the same.
+  await right.fill("99999");
+  await page.getByRole("tab", { name: "Areas" }).click();
+  await expect(page.getByRole("heading", { name: "Nothing is left to compare" })).toBeVisible();
+  await expect(said(page)).toHaveText("Nothing is left to compare");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("heading", { name: "Nothing changed" })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(said(page)).not.toContainText("0 changed areas");
   await page.getByRole("button", { name: "Leave it" }).click();
@@ -649,6 +658,10 @@ test("reads from right to left and in long words", async ({ page }) => {
       const box = await word.boundingBox();
       expect(!button || !box || box.x + box.width <= button.x || box.x >= button.x + button.width, language).toBe(true);
     }
+    // The large figure begins where the words below it begin.
+    const [figure, words] = [await page.locator(".verdict .figure").boundingBox(), await page.locator(".verdict-text").boundingBox()];
+    const start = (box: typeof figure) => (language === "ar" ? (box?.x ?? 0) + (box?.width ?? 0) : (box?.x ?? 0));
+    expect(Math.abs(start(figure) - start(words)), language).toBeLessThan(6);
     // The two arrows beside the list stay in one row.
     expect((await page.locator(".areas-steps").boundingBox())?.height, language).toBeLessThan(48);
     await shoot(page, `app-editor-${language}`);

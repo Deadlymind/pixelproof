@@ -23,6 +23,10 @@ const options = { ...usual, join: 24 };
 const inHash = () => readCode(/^#round-(.+)$/.exec(location.hash)?.[1]);
 /** Keeps a round that does not come out with exactly seven areas from being dealt. */
 const tries = 12;
+/** The second half of a double click does not count: another button may have taken the place of the first. */
+const once = (run: () => void) => (event: MouseEvent) => {
+  if (event.detail < 2) run();
+};
 
 export function Game() {
   const language = useLocale();
@@ -274,11 +278,11 @@ export function Game() {
         </div>
         <div className="game-actions">
           {phase === "shown" ? (
-            <button type="button" className="button" onClick={next}>
+            <button type="button" className="button" onClick={once(next)}>
               {over ? "Play three more" : "Next round"}
             </button>
           ) : (
-            <button type="button" className="button" onClick={() => show(found)} disabled={phase === "wait"}>
+            <button type="button" className="button" onClick={once(() => show(found))} disabled={phase === "wait"}>
               Show all seven
             </button>
           )}
