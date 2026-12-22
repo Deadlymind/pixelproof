@@ -753,6 +753,8 @@ test("takes a set apart, turns it round and starts with an empty table", async (
   const tiles = page.locator(".tiles > li");
   await expect(tiles).toHaveCount(4);
   const more = async (name: string, item: string) => {
+    // While results arrive the tiles are sorted anew, and one that moves closes its open menu.
+    await expect(page.locator(".overview").getByRole("status").first()).toContainText("Compared in");
     await page.getByRole("button", { name: `More for ${name}` }).click();
     await page.locator(".menu:popover-open").getByRole("button", { name: item }).click();
   };
