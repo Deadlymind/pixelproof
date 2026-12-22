@@ -186,21 +186,6 @@
 .game-figure[data-by="engine"] {
   color: var(--after-text);
 }
-/* The dots of the typeface, two of them, instead of its rather busy colon. */
-.game-figure i {
-  display: inline-block;
-  width: 0.1em;
-  height: 0.7em;
-  margin-inline: 0.05em 0.09em;
-  background:
-    radial-gradient(circle closest-side, currentColor 94%, transparent) 0 0.16em / 0.1em 0.1em no-repeat,
-    radial-gradient(circle closest-side, currentColor 94%, transparent) 0 0.44em / 0.1em 0.1em no-repeat;
-}
-.game-figure small {
-  margin-inline-start: 0.35em;
-  font: 750 0.3em / 1 var(--type);
-  letter-spacing: -0.02em;
-}
 .game-state {
   display: grid;
   gap: 8px;

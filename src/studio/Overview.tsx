@@ -5,6 +5,7 @@ import { percent, shareOf } from "../engine/compare";
 import { byName, type Side } from "../engine/match";
 import { plural, t } from "@/i18n";
 import { Choice } from "@/ui/Choice";
+import { Figure } from "@/ui/Figure";
 import { setTitle } from "./exports";
 import { fileOf } from "./pictures";
 import type { Outcome, Outcomes } from "./useSet";
@@ -51,9 +52,7 @@ export function Overview(props: Props) {
   return (
     <div className="overview">
       <div className="overview-head">
-        <p className="figure" aria-hidden="true" data-user-content="">
-          {changed.length}
-        </p>
+        <Figure text={String(changed.length)} />
         <div className="overview-text" data-user-content="">
           <p role="status">
             <strong>{setTitle(changed.length, pairs.length)}</strong> <span>{done < all ? t("{done} of {all} compared", { done: number(done), all: number(all) }) : t("Compared in {ms} milliseconds.", { ms: number(Math.max(1, Math.round(ms))) })}</span>

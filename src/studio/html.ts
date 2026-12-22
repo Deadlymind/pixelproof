@@ -29,7 +29,7 @@ export type Page = {
   words: { before: string; after: string; split: string; difference: string; position: string; settings: string; settingsText: string; made: string };
 };
 
-export const escape = (text: string): string => text.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
+export const forHtml = (text: string): string => text.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
 
 const style = `
 :root{color-scheme:light}
@@ -89,32 +89,32 @@ const percent = (value: number, whole: number): string => `${Math.round((value /
 export function htmlReport({ language, rtl, title, lead, pairs, lists, words }: Page): string {
   const place = (box: Box, width: number, height: number) => `left:${percent(box.x, width)};top:${percent(box.y, height)};width:${percent(box.w, width)};height:${percent(box.h, height)}`;
   const articles = pairs.map(({ name, share, figures, width, height, areas, zones, before, after, difference }, index) => {
-    const picture = (kind: string, address: string, alt: string) => `<img class="${kind}" src="${escape(address)}" alt="${escape(`${name}, ${alt}`)}" width="${width}" height="${height}">`;
-    const radio = (value: string, label: string, on = false) => `<label><input type="radio" name="view-${index}" value="${value}"${on ? " checked" : ""}>${escape(label)}</label>`;
+    const picture = (kind: string, address: string, alt: string) => `<img class="${kind}" src="${forHtml(address)}" alt="${forHtml(`${name}, ${alt}`)}" width="${width}" height="${height}">`;
+    const radio = (value: string, label: string, on = false) => `<label><input type="radio" name="view-${index}" value="${value}"${on ? " checked" : ""}>${forHtml(label)}</label>`;
     return `<article id="pair-${index + 1}">
-<div class="head"><h2>${escape(name)}</h2><strong>${escape(share)}</strong><p>${escape(figures)}</p></div>
-<div class="views">${radio("split", words.split, true)}${radio("difference", words.difference)}<input type="range" min="0" max="100" value="50" dir="ltr" aria-label="${escape(words.position)}"></div>
+<div class="head"><h2>${forHtml(name)}</h2><strong>${forHtml(share)}</strong><p>${forHtml(figures)}</p></div>
+<div class="views">${radio("split", words.split, true)}${radio("difference", words.difference)}<input type="range" min="0" max="100" value="50" dir="ltr" aria-label="${forHtml(words.position)}"></div>
 <div class="pair" data-view="split">${picture("before", before, words.before)}${picture("after", after, words.after)}${picture("difference", difference, words.difference)}<i></i>${zones.map((zone) => `<u style="${place(zone, width, height)}"></u>`).join("")}${areas.map((area, number) => `<b style="${place(area, width, height)}"><span>${number + 1}</span></b>`).join("")}</div>
 </article>`;
   });
-  const others = lists.filter(({ names }) => names.length).map(({ title: heading, names }) => `<section><h2>${escape(heading)}</h2><p>${names.map(escape).join(", ")}</p></section>`);
-  const index = pairs.length > 1 ? `<nav>${pairs.map(({ name, share }, at) => `<a href="#pair-${at + 1}">${escape(name)}<span>${escape(share)}</span></a>`).join("")}</nav>` : "";
+  const others = lists.filter(({ names }) => names.length).map(({ title: heading, names }) => `<section><h2>${forHtml(heading)}</h2><p>${names.map(forHtml).join(", ")}</p></section>`);
+  const index = pairs.length > 1 ? `<nav>${pairs.map(({ name, share }, at) => `<a href="#pair-${at + 1}">${forHtml(name)}<span>${forHtml(share)}</span></a>`).join("")}</nav>` : "";
   return `<!doctype html>
-<html lang="${escape(language)}"${rtl ? ' dir="rtl"' : ""}>
+<html lang="${forHtml(language)}"${rtl ? ' dir="rtl"' : ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${escape(title)}</title>
+<title>${forHtml(title)}</title>
 <style>${style}</style>
 </head>
 <body>
-<header><h1>${escape(title)}</h1><p>${escape(lead)}</p>${index}</header>
+<header><h1>${forHtml(title)}</h1><p>${forHtml(lead)}</p>${index}</header>
 <main>
 ${[...articles, ...others].join("\n")}
-<section><h2>${escape(words.settings)}</h2><p>${escape(words.settingsText)}</p></section>
+<section><h2>${forHtml(words.settings)}</h2><p>${forHtml(words.settingsText)}</p></section>
 </main>
-<footer>${escape(words.made)} <a href="https://pixelproof.deadlymind.com/">PixelProof</a></footer>
+<footer>${forHtml(words.made)} <a href="https://pixelproof.deadlymind.com/">PixelProof</a></footer>
 <script>${script}</script>
 </body>
 </html>

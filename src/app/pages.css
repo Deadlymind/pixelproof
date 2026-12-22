@@ -1,19 +1,159 @@
-/* Pages made of text */
-.page {
-  max-width: 860px;
-  margin-inline: auto;
-  padding: clamp(40px, 6vw, 88px) var(--gutter) clamp(64px, 8vw, 120px);
+/* Pages made of text: what they are about on one of the two colours, and the text on paper beside it */
+.halved {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 }
-.page h1 {
-  font-size: clamp(44px, 7vw, 92px);
-  letter-spacing: -0.045em;
-  line-height: 0.95;
+.halved-name {
+  background: var(--field-before);
+  color: var(--on-field);
 }
-.page > p {
+.halved-name[data-field="after"] {
+  background: var(--field-after);
+}
+.halved-name > div {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  height: min(calc(100dvh - var(--head)), 860px);
+  padding: clamp(36px, 5vw, 76px) var(--gutter) clamp(28px, 3.4vw, 52px);
+}
+.halved h1 {
+  font-size: clamp(54px, 8.6vw, 132px);
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+}
+.halved-name .figure {
+  font-size: clamp(180px, 33vw, 480px);
+}
+.halved-name p:last-child:not(.figure) {
+  max-width: 420px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.halved-text {
+  padding: clamp(36px, 5vw, 76px) var(--gutter) clamp(56px, 7vw, 104px) clamp(24px, 5vw, 84px);
+  background: var(--paper);
+}
+.halved-text > * {
+  max-width: 720px;
+}
+.halved-text .button {
+  margin-top: 32px;
+}
+
+/* Questions: the mark in front turns from a plus into a minus */
+.question {
+  border-top: 2px solid var(--ink);
+}
+.question:last-of-type {
+  border-bottom: 2px solid var(--ink);
+}
+.question summary {
+  display: grid;
+  grid-template-columns: 1fr 20px;
+  align-items: center;
+  gap: 20px;
+  padding-block: 20px;
+  font-size: clamp(19px, 1.7vw, 23px);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  list-style: none;
+  text-wrap: balance;
+}
+.question summary::-webkit-details-marker {
+  display: none;
+}
+.question summary::after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background:
+    linear-gradient(currentColor 0 0) center / 20px 4px no-repeat,
+    linear-gradient(currentColor 0 0) center / 4px 20px no-repeat;
+  transition: background-size 0.16s;
+}
+.question[open] summary::after {
+  background-size:
+    20px 4px,
+    4px 0;
+}
+.question summary:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.question p {
+  max-width: 620px;
+  padding-bottom: 26px;
+}
+
+/* What is stored, and the way to get rid of it */
+.halved-text section + section {
+  margin-top: 44px;
+}
+.halved-text h2 {
+  margin-bottom: 12px;
+  font-size: clamp(24px, 2.4vw, 32px);
+}
+.halved-text ul {
+  margin-block: 14px 0;
+}
+.halved-text li {
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.halved-text li strong {
+  display: block;
+  font-weight: 650;
+}
+.saved {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
   margin-top: 20px;
+  padding: 22px 24px 24px;
+  border: 2px solid var(--ink);
 }
-.page > .button {
-  margin-top: 28px;
+.saved p {
+  font-weight: 600;
+}
+.saved div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.halved-text .saved .button {
+  margin: 0;
+}
+@media (max-width: 899px) {
+  .halved {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .halved-name > div {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 14px 20px;
+    height: auto;
+    padding-block: 34px 26px;
+  }
+  .halved-name .figure {
+    font-size: clamp(120px, 34vw, 220px);
+  }
+  .halved-name p:last-child:not(.figure) {
+    grid-column: 1 / -1;
+    font-size: 18px;
+  }
+  .halved-text {
+    padding-inline: var(--gutter);
+  }
 }
 
 /* Not found: the last pair on the site, one half drawn by the machine and one by a person */

@@ -11,9 +11,10 @@ import { plural, t } from "@/i18n";
 import { copy, fileName, save, SendMenu, toast, useCommands } from "@/kit";
 import { Switch } from "@/ui/Switch";
 import { Tabs } from "@/ui/Tabs";
+import { useMedia } from "@/ui/useMedia";
 import { Adjust } from "./Adjust";
 import { Areas } from "./Areas";
-import type { Point } from "./camera";
+import { type Point, toWindow } from "./camera";
 import { tableWords, triptych, viewPicture } from "./exports";
 import { Eye } from "./eye";
 import { sameSpot } from "./framing";
@@ -56,7 +57,10 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
   const { view, split, blend, marks } = look;
   const [eye] = useState(() => new Eye());
   const [tab, setTab] = useState<TabName>("areas");
-  const [sheet, setSheet] = useState(true);
+  // On a small phone the list starts closed, or it would leave no room for the picture.
+  const roomy = useMedia("(min-width: 900px), (min-height: 740px)", true);
+  const [wanted, setWanted] = useState<boolean | null>(null);
+  const sheet = wanted ?? roomy;
   const [held, setHeld] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [hover, setHover] = useState<Point | null>(null);
@@ -117,8 +121,12 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
     if (picked.zone === id) pickOut({ zone: null });
   };
   const chooseTab = (name: TabName) => {
-    setSheet((now) => name !== tab || !now);
+    setWanted(name !== tab || !sheet);
     setTab(name);
+  };
+  const goTo = (point: Point) => {
+    pickOut({ area: null, zone: null, spot: point });
+    eye.look({ x: point.x - 14, y: point.y - 14, w: 29, h: 29 });
   };
 
   const lineUp = async (on: boolean) => {
@@ -160,6 +168,7 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
   const place = whole.findIndex(({ id }) => id === pair.id);
   const turn = (direction: 1 | -1) => desk.show(whole[(place + direction + whole.length) % whole.length]?.id ?? null);
   const done = shown !== null;
+  const peak = shown?.result.peakAt ?? null;
   useCommands([
     { id: "export", title: t("Download PNG"), group: t("File"), keys: "mod+s", run: download, when: done, also: "save export image" },
     { id: "report", title: t("Download report"), group: t("File"), run: () => report.make({ ...work.value, pairs: [pair], loose: [] }, pair.name), when: done, also: "html" },
@@ -167,6 +176,7 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
     { id: "next", title: t("Next area"), group: t("Areas"), keys: "n", run: () => stepArea(1), when: areas.length > 0 },
     { id: "previous", title: t("Previous area"), group: t("Areas"), keys: "p", run: () => stepArea(-1), when: areas.length > 0 },
     { id: "ignore", title: t("Ignore this area"), group: t("Areas"), keys: "i", run: () => addZone(zoneAround(areas[chosen])), when: chosen >= 0 },
+    { id: "peak", title: t("Go to the strongest difference"), group: t("Areas"), run: () => peak && goTo(peak), when: peak !== null, also: "pixel maximum inspect" },
     { id: "zone", title: t("Draw a zone"), group: t("Areas"), run: () => setDrawing((now) => !now), when: done },
     { id: "remove", title: t("Remove the zone"), group: t("Areas"), keys: ["delete", "backspace"], run: () => picked.zone && removeZone(picked.zone), when: picked.zone !== null },
     ...views.map((name, index) => ({ id: `view-${name}`, title: t(viewNames[name]), group: t("View"), keys: String(index + 1), run: () => onLook({ view: name }) })),
@@ -194,6 +204,8 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
   ]);
 
   const spot = picked.spot ?? hover;
+  // The figures of a pixel stay out of its way.
+  const low = spot !== null && toWindow(eye.camera, spot).y > eye.room.height * 0.6;
   const gap = Boolean(half) || (!busy && !shown) || !isWhole(pair);
   return (
     <>
@@ -225,17 +237,28 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
           ready={done}
           run={download}
           items={[
-            { id: "three", title: t("Before, after and difference"), more: t("One PNG, side by side"), icon: threeIcon, run: downloadThree, disabled: !done },
-            { id: "report", title: t("Download report"), more: t("One HTML file that opens anywhere"), icon: <FileCode size={20} aria-hidden="true" />, run: () => report.make({ ...work.value, pairs: [pair], loose: [] }, pair.name), disabled: !done },
-            { id: "json", title: t("Download data"), more: t("JSON with every area"), icon: <Braces size={20} aria-hidden="true" />, run: downloadData, disabled: !done },
-            { id: "copy", title: t("Copy the picture"), icon: <ClipboardCopy size={20} aria-hidden="true" />, run: () => void copy(picture(), t("Copied the picture")), disabled: !done },
-            { id: "markdown", title: t("Copy as Markdown"), more: t("For a ticket or a pull request"), icon: <Table size={20} aria-hidden="true" />, run: copyTable, disabled: !done },
+            { id: "three", title: t("Before, after and difference"), more: t("One PNG, side by side"), icon: threeIcon, run: downloadThree },
+            { id: "report", title: t("Download report"), more: t("One HTML file that opens anywhere"), icon: <FileCode size={20} aria-hidden="true" />, run: () => report.make({ ...work.value, pairs: [pair], loose: [] }, pair.name) },
+            { id: "json", title: t("Download data"), more: t("JSON with every area"), icon: <Braces size={20} aria-hidden="true" />, run: downloadData },
+            { id: "copy", title: t("Copy the picture"), icon: <ClipboardCopy size={20} aria-hidden="true" />, run: () => void copy(picture(), t("Copied the picture")) },
+            { id: "markdown", title: t("Copy as Markdown"), more: t("For a ticket or a pull request"), icon: <Table size={20} aria-hidden="true" />, run: copyTable },
           ]}
         >
           <Switch label={t("Draw the marks into the file")} checked={marks} onChange={(on) => onLook({ marks: on })} />
-          <SendMenu like={{ name: "picture.png", type: "image/png" }} className="button small" disabled={!done} make={async () => [new File([await picture()], nameFor(view, "png"), { type: "image/png" })]} />
+          {done ? <SendMenu like={{ name: "picture.png", type: "image/png" }} className="button small" make={async () => [new File([await picture()], nameFor(view, "png"), { type: "image/png" })]} /> : null}
         </Out>
       </div>
+
+      {drawing ? (
+        <div className="word">
+          <p role="status">Drag across what should not count.</p>
+          <button type="button" className="button small" onClick={() => setDrawing(false)}>
+            Cancel
+          </button>
+        </div>
+      ) : proof.hint ? (
+        <Notice hint={proof.hint} onAlign={() => proof.hint && follow(proof.hint)} onLeave={() => change((one) => ({ ...one, settled: true }))} />
+      ) : null}
 
       <Stage
         eye={eye}
@@ -256,30 +279,26 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
         onZoneBox={(id, box) => change((one) => ({ ...one, zones: one.zones.map((zone) => (zone.id === id ? { ...zone, box } : zone)) }), `zone ${id}`)}
         drawing={drawing}
         onDraw={draw}
+        under={
+          pair.b?.scene === "example/tonight/b" ? (
+            <div className="first-look" aria-hidden="true">
+              <img src="/samples/tonight-before.svg" alt="" width={1280} height={920} />
+              <img src="/samples/example-after.svg" alt="" width={1280} height={920} />
+            </div>
+          ) : null
+        }
       >
-        {pair.b?.scene === "example/tonight/b" ? (
-          <div className="first-look" aria-hidden="true">
-            <img src="/samples/tonight-before.svg" alt="" width={1280} height={920} />
-            <img src="/samples/example-after.svg" alt="" width={1280} height={920} />
-          </div>
-        ) : null}
         {ready && gap ? <Halves pair={pair} half={half} trouble={trouble} onPick={(side) => document.querySelector<HTMLInputElement>(`input[data-slot="${side}"]`)?.click()} /> : null}
-        {drawing ? (
-          <p className="tip over-stage" role="status">
-            Drag across what should not count.
-          </p>
-        ) : null}
-        {proof.hint && !drawing ? <Notice hint={proof.hint} onAlign={() => proof.hint && follow(proof.hint)} onLeave={() => change((one) => ({ ...one, settled: true }))} /> : null}
-        {spot && shown ? <Readout spot={spot} pinned={picked.spot !== null} probe={proof.probe} size={shown.composed.frame} language={language} onSpot={(next) => pickOut({ spot: next })} onClose={() => pickOut({ spot: null })} /> : null}
+        {spot && shown ? <Readout spot={spot} atTop={low} pinned={picked.spot !== null} probe={proof.probe} size={shown.composed.frame} language={language} onSpot={(next) => pickOut({ spot: next })} onClose={() => pickOut({ spot: null })} /> : null}
         <p className="held over-stage" role="status" data-user-content="">
           {held ? t("Before") : ""}
         </p>
       </Stage>
 
-      <ViewBar view={view} onView={(next) => onLook({ view: next })} split={split} blend={blend} onSplit={(value) => onLook({ split: value })} onBlend={(value) => onLook({ blend: value })} marks={marks} onMarks={(on) => onLook({ marks: on })} eye={eye} language={language} />
+      {ready && gap ? null : <ViewBar view={view} onView={(next) => onLook({ view: next })} split={split} blend={blend} onSplit={(value) => onLook({ split: value })} onBlend={(value) => onLook({ blend: value })} marks={marks} onMarks={(on) => onLook({ marks: on })} eye={eye} language={language} />}
 
-      <aside className="panel" aria-label="Result" data-open={sheet || undefined}>
-        <Verdict shown={shown} busy={busy} language={language} />
+      <aside className="panel" aria-label="Result" data-open={wanted ?? "auto"}>
+        <Verdict shown={shown} busy={busy} language={language} chosen={chosen} onStep={(direction) => stepArea(direction)} />
         <Tabs
           label="Result"
           chosen={tab}
@@ -309,6 +328,7 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
                     toast(t("Zone {number} covers it. It no longer counts.", { number: pair.zones.length + 1 }), { action: { label: t("Undo"), onClick: work.undo } });
                   }}
                   onTolerance={(tolerance) => work.set((now) => ({ ...now, settings: { ...now.settings, tolerance } }))}
+                  onSpot={goTo}
                 />
               ) : null}
             </>

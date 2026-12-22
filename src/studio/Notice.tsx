@@ -11,7 +11,7 @@ export function placeText({ x, y }: { x: number; y: number }): string {
   return parts.length > 1 ? t("The later picture sits {first} and {second}.", { first: parts[0], second: parts[1] }) : t("The later picture sits {first}.", { first: parts[0] ?? "" });
 }
 
-/** The engine has found out that the pictures only slipped, and offers to put them right. */
+/** The engine has found out that the pictures only slipped, and offers to put them right. Stands above the picture, never on it. */
 export function Notice({ hint, onAlign, onLeave }: { hint: Hint; onAlign: () => void; onLeave: () => void }) {
   const { shift, lining } = hint;
   if (!shift && !lining) return null;
@@ -23,8 +23,8 @@ export function Notice({ hint, onAlign, onLeave }: { hint: Hint; onAlign: () => 
         : plural(lining.removed, "The later picture lost {count} row. What was below it only moved.", "The later picture lost {count} rows. What was below them only moved.")
     : "";
   return (
-    <div className="notice over-stage" role="status" data-user-content="">
-      <p>{shift ? placeText(shift) : rows}</p>
+    <div className="word" data-user-content="">
+      <p role="status">{shift ? placeText(shift) : rows}</p>
       <button type="button" className="button main small" onClick={onAlign}>
         {shift ? t("Align the pictures") : t("Line up the rows")}
       </button>

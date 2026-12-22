@@ -7,6 +7,7 @@ import { paint } from "@/engine/paint";
 import { t } from "@/i18n";
 import { copy } from "@/kit";
 import { drawScene, height, lettering, width } from "@/scenes";
+import { Figure } from "@/ui/Figure";
 import { useLocale } from "@/use-locale";
 import { factor, Marks, type Miss } from "./Marks";
 import { clock, type Code, codeOf, daily, fresh, goal, nameAreas, readCode, roundOf } from "./round";
@@ -258,20 +259,7 @@ export function Game() {
         <p>After</p>
       </div>
       <div className="strip">
-        <p className="figure game-figure" data-by={phase === "shown" ? "engine" : "person"} aria-hidden="true" data-user-content="">
-          {phase === "shown" && last ? (
-            <>
-              {over ? scores.reduce((sum, { ms }) => sum + ms, 0) : last.ms}
-              <small>ms</small>
-            </>
-          ) : (
-            <>
-              {clock(seconds).split(":")[0]}
-              <i />
-              {clock(seconds).split(":")[1]}
-            </>
-          )}
-        </p>
+        {phase === "shown" && last ? <Figure className="game-figure" text={String(over ? scores.reduce((sum, { ms }) => sum + ms, 0) : last.ms)} unit="ms" /> : <Figure className="game-figure" by="person" text={clock(seconds)} />}
         <div className="game-state">
           <div className="slots" aria-hidden="true">
             {Array.from({ length: goal }, (_, slot) => (

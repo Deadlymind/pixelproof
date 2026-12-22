@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Figure } from "@/ui/Figure";
 
 export const metadata: Metadata = { title: { absolute: "Page not found · PixelProof" }, robots: { index: false } };
 
@@ -6,12 +7,10 @@ export default function NotFound() {
   return (
     <section className="lost">
       <div className="lost-side" aria-hidden="true">
-        <p className="figure">404</p>
+        <Figure text="404" />
       </div>
       <div className="lost-side" aria-hidden="true">
-        <p className="figure" data-by="person">
-          404
-        </p>
+        <Figure text="404" by="person" />
       </div>
       <div className="lost-text">
         <h1>Page not found</h1>

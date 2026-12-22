@@ -33,15 +33,17 @@ export function ViewBar({ view, onView, split, blend, onSplit, onBlend, marks, o
             </label>
           ))}
         </fieldset>
-        <div className="view-slide">
-          {view === "split" ? <Slide label={t("Split position")} value={Math.round(split)} unit="%" from="var(--before)" to="var(--after)" onChange={onSplit} /> : null}
-          {view === "blend" ? <Slide label={t("Blend position")} value={Math.round(blend)} unit="%" from="var(--after)" to="var(--before)" onChange={onBlend} /> : null}
-        </div>
-        <div className="view-zoom">
-          <button type="button" className="icon-button" aria-label={marks ? "Hide the marks" : "Show the marks"} title={marks ? "Hide the marks" : "Show the marks"} onClick={() => onMarks(!marks)}>
-            {marks ? <EyeIcon size={20} aria-hidden="true" /> : <EyeOff size={20} aria-hidden="true" />}
-          </button>
-          <Zoom eye={eye} language={language} />
+        <div className="view-more">
+          <div className="view-slide">
+            {view === "split" ? <Slide label={t("Split position")} value={Math.round(split)} unit="%" from="var(--before)" to="var(--after)" onChange={onSplit} /> : null}
+            {view === "blend" ? <Slide label={t("Blend position")} value={Math.round(blend)} unit="%" from="var(--after)" to="var(--before)" onChange={onBlend} /> : null}
+          </div>
+          <div className="view-zoom">
+            <button type="button" className="icon-button" aria-label={marks ? "Hide the marks" : "Show the marks"} title={marks ? "Hide the marks" : "Show the marks"} onClick={() => onMarks(!marks)}>
+              {marks ? <EyeIcon size={20} aria-hidden="true" /> : <EyeOff size={20} aria-hidden="true" />}
+            </button>
+            <Zoom eye={eye} language={language} />
+          </div>
         </div>
       </div>
     </div>

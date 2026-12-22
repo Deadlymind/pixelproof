@@ -1,9 +1,11 @@
 "use client";
-import { ChevronDown, ChevronUp, EyeOff } from "lucide-react";
+import { ChevronDown, ChevronUp, Crosshair, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Area } from "../engine/areas";
 import { plural, t } from "@/i18n";
+import type { Point } from "./camera";
 import { Crop } from "./Crop";
+import { sizeText } from "./exports";
 import type { Shown } from "./useProof";
 
 type Props = {
@@ -15,15 +17,18 @@ type Props = {
   onStep: (direction: 1 | -1) => void;
   onIgnore: (area: Area) => void;
   onTolerance: (value: number) => void;
+  /** Goes to one pixel and shows its figures. */
+  onSpot: (spot: Point) => void;
 };
 
 /** Everything that changed, one row for each area, with a picture of it before and after. */
-export function Areas({ shown, chosen, tolerance, language, onChoose, onStep, onIgnore, onTolerance }: Props) {
+export function Areas({ shown, chosen, tolerance, language, onChoose, onStep, onIgnore, onTolerance, onSpot }: Props) {
   const list = useRef<HTMLOListElement>(null);
   const [largest, setLargest] = useState(false);
   const { result, composed } = shown;
-  const { areas, more } = result;
+  const { areas, more, peak, peakAt } = result;
   const number = (value: number) => value.toLocaleString(language);
+  const strongest = number(Math.max(0.1, Math.round(peak * 10) / 10));
 
   // Choosing an area on the picture brings its row into view. Only the list moves, never the page.
   useEffect(() => {
@@ -39,9 +44,9 @@ export function Areas({ shown, chosen, tolerance, language, onChoose, onStep, on
     return (
       <div className="none">
         <h2>Nothing changed</h2>
-        {result.peak > 0 && tolerance > 0 ? (
+        {peak > 0 && tolerance > 0 ? (
           <>
-            <p data-user-content="">{t("The strongest difference is {peak}%. The tolerance is {tolerance}%, so it does not count.", { peak: number(Math.max(0.1, Math.round(result.peak * 10) / 10)), tolerance: number(tolerance) })}</p>
+            <p data-user-content="">{t("The strongest difference is {peak}%. The tolerance is {tolerance}%, so it does not count.", { peak: strongest, tolerance: number(tolerance) })}</p>
             <button type="button" className="button" onClick={() => onTolerance(0)}>
               Count every difference
             </button>
@@ -75,7 +80,6 @@ export function Areas({ shown, chosen, tolerance, language, onChoose, onStep, on
         {order.map((index) => {
           const area = areas[index];
           const on = index === chosen;
-          const size = t("{width} × {height} px", { width: number(area.w), height: number(area.h) });
           const count = plural(area.pixels, "{total} changed pixel", "{total} changed pixels", { total: number(area.pixels) });
           return (
             <li key={`${area.x} ${area.y} ${area.w} ${area.h}`} data-on={on || undefined}>
@@ -85,7 +89,7 @@ export function Areas({ shown, chosen, tolerance, language, onChoose, onStep, on
                 </span>
                 <Crop composed={composed} area={area} />
                 <span className="area-text">
-                  <strong>{size}</strong> <small>{count}</small>
+                  <strong>{sizeText(area, language)}</strong> <small>{count}</small>
                 </span>
               </button>
               {on ? (
@@ -98,6 +102,14 @@ export function Areas({ shown, chosen, tolerance, language, onChoose, onStep, on
           );
         })}
       </ol>
+      {peakAt ? (
+        <button type="button" className="peak" data-user-content="" onClick={() => onSpot(peakAt)}>
+          <Crosshair size={20} aria-hidden="true" />
+          <span>
+            <strong>{t("Strongest difference, {peak}%", { peak: strongest })}</strong> <small>{t("One pixel at X {x}, Y {y}", peakAt)}</small>
+          </span>
+        </button>
+      ) : null}
       {more ? <p className="note" data-user-content="">{plural(more, "{count} more small area is not listed. Raise the tolerance, or join areas over a larger distance.", "{count} more small areas are not listed. Raise the tolerance, or join areas over a larger distance.")}</p> : null}
     </>
   );

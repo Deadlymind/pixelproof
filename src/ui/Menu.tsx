@@ -8,11 +8,21 @@ export type MenuItem = {
   more?: string;
   icon: ReactNode;
   run: () => void;
-  disabled?: boolean;
 };
 
-/** A button that opens a list of actions. On a phone the list comes up from the bottom of the screen. */
-export function Menu({ label, className, button, items, children }: { label: string; className?: string; button: ReactNode; items: readonly (MenuItem | false)[]; children?: ReactNode }) {
+type Props = {
+  label: string;
+  className?: string;
+  button: ReactNode;
+  items: readonly MenuItem[];
+  /** Why the menu cannot be used now. */
+  idle?: string;
+  /** Below the actions. */
+  children?: ReactNode;
+};
+
+/** A button that opens a list of actions. */
+export function Menu({ label, className, button, items, idle, children }: Props) {
   const id = useId();
   const menu = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -28,29 +38,26 @@ export function Menu({ label, className, button, items, children }: { label: str
   };
   return (
     <>
-      <button ref={opener} type="button" className={className} popoverTarget={id} aria-label={label} title={label}>
+      <button ref={opener} type="button" className={className} popoverTarget={id} aria-label={label} title={idle ?? label} disabled={idle !== undefined}>
         {button}
       </button>
       <div ref={menu} id={id} popover="auto" className="menu" onToggle={(event) => (event.newState === "open" ? place() : undefined)}>
-        {items.map((item) =>
-          item ? (
-            <button
-              key={item.id}
-              type="button"
-              disabled={item.disabled}
-              onClick={() => {
-                menu.current?.hidePopover();
-                item.run();
-              }}
-            >
-              {item.icon}
-              <span data-user-content="">
-                <strong>{item.title}</strong>
-                {item.more ? <small>{item.more}</small> : null}
-              </span>
-            </button>
-          ) : null,
-        )}
+        {items.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => {
+              menu.current?.hidePopover();
+              item.run();
+            }}
+          >
+            {item.icon}
+            <span data-user-content="">
+              <strong>{item.title}</strong>
+              {item.more ? <small>{item.more}</small> : null}
+            </span>
+          </button>
+        ))}
         {children}
       </div>
     </>

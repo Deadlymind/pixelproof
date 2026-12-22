@@ -2,6 +2,7 @@
 import { locale, plural, rtl, t } from "@/i18n";
 import { Engine } from "../engine/client";
 import { percent, type Result } from "../engine/compare";
+import type { Box } from "../engine/diff";
 import { drawPlain, type Fields } from "./draw";
 import { htmlReport, type Page } from "./html";
 import { prove, release } from "./prove";
@@ -32,6 +33,7 @@ export function viewPicture(shown: Shown, view: View, share: number, marks: bool
 }
 
 export const areasText = (result: Result): string => plural(result.areas.length + result.more, "{count} changed area", "{count} changed areas");
+export const sizeText = ({ w, h }: Pick<Box, "w" | "h">, language: string): string => t("{width} × {height} px", { width: w.toLocaleString(language), height: h.toLocaleString(language) });
 
 /** Before, after and difference side by side, each under its name. `difference` is the painted view. */
 export function triptych(shown: Shown, marks: boolean, fields: Fields, pair: Pair): Promise<Blob> {

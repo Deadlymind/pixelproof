@@ -53,8 +53,8 @@ export function SetDesk({ desk, outcomes, language, pick, pickFolder }: Props) {
           ready={ready}
           run={makeReport}
           items={[
-            { id: "json", title: t("Download data"), more: t("JSON with every pair and its areas"), icon: <Braces size={20} aria-hidden="true" />, run: downloadData, disabled: !ready },
-            { id: "markdown", title: t("Copy as Markdown"), more: t("For a ticket or a pull request"), icon: <Table size={20} aria-hidden="true" />, run: copyTable, disabled: !ready },
+            { id: "json", title: t("Download data"), more: t("JSON with every pair and its areas"), icon: <Braces size={20} aria-hidden="true" />, run: downloadData },
+            { id: "markdown", title: t("Copy as Markdown"), more: t("For a ticket or a pull request"), icon: <Table size={20} aria-hidden="true" />, run: copyTable },
           ]}
         />
       </div>

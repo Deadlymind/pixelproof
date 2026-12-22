@@ -38,6 +38,8 @@ type Props = {
   /** The next drag draws a zone. */
   drawing: boolean;
   onDraw: (box: Box) => void;
+  /** What can be seen until the canvas has something to show. */
+  under?: ReactNode;
   /** Lies over the picture: messages, figures of a pixel. */
   children?: ReactNode;
 };
@@ -220,6 +222,7 @@ export function Stage(props: Props) {
       onPointerLeave={() => props.onHover(null)}
       onKeyDown={press}
     >
+      {props.under}
       <canvas ref={canvas} />
       <div className="zones" ref={layer}>
         {props.marks || drawing

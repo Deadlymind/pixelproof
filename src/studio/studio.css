@@ -12,7 +12,7 @@
 }
 .studio[data-mode="pair"] {
   display: grid;
-  grid-template: "strip tools" 60px "stage panel" minmax(0, 1fr) "view panel" auto / minmax(0, 1fr) clamp(340px, 27vw, 396px);
+  grid-template: "strip tools" 60px "word panel" auto "stage panel" minmax(0, 1fr) "view panel" auto / minmax(0, 1fr) clamp(360px, 27vw, 396px);
   height: calc(100dvh - var(--head));
   min-height: 600px;
   background: var(--paper);
@@ -34,6 +34,11 @@
   grid-template-columns: 1fr 1fr;
   flex: 1;
   min-width: 0;
+  direction: ltr;
+}
+/* Before is always left and after always right, as on the picture. Only the words turn round. */
+[dir="rtl"] :is(.slot, .halves > div, .one-side > div, .readout) {
+  direction: rtl;
 }
 .slot {
   display: grid;
@@ -128,10 +133,14 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+[dir="rtl"] .set-way svg {
+  transform: scaleX(-1);
+}
 
 /* Tools and the export, always in the same corner */
 .tools {
   grid-area: tools;
+  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -148,6 +157,14 @@
 .out .button {
   min-height: 44px;
   padding: 6px 16px;
+}
+.out .button > span {
+  overflow-wrap: normal;
+}
+@container (max-width: 400px) {
+  .out > .button:first-child > svg {
+    display: none;
+  }
 }
 .out-more.button {
   padding-inline: 8px;
@@ -281,42 +298,36 @@
   cursor: nesw-resize;
 }
 
-/* What lies on the stage for a moment */
-.tip,
-.notice,
-.readout {
-  position: absolute;
-  z-index: 2;
-  background: var(--paper);
-  color: var(--ink);
-  outline: 2px solid #15151a;
-}
-.tip,
-.notice {
-  top: 16px;
-  left: 50%;
-  width: max-content;
-  max-width: calc(100% - 32px);
-  transform: translateX(-50%);
-}
-.tip {
-  padding: 10px 18px;
-  background: var(--find);
-  color: var(--on-find);
-  font-weight: 650;
-  pointer-events: none;
-}
-.notice {
+/* What the machine has to say, or what to do next: above the picture, never on it */
+.word {
+  grid-area: word;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 8px 10px;
-  padding: 10px 10px 10px 18px;
+  min-height: 58px;
+  padding: 8px 18px;
+  background: var(--find);
+  color: var(--on-find);
 }
-.notice p {
-  margin-inline-end: 8px;
+.word p {
+  margin-inline-end: 10px;
+  font-size: 16px;
   font-weight: 600;
+  line-height: 1.35;
 }
+.word .button {
+  border-color: #15151a;
+  background: transparent;
+  color: #15151a;
+}
+.word .button.main {
+  background: #15151a;
+  color: #ffffff;
+}
+
+/* What lies on the stage for a moment */
 .held {
   position: absolute;
   top: 14px;
@@ -328,6 +339,8 @@
   pointer-events: none;
 }
 .readout {
+  position: absolute;
+  z-index: 2;
   bottom: 14px;
   left: 14px;
   display: flex;
@@ -337,8 +350,15 @@
   max-width: calc(100% - 28px);
   min-height: 40px;
   padding: 2px 14px;
+  outline: 2px solid #15151a;
+  background: var(--paper);
+  color: var(--ink);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
+}
+.readout[data-top] {
+  top: 14px;
+  bottom: auto;
 }
 .readout:not([data-pinned]) {
   pointer-events: none;
@@ -463,7 +483,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 26px;
+  gap: 2px 24px;
   min-height: 60px;
   padding: 8px 18px;
 }
@@ -486,13 +506,21 @@
 .view-switch label:has(:checked) {
   color: var(--ink);
 }
+.view-more {
+  display: flex;
+  flex: 1 1 384px;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
 .view-slide {
-  flex: 1 1 170px;
+  flex: 1;
   min-width: 0;
 }
 .view-slide .slide {
   grid-template-columns: minmax(0, 1fr) auto;
-  max-width: 360px;
+  gap: 2px 12px;
+  max-width: 420px;
 }
 .view-slide .slide > label {
   position: absolute;
@@ -576,6 +604,10 @@
   display: block;
   margin-top: 6px;
   font-size: 14px;
+}
+.verdict-area,
+.verdict-steps {
+  display: none;
 }
 .tabs {
   display: grid;
@@ -733,6 +765,40 @@
 }
 .areas li > .button {
   margin: 0 20px 14px;
+}
+/* The one pixel that differs most, below the list */
+.peak {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 40px);
+  margin-inline: -20px;
+  padding: 12px 20px;
+  border: 0;
+  border-block: 1px solid var(--line);
+  background: transparent;
+  text-align: start;
+}
+.peak svg {
+  justify-self: center;
+}
+.peak:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.peak:focus-visible {
+  outline-offset: -4px;
+}
+.peak strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.peak small {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 .none {
   display: grid;
@@ -1055,6 +1121,7 @@
 .one-side {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  direction: ltr;
   min-height: calc(100dvh - var(--head) - 60px);
 }
 .one-side > div {
@@ -1088,25 +1155,13 @@
   margin-top: 16px;
 }
 
-@container (max-width: 760px) {
-  .viewbar-row {
-    padding-block: 6px 10px;
-  }
-  .view-slide {
-    order: 1;
-    flex-basis: 100%;
-  }
-  .view-slide .slide {
-    max-width: none;
-  }
-}
 
 /* A phone, or a narrow window: the picture on top, the findings below, the export at the thumb */
 @media (max-width: 899px) {
   .studio[data-mode="pair"] {
-    grid-template: "strip" auto "stage" minmax(170px, 1fr) "view" auto "verdict" auto "tabs" auto "sheet" auto "bar" auto / minmax(0, 1fr);
+    grid-template: "strip" auto "word" auto "stage" minmax(170px, 1fr) "view" auto "verdict" auto "tabs" auto "sheet" auto "bar" auto / minmax(0, 1fr);
     height: calc(100dvh - var(--head));
-    min-height: 520px;
+    min-height: 480px;
   }
   .strip-top {
     flex-direction: column;
@@ -1148,9 +1203,6 @@
   .slot[data-side="b"] {
     padding-inline-start: 30px;
   }
-  .first-look {
-    inset: 18px;
-  }
   .panel {
     display: contents;
   }
@@ -1173,6 +1225,9 @@
   .view-switch label {
     min-height: 48px;
     padding-inline: 8px;
+  }
+  .view-more {
+    display: contents;
   }
   .view-slide,
   .view-zoom > .icon-button:nth-child(-n + 2),
@@ -1215,8 +1270,43 @@
   .verdict-text strong {
     font-size: 16px;
   }
-  .verdict-text > span + span {
+  .verdict-text > span + span,
+  .verdict:has(.verdict-area) .verdict-text {
     display: none;
+  }
+  .verdict-area {
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+  .verdict-area strong {
+    display: block;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .verdict-steps {
+    display: flex;
+    margin-inline-start: auto;
+    margin-inline-end: -10px;
+  }
+  [dir="rtl"] .verdict-steps svg {
+    transform: scaleX(-1);
+  }
+  .verdict-steps .icon-button,
+  .set-way .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+  .areas-head .icon-button {
+    display: none;
+  }
+  .peak {
+    width: calc(100% + 32px);
+    margin-inline: -16px;
+    padding-inline: 16px;
   }
   .tabs {
     grid-area: tabs;
@@ -1225,10 +1315,10 @@
   .sheet {
     grid-area: sheet;
     display: none;
-    height: clamp(120px, calc(100dvh - 620px), 320px);
+    height: clamp(150px, calc(100dvh - 620px), 320px);
     padding: 10px 16px 18px;
   }
-  .panel[data-open] .sheet {
+  .panel[data-open="true"] .sheet {
     display: block;
   }
   .areas,
@@ -1258,12 +1348,16 @@
     max-width: none;
     justify-content: space-between;
   }
-  .notice {
-    top: 10px;
-    width: calc(100% - 20px);
-    max-width: 520px;
+  .word {
+    padding: 10px 14px;
   }
-  .notice .button {
+  .word p {
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: 15px;
+    text-align: center;
+  }
+  .word .button {
     min-height: 44px;
   }
   .halves > div {
@@ -1327,5 +1421,10 @@
   .one-side {
     grid-template-columns: 1fr;
     flex: 1;
+  }
+}
+@media (max-width: 899px) and (min-height: 740px) {
+  .panel[data-open="auto"] .sheet {
+    display: block;
   }
 }

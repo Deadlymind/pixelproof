@@ -1,0 +1,82 @@
+<style>
+  .sc {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: linear-gradient(90deg, #007fa8 50%, #d6006c 50%);
+    color: #ffffff;
+    font-family: var(--type);
+  }
+  .sc-top {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 36px;
+    height: 206px;
+    padding-inline: 30px;
+  }
+  .sc-text {
+    width: 880px;
+    max-height: 176px;
+    font-size: 60px;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  .sc-text:lang(ar),
+  .sc-text:lang(ur),
+  .sc-text:lang(hi),
+  .sc-text:lang(bn) {
+    font-size: 54px;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+  .sc-name {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    font-size: 31px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+  .sc-name img {
+    width: 54px;
+    height: 54px;
+    outline: 3px solid #ffffff;
+  }
+  .sc-screen {
+    position: absolute;
+    top: 206px;
+    width: 540px;
+    height: 388px;
+  }
+  .sc-seven {
+    position: absolute;
+    top: 338px;
+    left: 536px;
+    display: grid;
+    place-items: center;
+    width: 128px;
+    height: 128px;
+    border: 6px solid #15151a;
+    border-radius: 50%;
+    background: #ffd400;
+    color: #15151a;
+  }
+  .sc-seven .figure {
+    font-size: 104px;
+  }
+</style>
+<div class="sc">
+  <img class="sc-screen" style="left: 30px" src="/samples/tonight-before.svg" alt="" />
+  <img class="sc-screen" style="right: 30px" src="/samples/tonight-after.svg" alt="" />
+  <div class="sc-top">
+    <div class="sc-text" data-fit>{{text}}</div>
+    <div class="sc-name"><img src="/icon.svg" alt="" />{{name}}</div>
+  </div>
+  <div class="sc-seven"><p class="figure" data-by="person">7</p></div>
+</div>

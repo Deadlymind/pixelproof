@@ -36,14 +36,15 @@ export function Steps({ desk, pick, pickFolder }: { desk: Desk; pick: () => void
 }
 
 /** The main export, always in the same corner, and the other ways out beside it. */
-export function Out({ label, icon, ready, run, items, children }: { label: string; icon: ReactNode; ready: boolean; run: () => void; items: readonly (MenuItem | false)[]; children?: ReactNode }) {
+export function Out({ label, icon, ready, run, items, children }: { label: string; icon: ReactNode; ready: boolean; run: () => void; items: readonly MenuItem[]; children?: ReactNode }) {
+  const idle = ready ? undefined : t("There is nothing to download yet.");
   return (
     <div className="out">
-      <button type="button" className="button main" disabled={!ready} title={ready ? undefined : t("There is nothing to download yet.")} onClick={run}>
+      <button type="button" className="button main" disabled={!ready} title={idle} onClick={run}>
         {icon}
         <span data-user-content="">{label}</span>
       </button>
-      <Menu label="More ways to export" className="button main out-more" button={<ChevronDown size={20} aria-hidden="true" />} items={items}>
+      <Menu label="More ways to export" className="button main out-more" button={<ChevronDown size={20} aria-hidden="true" />} items={items} idle={idle}>
         {children}
       </Menu>
     </div>

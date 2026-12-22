@@ -63,6 +63,9 @@ test("opens with an example: the areas can be stepped through, ignored, and brou
   await expect(areas(page)).toHaveCount(6);
   await page.waitForTimeout(300);
   await shoot(page, "app-editor");
+  await page.getByRole("button", { name: "More ways to export" }).click();
+  await shoot(page, "app-editor-menu");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("n");
   await expect(areas(page).nth(0)).toHaveAttribute("data-on", "true");
   await page.keyboard.press("n");
@@ -92,11 +95,17 @@ test("shows the pair in every view", async ({ page }) => {
   const problems = watch(page);
   await open(page);
   await expect(areas(page)).toHaveCount(6);
+  // The middle of the stage looks different in every view.
+  const { x, y } = await middle(page.locator(".stage"));
+  const looks = [await page.screenshot({ clip: { x: x - 90, y: y - 60, width: 180, height: 120 } })];
   for (const [key, name] of [["2", "Blend"], ["3", "Overlay"], ["4", "Difference"], ["5", "Mask"]] as const) {
     await page.keyboard.press(key);
     await expect(page.getByRole("radio", { name })).toBeChecked();
     await page.waitForTimeout(300);
     await shoot(page, `app-editor-${name.toLowerCase()}`);
+    const look = await page.screenshot({ clip: { x: x - 90, y: y - 60, width: 180, height: 120 } });
+    expect(looks.some((other) => other.equals(look)), `${name} looks like another view`).toBe(false);
+    looks.push(look);
   }
   await page.getByRole("radio", { name: "Split" }).check();
   await page.getByRole("slider", { name: "Split position" }).fill("25");
@@ -192,7 +201,7 @@ test("offers to align a picture that has slipped", async ({ page }) => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(said(page)).not.toContainText("0 changed areas");
   await page.getByRole("button", { name: "Leave it" }).click();
-  await expect(page.locator(".notice")).toHaveCount(0);
+  await expect(page.locator(".word")).toHaveCount(0);
 });
 
 test("lines up the rows below a banner that was added", async ({ page }) => {
@@ -230,15 +239,16 @@ test("ignores a zone that was drawn with the mouse, and moves it with the keyboa
   await page.getByRole("tab", { name: "Zones" }).click();
   await page.getByRole("button", { name: "Draw a zone" }).click();
   await shoot(page, "app-editor-drawing");
-  // 400 × 300 pixels lie in the middle of the stage, at a whole multiple.
+  // 400 × 300 pixels lie in the middle of the stage, as large as they fit.
   const stage = await page.locator(".stage").boundingBox();
   if (!stage) throw new Error("There is no stage.");
-  const zoom = Math.max(1, Math.floor(Math.min((stage.width - 36) / 400, (stage.height - 36) / 300)));
+  const largest = Math.min((stage.width - 36) / 400, (stage.height - 36) / 300);
+  const zoom = largest >= 2 ? Math.floor(largest) : largest;
   const at = (x: number, y: number) => [stage.x + stage.width / 2 + (x - 200) * zoom, stage.y + stage.height / 2 + (y - 150) * zoom] as const;
-  await page.mouse.move(...at(95, 75));
+  await page.mouse.move(...at(95.5, 75.5));
   await page.mouse.down();
   await page.mouse.move(...at(120, 95), { steps: 4 });
-  await page.mouse.move(...at(135, 105), { steps: 4 });
+  await page.mouse.move(...at(134.5, 104.5), { steps: 4 });
   await page.mouse.up();
   await expect(said(page)).toContainText("1 changed area");
   const row = page.locator(".zone-list > li").first();
@@ -250,6 +260,11 @@ test("ignores a zone that was drawn with the mouse, and moves it with the keyboa
   await expect(left).toHaveValue("106");
   await expect(said(page)).toContainText("2 changed areas");
   await page.keyboard.press("Delete");
+  await expect(page.locator(".zone-list > li")).toHaveCount(0);
+  // Drawing can be called off again.
+  await page.getByRole("button", { name: "Draw a zone" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator(".word")).toHaveCount(0);
   await expect(page.locator(".zone-list > li")).toHaveCount(0);
 });
 
@@ -278,6 +293,11 @@ test("measures a pixel, zooms and moves with keys alone", async ({ page }) => {
   await shoot(page, "app-editor-pixels");
   await page.keyboard.press("Escape");
   await expect(readout.getByRole("spinbutton")).toHaveCount(0);
+  // The strongest difference is one click away.
+  await page.getByRole("button", { name: /^Strongest difference/ }).click();
+  await expect(readout).toContainText(/Difference [\d.]+%/);
+  await expect(readout).not.toContainText("Difference 0%");
+  await page.keyboard.press("Escape");
   // Held down, the space bar shows the earlier picture.
   await page.locator("body").press("0");
   await page.keyboard.down("Space");
@@ -393,6 +413,10 @@ test("works on a phone", async ({ browser }) => {
   await expect(save).toBeInViewport();
   const [download] = await Promise.all([page.waitForEvent("download"), save.tap()]);
   expect(download.suggestedFilename()).toBe("tonight-difference.png");
+  await page.getByRole("button", { name: "More ways to export" }).tap();
+  await page.waitForTimeout(200);
+  await shoot(page, "app-editor-phone-menu");
+  await page.keyboard.press("Escape");
   await open(page, "/editor/?sample=set");
   await expect(page.locator(".tiles > li")).toHaveCount(24);
   await expect(page.getByRole("button", { name: "Download report" })).toBeEnabled();
@@ -400,6 +424,26 @@ test("works on a phone", async ({ browser }) => {
   expect(await overflow(page)).toEqual([]);
   await shoot(page, "app-set-phone");
   expect(problems).toEqual([]);
+  await context.close();
+});
+
+test("leaves the room to the picture on a small phone", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 640 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await open(page);
+  await expect(said(page)).toContainText("6 changed areas");
+  await expect(page.locator(".sheet")).toBeHidden();
+  await shoot(page, "app-editor-small");
+  await page.getByRole("button", { name: "Next area" }).tap();
+  await expect(page.locator(".verdict-area")).toContainText("Area 1 of 6");
+  await page.getByRole("button", { name: "Next area" }).tap();
+  await expect(page.locator(".verdict-area")).toContainText("Area 2 of 6");
+  await page.waitForTimeout(500);
+  await shoot(page, "app-editor-small-area");
+  await page.getByRole("tab", { name: "Areas" }).tap();
+  await expect(page.locator(".sheet")).toBeVisible();
+  await expect(areas(page).nth(1)).toBeInViewport();
+  await shoot(page, "app-editor-small-list");
   await context.close();
 });
 

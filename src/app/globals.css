@@ -201,6 +201,36 @@ img {
 .figure[data-by="person"] {
   font-variation-settings: "ROND" 100;
 }
+.figure i {
+  --dot: linear-gradient(currentColor 0 0);
+  display: inline-block;
+}
+.figure[data-by="person"] i {
+  --dot: radial-gradient(circle closest-side, currentColor 94%, transparent);
+}
+.figure i[data-mark="."] {
+  width: 0.2em;
+  height: 0.196em;
+  margin-inline: 0.05em 0.09em;
+  background:
+    var(--dot) 0 0 / 0.092em 0.092em no-repeat,
+    var(--dot) 0.1em 0 / 0.092em 0.092em no-repeat,
+    var(--dot) 0 0.1em / 0.092em 0.092em no-repeat,
+    var(--dot) 0.1em 0.1em / 0.092em 0.092em no-repeat;
+}
+.figure i[data-mark=":"] {
+  width: 0.1em;
+  height: 0.7em;
+  margin-inline: 0.05em 0.09em;
+  background:
+    var(--dot) 0 0.16em / 0.1em 0.1em no-repeat,
+    var(--dot) 0 0.44em / 0.1em 0.1em no-repeat;
+}
+.figure small {
+  margin-inline-start: 0.35em;
+  font: 750 0.3em / 1 var(--type);
+  letter-spacing: -0.02em;
+}
 
 /* Buttons are square: they set the machine to work. Under the pointer they fall out of register. */
 .button {
@@ -486,13 +516,13 @@ input[type="radio"]:checked {
 .menu > button:disabled {
   opacity: 0.45;
 }
-.menu strong {
+.menu > button strong {
   display: block;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.25;
 }
-.menu small {
+.menu > button small {
   display: block;
   color: var(--muted);
   font-size: 14px;
@@ -644,6 +674,17 @@ input[type="radio"]:checked {
   .foot a {
     padding-block: 10px;
   }
+}
+/* Letters that join must not be squeezed, and tall scripts need their lines */
+:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(h1, h2, h3, strong, b, dt, summary, figcaption, p:not(.figure), .button, .top-name) {
+  letter-spacing: 0 !important;
+}
+:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(h1, h2) {
+  line-height: 1.3 !important;
+}
+:is([lang="ja"], [lang="zh"], [lang="ko"]) :is(h1, h2) {
+  letter-spacing: -0.01em !important;
+  line-height: 1.2 !important;
 }
 @media (prefers-reduced-motion: reduce) {
   html {

@@ -10,6 +10,8 @@ const hex = (colour: readonly number[]): string => `#${colour.map((value) => val
 
 type Props = {
   spot: Point;
+  /** At the top of the stage, because the pixel itself is near the bottom. */
+  atTop: boolean;
   /** Follows the pointer until a pixel is picked. */
   pinned: boolean;
   probe: (x: number, y: number) => Promise<Probe | null>;
@@ -20,7 +22,7 @@ type Props = {
 };
 
 /** One pixel in numbers: where it is, its colour before and after, and how far these are apart. */
-export function Readout({ spot, pinned, probe, size, language, onSpot, onClose }: Props) {
+export function Readout({ spot, atTop, pinned, probe, size, language, onSpot, onClose }: Props) {
   const [found, setFound] = useState<Probe | null>(null);
   const { x, y } = spot;
   useEffect(() => {
@@ -40,7 +42,7 @@ export function Readout({ spot, pinned, probe, size, language, onSpot, onClose }
     </span>
   );
   return (
-    <div className="readout over-stage" data-pinned={pinned || undefined} data-user-content="">
+    <div className="readout over-stage" data-pinned={pinned || undefined} data-top={atTop || undefined} data-user-content="">
       {pinned ? (
         <>
           <Field label="X" value={x} min={0} max={size.width - 1} onChange={(value) => onSpot({ x: value, y })} />
