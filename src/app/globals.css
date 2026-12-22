@@ -717,6 +717,10 @@ input[type="radio"]:checked {
   letter-spacing: -0.01em !important;
   line-height: 1.2 !important;
 }
+/* Korean puts spaces between its words, and its lines should end there */
+:root[lang="ko"] {
+  word-break: keep-all;
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

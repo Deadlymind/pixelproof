@@ -62,6 +62,7 @@ nav a:hover span{text-decoration:underline;text-underline-offset:3px}
 nav span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav i{height:8px;background:linear-gradient(#d6006c 0 0) no-repeat 0/calc(100%*var(--part)) #ced2d9}
 nav b{color:#c00061;text-align:end;font-variant-numeric:tabular-nums}
+:root:lang(ko){word-break:keep-all}
 main,footer{padding:32px var(--side)}
 article{margin-bottom:64px}
 .head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 32px;margin-bottom:14px}
