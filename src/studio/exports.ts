@@ -179,7 +179,8 @@ export async function reportPage(work: Work, tell: (done: number, all: number) =
   tell(whole.length, whole.length);
   const pairs = found.sort((one, two) => two.part - one.part);
   const changed = setTitle(pairs.length, whole.length);
-  const date = new Date().toLocaleDateString(language, { dateStyle: "long" });
+  // English without a country puts the month first, as in America. The site is written in British English.
+  const date = new Date().toLocaleDateString(language === "en" ? "en-GB" : language, { dateStyle: "long" });
   return new Blob(
     [
       htmlReport({

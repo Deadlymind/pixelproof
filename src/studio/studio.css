@@ -1090,6 +1090,9 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   margin-bottom: 8px;
   background: linear-gradient(90deg, #d6006c calc(var(--part) * 100%), transparent 0) no-repeat;
 }
+[dir="rtl"] .tile-bar {
+  transform: scaleX(-1);
+}
 .tile-name {
   overflow: hidden;
   font-size: 16px;

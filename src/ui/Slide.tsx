@@ -11,12 +11,11 @@ type Props = {
   /** Colours of the track on either side of the handle. */
   from?: string;
   to?: string;
-  disabled?: boolean;
   onChange: (value: number) => void;
 };
 
 /** A slider with a number field beside it. Typing takes effect as soon as it is a number in range. */
-export function Slide({ label, value, min = 0, max = 100, step = 1, unit, from, to, disabled, onChange }: Props) {
+export function Slide({ label, value, min = 0, max = 100, step = 1, unit, from, to, onChange }: Props) {
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
   const fit = (number: number) => Math.min(max, Math.max(min, Math.round(number / step) * step));
@@ -33,7 +32,6 @@ export function Slide({ label, value, min = 0, max = 100, step = 1, unit, from, 
           min={min}
           max={max}
           step={step}
-          disabled={disabled}
           value={typed ?? shown}
           onChange={(event) => {
             setTyped(event.target.value);
@@ -48,7 +46,7 @@ export function Slide({ label, value, min = 0, max = 100, step = 1, unit, from, 
         />
         {unit ? <span aria-hidden="true">{unit}</span> : null}
       </span>
-      <input id={`${id}-range`} type="range" min={min} max={max} step={step} value={value} disabled={disabled} style={style} onChange={(event) => onChange(event.target.valueAsNumber)} />
+      <input id={`${id}-range`} type="range" min={min} max={max} step={step} value={value} style={style} onChange={(event) => onChange(event.target.valueAsNumber)} />
     </div>
   );
 }

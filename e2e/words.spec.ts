@@ -13,7 +13,7 @@ const german = {
   "Round {round} of 3": "Runde {round} von 3",
   "Before": "Vorher",
   "After": "Nachher",
-  "Four ways to look at the same pair": "Vier Ansichten für dasselbe Bildpaar",
+  "Five ways to look at the same pair": "Fünf Ansichten für dasselbe Bildpaar",
   "The earlier picture lies left of the edge, the later one right of it. Drag the edge across.": "Das frühere Bild liegt links von der Kante, das spätere rechts davon. Ziehe die Kante über das Bild.",
   "One pixel lower, and every letter differs": "Ein Pixel tiefer, und jeder Buchstabe ist anders",
   "Find the shift": "Verschiebung finden",

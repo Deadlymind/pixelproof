@@ -58,7 +58,7 @@ export function Adjust({ settings, onSettings, align, onAlign, onRows, onFind, r
           ]}
           onChange={(anchor) => onAlign({ anchor })}
         />
-        <button type="button" className="button small" disabled={!ready || align.rows} title={align.rows ? "The rows are lined up already." : undefined} onClick={onFind}>
+        <button type="button" className="button small" disabled={!ready || align.rows} title={align.rows ? "The rows are lined up already." : ready ? undefined : "There is no result."} onClick={onFind}>
           <Magnet size={17} aria-hidden="true" />
           Find the shift
         </button>

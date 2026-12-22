@@ -1,4 +1,4 @@
-/* Four ways: a switch in large type beside one large picture */
+/* Five ways: a switch in large type beside one large picture */
 .ways {
   display: grid;
   grid-template-columns: minmax(280px, 390px) minmax(0, 1fr);
@@ -19,7 +19,7 @@
   gap: 14px;
   padding-block: 5px;
   color: var(--muted);
-  font-size: clamp(27px, 2.7vw, 37px);
+  font-size: clamp(25px, 2.3vw, 33px);
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.15;

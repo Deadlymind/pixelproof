@@ -8,6 +8,8 @@ const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-redu
 
 export class Eye {
   camera: Camera = { zoom: 1, x: 0, y: 0 };
+  /** Where the flight ends, or where the eye is. Keys start from here, so that quick presses all count. */
+  private goal: Camera = this.camera;
   picture: Size = { width: 1, height: 1 };
   room: Size = { width: 1, height: 1 };
   private readonly followers = new Set<() => void>();
@@ -26,12 +28,14 @@ export class Eye {
 
   private put(camera: Camera): void {
     this.camera = camera;
+    if (!this.flying) this.goal = camera;
     for (const follow of this.followers) follow();
   }
 
   private stop(): void {
     cancelAnimationFrame(this.flight);
     this.flying = false;
+    this.goal = this.camera;
   }
 
   /** Tells the eye how large the window or the picture has become. */
@@ -42,27 +46,27 @@ export class Eye {
     if (same(next.picture, picture) && same(next.room, room)) return;
     const fresh = !same(next.picture, picture);
     const { flying } = this;
-    this.stop();
     // What was in the middle of the window stays there.
-    const { zoom, x, y } = this.camera;
+    const { zoom, x, y } = this.goal;
+    this.stop();
     const moved = { zoom, x: x + (next.room.width - room.width) / 2, y: y + (next.room.height - room.height) / 2 };
     this.picture = next.picture;
     this.room = next.room;
     if (fresh) this.aim = this.all;
     if (!this.aim) this.put(hold(moved, this.picture, this.room));
-    else if (flying && !fresh) this.fly(this.aim);
+    else if (flying && !fresh) this.fly(this.aim());
     else this.put(this.aim());
   }
 
-  private fly(goal: () => Camera, time = 260): void {
+  private fly(to: Camera, time = 260): void {
     this.stop();
     const from = this.camera;
-    const to = goal();
     if (calm() || (Math.abs(to.zoom - from.zoom) < 1e-4 && Math.hypot(to.x - from.x, to.y - from.y) < 1)) {
       this.put(to);
       return;
     }
     this.flying = true;
+    this.goal = to;
     const start = performance.now();
     const turn = (now: number) => {
       const part = Math.min(1, Math.max(0, (now - start) / time));
@@ -79,46 +83,47 @@ export class Eye {
 
   fit(): void {
     this.aim = this.all;
-    this.fly(this.aim);
+    this.fly(this.aim());
   }
 
   /** Goes to one area. */
   look(box: Box): void {
     this.aim = () => lookAt(box, this.picture, this.room);
-    this.fly(this.aim);
+    this.fly(this.aim());
   }
 
   /** Zooms around a point of the window, by default its middle. */
   zoom(to: number, at: Point = { x: this.room.width / 2, y: this.room.height / 2 }, smooth = false): void {
     this.aim = null;
-    const from = this.camera;
-    const next = () => zoomAt(from, to, at, this.picture, this.room);
+    const next = zoomAt(smooth ? this.goal : this.camera, to, at, this.picture, this.room);
     if (smooth) this.fly(next, 160);
     else {
       this.stop();
-      this.put(next());
+      this.put(next);
     }
   }
 
   /** One step closer or further away. */
   step(direction: 1 | -1): void {
-    this.zoom(step(this.camera.zoom, direction), undefined, true);
+    this.zoom(step(this.goal.zoom, direction), undefined, true);
   }
 
   /** Moves the picture by this much. False when it cannot go any further that way. */
-  move(x: number, y: number): boolean {
-    this.stop();
-    const { camera } = this;
-    const next = hold({ zoom: camera.zoom, x: camera.x + x, y: camera.y + y }, this.picture, this.room);
-    if (Math.abs(next.x - camera.x) < 0.5 && Math.abs(next.y - camera.y) < 0.5) return false;
+  move(x: number, y: number, smooth = false): boolean {
+    // Whoever takes hold of a picture in flight stops it where it is.
+    if (!smooth) this.stop();
+    const { goal } = this;
+    const next = hold({ zoom: goal.zoom, x: goal.x + x, y: goal.y + y }, this.picture, this.room);
+    if (Math.abs(next.x - goal.x) < 0.5 && Math.abs(next.y - goal.y) < 0.5) return false;
     this.aim = null;
-    this.put(next);
+    if (smooth) this.fly(next, 120);
+    else this.put(next);
     return true;
   }
 
   /** Whether a part of the picture is outside of the window. */
   get larger(): boolean {
-    const { camera, picture, room } = this;
-    return picture.width * camera.zoom > room.width || picture.height * camera.zoom > room.height;
+    const { goal, picture, room } = this;
+    return picture.width * goal.zoom > room.width || picture.height * goal.zoom > room.height;
   }
 }

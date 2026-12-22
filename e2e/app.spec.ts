@@ -97,7 +97,7 @@ test.describe("spot the difference", () => {
 });
 
 test.describe("the rest of the home page", () => {
-  test("shows one pair in four views", async ({ page }) => {
+  test("shows one pair in five views", async ({ page }) => {
     const problems = watch(page);
     await page.goto("/");
     await settle(page);
@@ -106,8 +106,13 @@ test.describe("the rest of the home page", () => {
     await page.waitForTimeout(500);
     await ways.getByRole("slider", { name: "Split position" }).fill("30");
     await shoot(page, "app-ways-split");
+    await ways.getByRole("radio", { name: "Overlay" }).check();
+    await expect(ways.getByRole("status")).toHaveText(/^7 changed areas, \d\.\d\d%$/);
+    await shoot(page, "app-ways-overlay");
     await ways.getByRole("radio", { name: "Difference" }).check();
     await expect(ways.getByRole("status")).toHaveText(/^7 changed areas, \d\.\d\d%$/);
+    // The figures are the same as before, only the picture changes.
+    await page.waitForTimeout(300);
     await shoot(page, "app-ways-difference");
     await ways.getByRole("slider", { name: "Tolerance" }).fill("100");
     await expect(ways.getByRole("status")).toHaveText("0 changed areas, 0.00%");

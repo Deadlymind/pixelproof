@@ -45,7 +45,8 @@
 }
 .trio figure {
   display: grid;
-  justify-items: center;
+  grid-template-columns: minmax(0, 300px);
+  justify-content: center;
   gap: 18px;
   padding: clamp(28px, 4vw, 60px) clamp(10px, 3vw, 44px) 18px;
 }
@@ -58,11 +59,7 @@
 .trio [data-field="night"] {
   background: var(--night);
 }
-.trio .pixels {
-  max-width: 300px;
-}
 .trio figcaption {
-  justify-self: start;
   font-size: clamp(15px, 1.9vw, 25px);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -336,9 +333,7 @@
   }
   .trio [data-field="night"] {
     grid-column: 1 / -1;
-  }
-  .trio [data-field="night"] .pixels {
-    max-width: 210px;
+    grid-template-columns: 210px;
   }
   .scale {
     height: 108px;

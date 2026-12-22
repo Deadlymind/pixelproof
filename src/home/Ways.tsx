@@ -3,14 +3,13 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { percent, type Result, usual } from "@/engine/compare";
 import { plural, t } from "@/i18n";
 import { drawScene, height, lettering, scenes, width } from "@/scenes";
-import { canvasOf, drawView, isFound, type Layers, viewNames, viewNotes } from "@/studio/views";
+import { canvasOf, drawView, isFound, type Layers, type View, viewNames, viewNotes, views } from "@/studio/views";
 import { Slide } from "@/ui/Slide";
 import { useLocale } from "@/use-locale";
 import { useEngine, useReady } from "./seen";
 
 const scale = 2;
 const changes = ["islet", "buoy", "whale", "compass", "legend", "house", "wind"];
-const shown = ["split", "blend", "difference", "mask"] as const;
 
 export function Ways() {
   const language = useLocale();
@@ -18,7 +17,7 @@ export function Ways() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const seen = useReady(root);
   const engine = useEngine(seen);
-  const [view, setView] = useState<(typeof shown)[number]>("split");
+  const [view, setView] = useState<View>("split");
   const [split, setSplit] = useState(50);
   const [blend, setBlend] = useState(50);
   const [tolerance, setTolerance] = useState(usual.tolerance);
@@ -72,14 +71,14 @@ export function Ways() {
     const box = event.currentTarget.getBoundingClientRect();
     setSplit(Math.round(Math.min(100, Math.max(0, ((event.clientX - box.left) / box.width) * 100))));
   };
-  const figures = found && (view === "difference" || view === "mask") ? found.result : null;
+  const figures = found && isFound(view) ? found.result : null;
 
   return (
     <section className="ways" ref={root}>
-      <h2>Four ways to look at the same pair</h2>
+      <h2>Five ways to look at the same pair</h2>
       <fieldset className="ways-switch">
         <legend className="unseen">View</legend>
-        {shown.map((name) => (
+        {views.map((name) => (
           <label key={name}>
             <input type="radio" name="way" checked={view === name} onChange={() => setView(name)} />
             <span>{viewNames[name]}</span>

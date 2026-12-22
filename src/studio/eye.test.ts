@@ -53,3 +53,34 @@ test("leaves the place alone that somebody chose, until another picture comes", 
   eye.measure({ picture: { width: 400, height: 300 } });
   expect(eye.camera).toEqual(fit({ width: 400, height: 300 }, { width: 700, height: 500 }));
 });
+
+test("counts every key, however quickly one follows the other", () => {
+  const eye = new Eye();
+  eye.measure({ picture, room: { width: 800, height: 600 } });
+  const start = eye.camera.zoom;
+  // 0.61, 0.75, 1, 1.5 and 2, without waiting for the picture to arrive anywhere.
+  for (let press = 0; press < 4; press += 1) eye.step(1);
+  expect(eye.camera.zoom).toBe(start);
+  expect(eye.larger).toBe(true);
+  expect(eye.move(50, 0, true)).toBe(true);
+  expect(eye.move(50, 0, true)).toBe(true);
+  arrive();
+  expect(eye.camera.zoom).toBe(2);
+  expect(eye.camera.x).toBeCloseTo(400 - 640 * 2 + 100);
+  // Back again: at the end the whole picture fits, and the keys no longer move it.
+  for (let press = 0; press < 4; press += 1) eye.step(-1);
+  expect(eye.larger).toBe(false);
+});
+
+test("stops where a pointer takes hold of it", () => {
+  const eye = new Eye();
+  eye.measure({ picture, room: { width: 800, height: 600 } });
+  eye.step(1);
+  eye.step(1);
+  frames.splice(0)[0](performance.now() + 80);
+  const { zoom } = eye.camera;
+  expect(zoom).toBeLessThan(1);
+  expect(eye.move(5, 5)).toBe(true);
+  arrive();
+  expect(eye.camera.zoom).toBe(zoom);
+});

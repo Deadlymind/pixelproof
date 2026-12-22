@@ -202,7 +202,7 @@ export function Stage(props: Props) {
     const way = ways[event.key];
     if (!way) return;
     event.preventDefault();
-    if (eye.larger) eye.move(way[0] * step, way[1] * step);
+    if (eye.larger) eye.move(way[0] * step, way[1] * step, true);
     else if (view === "split" || view === "blend") props.onShare(Math.min(1, Math.max(0, props.share + (way[1] - way[0]) * (event.shiftKey ? 0.1 : 0.01))));
   };
 
