@@ -1,0 +1,108 @@
+// Talks to the worker, one question at a time.
+import { type Answer, type Answers, type Ask, Bench, cargo, type Frames, type Hint } from "./bench";
+import type { CompareOptions } from "./compare";
+import type { Look } from "./paint";
+import type { Lining } from "./rows";
+
+type Reply = { id: number; answer?: Answer; error?: string };
+type Waiting = { give: (answer: Answer) => void; refuse: (error: Error) => void };
+
+export class Engine {
+  private worker: Worker | null = null;
+  private bench: Bench | null = null;
+  private waiting = new Map<number, Waiting>();
+  private count = 0;
+  private queued: { options: CompareOptions; look: Look | null; give: (found: Answers["compare"] | null) => void; refuse: (error: unknown) => void } | null = null;
+  private busy = false;
+
+  constructor() {
+    try {
+      this.worker = new Worker(new URL("./worker.ts", import.meta.url));
+    } catch {
+      this.bench = new Bench();
+      return;
+    }
+    this.worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+      const waiting = this.waiting.get(data.id);
+      this.waiting.delete(data.id);
+      if (data.error === undefined) waiting?.give(data.answer ?? null);
+      else waiting?.refuse(new Error(data.error));
+    };
+    this.worker.onerror = (event) => {
+      event.preventDefault();
+      // Out of memory, or the script did not load. What was asked is lost, and the next question starts again on the page.
+      this.worker?.terminate();
+      this.worker = null;
+      this.bench = new Bench();
+      for (const waiting of this.waiting.values()) waiting.refuse(new Error("The comparison stopped."));
+      this.waiting.clear();
+    };
+  }
+
+  private ask<Kind extends Ask["kind"]>(ask: Extract<Ask, { kind: Kind }>): Promise<Answers[Kind]> {
+    if (!this.worker) {
+      const bench = this.bench;
+      if (!bench) return Promise.reject(new Error("The comparison was closed."));
+      return Promise.resolve().then(() => bench.answer(ask) as Answers[Kind]);
+    }
+    this.count += 1;
+    const id = this.count;
+    return new Promise((give, refuse) => {
+      this.waiting.set(id, { give: give as (answer: Answer) => void, refuse });
+      this.worker?.postMessage({ id, ask }, cargo(ask));
+    });
+  }
+
+  /** Hands the pixels over. They belong to the worker from here on. */
+  load(frames: Frames): Promise<null> {
+    return this.ask<"load">({ kind: "load", frames });
+  }
+
+  /**
+   * Compares with these options. While one comparison runs only the newest
+   * question waits; the ones it replaces are answered with null.
+   */
+  compare(options: CompareOptions, look: Look | null): Promise<Answers["compare"] | null> {
+    return new Promise((give, refuse) => {
+      this.queued?.give(null);
+      this.queued = { options, look, give, refuse };
+      if (!this.busy) void this.next();
+    });
+  }
+
+  private async next(): Promise<void> {
+    const { queued } = this;
+    if (!queued) return;
+    this.queued = null;
+    this.busy = true;
+    try {
+      queued.give(await this.ask<"compare">({ kind: "compare", options: queued.options, look: queued.look }));
+    } catch (error) {
+      queued.refuse(error);
+    } finally {
+      this.busy = false;
+      if (this.queued) void this.next();
+    }
+  }
+
+  paint(look: Look): Promise<Answers["paint"]> {
+    return this.ask<"paint">({ kind: "paint", look });
+  }
+
+  hint(rowsA: number, rowsB: number): Promise<Hint> {
+    return this.ask<"hint">({ kind: "hint", rowsA, rowsB });
+  }
+
+  lining(rowsA: number, rowsB: number): Promise<Lining> {
+    return this.ask<"lining">({ kind: "lining", rowsA, rowsB });
+  }
+
+  close(): void {
+    this.worker?.terminate();
+    this.worker = null;
+    this.bench = null;
+    this.queued?.give(null);
+    this.queued = null;
+    this.waiting.clear();
+  }
+}
