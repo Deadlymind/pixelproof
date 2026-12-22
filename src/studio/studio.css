@@ -645,7 +645,8 @@ body:has(.studio[data-mode="pair"]) {
   opacity: 0.35;
 }
 .verdict-text {
-  min-height: 4.4em;
+  /* As high as with a result in it, so that nothing below it moves when the result arrives */
+  min-height: 4.74em;
   color: var(--muted);
   font-size: 15px;
   line-height: 1.45;
@@ -1243,9 +1244,14 @@ body:has(.studio[data-mode="pair"]) {
     --k-toast-bottom: calc(74px + env(safe-area-inset-bottom));
   }
   .studio[data-mode="pair"] {
+    --sheet: clamp(150px, calc(100dvh - 620px), 320px);
     grid-template: "strip" auto "word" auto "stage" minmax(170px, 1fr) "view" auto "verdict" auto "tabs" auto "sheet" auto "bar" auto / minmax(0, 1fr);
     height: calc(100dvh - var(--head));
     min-height: 480px;
+  }
+  /* On a slow line the page shows before all of it has arrived. What is still missing below the picture has its room already. */
+  .studio[data-mode="pair"]:not(:has(.sheet)) {
+    grid-template-rows: auto auto minmax(170px, 1fr) 48px 61px 50px auto auto;
   }
   .strip-top {
     flex-direction: column;
@@ -1340,6 +1346,7 @@ body:has(.studio[data-mode="pair"]) {
     display: flex;
     align-items: center;
     gap: 14px;
+    min-height: 61px;
     padding: 8px 16px;
     border-top: 1px solid var(--line);
   }
@@ -1408,7 +1415,7 @@ body:has(.studio[data-mode="pair"]) {
   .sheet {
     grid-area: sheet;
     display: none;
-    height: clamp(150px, calc(100dvh - 620px), 320px);
+    height: var(--sheet);
     padding: 10px 16px 18px;
   }
   .panel[data-open="true"] .sheet {
@@ -1522,6 +1529,9 @@ body:has(.studio[data-mode="pair"]) {
 @media (max-width: 899px) and (min-height: 740px) {
   .panel[data-open="auto"] .sheet {
     display: block;
+  }
+  .studio[data-mode="pair"]:not(:has(.sheet)) {
+    grid-template-rows: auto auto minmax(170px, 1fr) 48px 61px 50px var(--sheet) auto;
   }
 }
 /* The narrowest phones: the figure makes room for the words beside it */

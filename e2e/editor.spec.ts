@@ -50,6 +50,18 @@ const pixelsOf = (page: Page, bytes: Buffer, spots: readonly [number, number][])
     },
     { data: bytes.toString("base64"), wanted: spots },
   );
+/** How much of the page has moved without being asked: 0 is nothing, 0.1 is a lot. */
+const moved = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        let sum = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!entry.hadRecentInput) sum += entry.value;
+        }).observe({ type: "layout-shift", buffered: true });
+        setTimeout(() => done(sum), 100);
+      }),
+  );
 const middle = async (element: Locator) => {
   const box = await element.boundingBox();
   if (!box) throw new Error("Not on the page.");
@@ -62,6 +74,7 @@ test("opens with an example: the areas can be stepped through, ignored, and brou
   await expect(said(page)).toContainText("6 changed areas");
   await expect(areas(page)).toHaveCount(6);
   await page.waitForTimeout(300);
+  expect(await moved(page)).toBeLessThan(0.02);
   await shoot(page, "app-editor");
   await page.getByRole("button", { name: "More ways to export" }).click();
   await shoot(page, "app-editor-menu");
@@ -642,6 +655,7 @@ test("works on a phone", async ({ browser }) => {
   await open(page);
   await expect(areas(page)).toHaveCount(6);
   expect(await overflow(page)).toEqual([]);
+  expect(await moved(page)).toBeLessThan(0.02);
   await shoot(page, "app-editor-phone");
   const save = page.getByRole("button", { name: "Download PNG" });
   await expect(save).toBeInViewport();
