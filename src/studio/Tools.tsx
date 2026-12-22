@@ -35,11 +35,22 @@ export function Steps({ desk, pick, pickFolder }: { desk: Desk; pick: () => void
   );
 }
 
+type OutProps = {
+  label: string;
+  icon: ReactNode;
+  ready: boolean;
+  /** Almost ready: the buttons look as they will in a moment. */
+  busy?: boolean;
+  run: () => void;
+  items: readonly MenuItem[];
+  children?: ReactNode;
+};
+
 /** The main export, always in the same corner, and the other ways out beside it. */
-export function Out({ label, icon, ready, run, items, children }: { label: string; icon: ReactNode; ready: boolean; run: () => void; items: readonly MenuItem[]; children?: ReactNode }) {
-  const idle = ready ? undefined : t("There is nothing to download yet.");
+export function Out({ label, icon, ready, busy = false, run, items, children }: OutProps) {
+  const idle = ready ? undefined : busy ? t("Comparing…") : t("There is nothing to download yet.");
   return (
-    <div className="out">
+    <div className="out" data-busy={busy || undefined}>
       <button type="button" className="button main" disabled={!ready} title={idle} onClick={run}>
         {icon}
         <span data-user-content="">{label}</span>

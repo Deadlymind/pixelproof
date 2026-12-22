@@ -48,8 +48,9 @@ Node.js 26 and npm 12.
 npm ci
 npm run dev        # http://localhost:3000
 npm run check      # lint, types, unit tests and the static build in out/
-npx playwright install chromium
-npm run e2e        # browser tests against the built site
+npm run e2e        # browser tests against out/, in the Chrome that is installed
 ```
+
+To host it yourself, build it with your own address, `NEXT_PUBLIC_SITE_URL=https://example.com npm run build`, and serve `out/` with any web server.
 
 A push to `main` builds the site and publishes it as the `live` release, which the web server fetches.

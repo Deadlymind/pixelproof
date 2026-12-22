@@ -194,6 +194,7 @@ img {
   font-variant-numeric: tabular-nums;
   line-height: 0.8;
   letter-spacing: -0.04em;
+  white-space: nowrap;
   direction: ltr;
 }
 .figure[data-by="person"] {
@@ -705,7 +706,7 @@ input[type="radio"]:checked {
   }
 }
 /* Letters that join must not be squeezed, and tall scripts need their lines */
-:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(h1, h2, h3, strong, b, dt, summary, figcaption, p:not(.figure), .button, .top-name) {
+:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(h1, h2, h3, strong, b, dt, summary, figcaption, p, .button, .top-name) {
   letter-spacing: 0 !important;
 }
 :is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(h1, h2) {

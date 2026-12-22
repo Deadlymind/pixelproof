@@ -3,10 +3,11 @@ import { MovedPage, Pixels } from "@/guide/Drawings";
 import { clock, edges, lighthouse, looks, moved, scale, words } from "@/guide/pictures";
 import { viewNames, viewNotes, views } from "@/studio/views";
 import { Figure } from "@/ui/Figure";
-import { pageMetadata, site } from "../site";
+import { pageMetadata } from "../site";
 import "@/guide/guide.css";
 
-export const metadata = pageMetadata("/guide/", "How it works", site.description);
+const lead = "PixelProof lays two pictures on each other, compares every pixel and gathers what changed into numbered areas. All of it happens on your device.";
+export const metadata = pageMetadata("/guide/", "How it works", lead);
 
 const names = [
   { one: "monday/cart.png", two: "friday/cart.png", why: "The same name in two folders." },
@@ -25,7 +26,7 @@ export default function Page() {
     <article className="guide">
       <header className="guide-top">
         <h1>How it works</h1>
-        <p>PixelProof lays two pictures on each other, compares every pixel and gathers what changed into numbered areas. All of it happens on your device.</p>
+        <p>{lead}</p>
       </header>
       <div className="trio">
         <figure data-field="before">

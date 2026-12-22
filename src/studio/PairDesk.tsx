@@ -212,7 +212,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
       </Strip>
       <div className="tools">
         <Steps desk={desk} pick={pick} pickFolder={pickFolder} />
-        <PairOut out={out} marks={marks} onMarks={(on) => onLook({ marks: on })} />
+        <PairOut out={out} busy={busy || !ready} marks={marks} onMarks={(on) => onLook({ marks: on })} />
       </div>
 
       {drawing ? (

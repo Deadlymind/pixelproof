@@ -95,7 +95,7 @@ export function Wall() {
               />
             </span>
             <span className="wall-name" translate="no">
-              {wall[index].file}.png
+              {wall[index].file}
             </span>
             <span className="wall-share" data-user-content="">
               {results[index] ? (results[index].changed ? percent(results[index].changed, results[index].compared, language) : t("Identical")) : ""}

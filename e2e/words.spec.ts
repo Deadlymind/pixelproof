@@ -48,6 +48,29 @@ const cut = (page: Page) =>
       .map((element) => element.textContent?.slice(0, 60)),
   );
 
+/** Words that go on in the next line, on buttons, labels and headings, and large figures that do. */
+const broken = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    for (const element of document.querySelectorAll<HTMLElement>("main :is(h1, h2, h3, button, label, .button, .figure)")) {
+      const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const lines = new Set<number>();
+      for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+        if (node.parentElement?.closest(".unseen")) continue;
+        for (const word of (node.nodeValue ?? "").matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const tops = [...range.getClientRects()].filter((box) => box.width > 1).map((box) => Math.round(box.top));
+          if (tops.length && Math.max(...tops) - Math.min(...tops) > 4) found.push(word[0]);
+          if (tops.length) lines.add(Math.min(...tops));
+        }
+      }
+      if (element.matches(".figure") && Math.max(...lines) - Math.min(...lines) > element.offsetHeight / 2) found.push(element.textContent ?? "");
+    }
+    return found;
+  });
+
 for (const [size, { width, height }] of Object.entries({ window: { width: 1280, height: 720 }, phone: sizes.phone })) {
   test(`long words find room in a ${size}`, async ({ page }) => {
     await page.route("**/locales/de.json*", async (route) => {
@@ -62,6 +85,7 @@ for (const [size, { width, height }] of Object.entries({ window: { width: 1280, 
       await expect(page.getByRole("button", { name: { home: "Alle sieben zeigen", editor: "PNG herunterladen", set: "Bericht herunterladen" }[name] })).toBeVisible();
       expect(await overflow(page), name).toEqual([]);
       expect(await cut(page), name).toEqual([]);
+      expect(await broken(page), name).toEqual([]);
       // The export stays as high as the bar it stands in.
       if (name !== "home") for (const button of await page.locator(".out > button").all()) expect((await button.boundingBox())?.height, name).toBeLessThanOrEqual(46);
       await shoot(page, `app-words-${name}-${size}`, whole);

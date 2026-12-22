@@ -7,12 +7,13 @@ import { Out } from "./Tools";
 import type { Exports } from "./usePairOut";
 
 /** The picture on screen as a file, and beside it every other way out for one pair. */
-export function PairOut({ out, marks, onMarks }: { out: Exports; marks: boolean; onMarks: (on: boolean) => void }) {
+export function PairOut({ out, busy, marks, onMarks }: { out: Exports; busy: boolean; marks: boolean; onMarks: (on: boolean) => void }) {
   return (
     <Out
       label={t("Download PNG")}
       icon={<Download size={19} aria-hidden="true" />}
       ready={out.ready}
+      busy={busy}
       run={out.view}
       items={[
         { id: "three", title: t("Before, after and difference"), more: t("One PNG, side by side"), icon: <Columns3 size={20} aria-hidden="true" />, run: out.three },

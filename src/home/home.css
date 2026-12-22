@@ -261,7 +261,7 @@
 /* Your turn: the person's colour, as large as it gets */
 .turn {
   display: grid;
-  grid-template-columns: 1fr minmax(280px, 430px);
+  grid-template: 1fr auto / 1fr minmax(280px, 430px);
   align-items: end;
   gap: 16px 64px;
   padding: clamp(56px, 7vw, 104px) max(var(--gutter), calc((100% - 1560px) / 2 + var(--gutter)));
@@ -297,6 +297,11 @@
   .ways-switch label {
     min-height: 44px;
   }
+  /* “Überblendung” is more than twice as long as “Blend” */
+  :root:not([lang="en"]) .ways-switch label {
+    gap: 10px;
+    font-size: clamp(19px, 5.4vw, 27px);
+  }
   .ways-picture {
     grid-column: 1;
     grid-row: auto;
@@ -315,7 +320,7 @@
     grid-template-columns: 1fr;
   }
   .turn {
-    grid-template-columns: 1fr;
+    grid-template: none / 1fr;
     gap: 22px;
   }
   .turn h2 {
@@ -323,6 +328,10 @@
   }
 }
 @media (max-width: 720px) {
+  /* Two lines from the start, or the pictures would move down with the second */
+  .wall-figures {
+    min-height: 3.1em;
+  }
   .wall-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px 10px;

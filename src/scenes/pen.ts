@@ -1,6 +1,8 @@
 // A few strokes that the invented screens are drawn with. Shapes are written as
 // SVG path data and placed with `at`.
-import { rtl } from "../i18n";
+
+/** Where a text is read from. Figures and names in Latin letters stay as they are, also on an Arabic page. */
+export const directionOf = (text: string): "ltr" | "rtl" => (/[\u0590-\u08ff\ufb1d-\ufefc]/.test(text) ? "rtl" : "ltr");
 
 export type Words = { size?: number; weight?: number; colour?: string; align?: "left" | "right" | "center"; room?: number };
 type Place = { turn?: number; flip?: boolean; scale?: number };
@@ -12,7 +14,6 @@ export class Pen {
   ) {
     c.lineCap = "round";
     c.lineJoin = "round";
-    c.direction = rtl() ? "rtl" : "ltr";
   }
 
   protected shape(path: string): Path2D {
@@ -84,6 +85,7 @@ export class Pen {
       return c.measureText(shown).width;
     };
     c.fillStyle = colour;
+    c.direction = directionOf(text);
     c.textAlign = align;
     c.textBaseline = "alphabetic";
     let shown = text;

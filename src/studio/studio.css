@@ -170,6 +170,12 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
 .out .button > span {
   overflow-wrap: normal;
 }
+.out[data-busy] .button:disabled {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  cursor: progress;
+}
 @container (max-width: 400px) {
   .out > .button:first-child {
     padding-inline: 13px;
@@ -624,7 +630,6 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   min-height: 0.8em;
   margin-bottom: 14px;
   font-size: min(23cqi, 92px);
-  white-space: nowrap;
   transition: opacity 0.15s;
 }
 .verdict[data-busy] .figure {
@@ -648,6 +653,7 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   margin-top: 6px;
   font-size: 14px;
 }
+.verdict-short,
 .verdict-area,
 .verdict-steps {
   display: none;
@@ -1335,9 +1341,12 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   .verdict-text strong {
     font-size: 16px;
   }
-  .verdict-text > span + span,
+  .verdict-long,
   .verdict:has(.verdict-area) .verdict-text {
     display: none;
+  }
+  .verdict-short {
+    display: inline;
   }
   .verdict-area {
     display: block;

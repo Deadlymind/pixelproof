@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 export const site = {
   id: "pixelproof",
   name: "PixelProof",
-  address: "https://pixelproof.deadlymind.com",
+  /** Set NEXT_PUBLIC_SITE_URL to build the site for another address. */
+  address: (process.env.NEXT_PUBLIC_SITE_URL || "https://pixelproof.deadlymind.com").replace(/\/$/, ""),
   source: "https://github.com/Deadlymind/pixelproof",
   description: "Find every difference between two screenshots. PixelProof numbers the changed areas, leaves out the clock, lines up what has shifted and compares whole folders. Nothing is uploaded.",
 } as const;

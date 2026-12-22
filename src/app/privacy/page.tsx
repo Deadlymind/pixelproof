@@ -1,8 +1,9 @@
 import { Figure } from "@/ui/Figure";
-import { pageMetadata, site } from "../site";
+import { pageMetadata } from "../site";
 import { Saved } from "./Saved";
 
-export const metadata = pageMetadata("/privacy/", "Privacy", site.description);
+const lead = "Your pictures are opened, compared and exported in this browser. There is no server that could receive them, and there is no account.";
+export const metadata = pageMetadata("/privacy/", "Privacy", lead);
 
 export default function Page() {
   return (
@@ -17,7 +18,7 @@ export default function Page() {
       <div className="halved-text">
         <section>
           <h2>Files stay on your device</h2>
-          <p>Your pictures are opened, compared and exported in this browser. There is no server that could receive them, and there is no account.</p>
+          <p>{lead}</p>
         </section>
         <section>
           <h2>What this browser keeps</h2>
