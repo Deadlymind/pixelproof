@@ -293,7 +293,9 @@ test("lines up the rows below a banner that was added", async ({ page }) => {
   await field(page).setInputFiles([tall("page-old.png", 0), tall("page-new.png", 40)]);
   await expect(page.getByText("The later picture has 40 new rows. What is below them only moved.")).toBeVisible();
   await page.getByRole("button", { name: "Line up the rows" }).click();
+  // It was one area before, too, only much larger.
   await expect(said(page)).toContainText("1 changed area");
+  await expect(said(page)).toContainText("12,000 of 102,000 pixels changed.");
   const { data } = await dataOf(page);
   expect(data).toMatchObject({ rowsLinedUp: true, height: 340, changedAreas: [{ y: 60, height: 40 }] });
 });
