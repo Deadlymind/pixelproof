@@ -4,6 +4,7 @@ import { readCode, roundOf } from "@/game/round";
 import { t } from "@/i18n";
 import { drawScene, drawWall, exampleChanges, lettering, scenes } from "@/scenes";
 import type { Size } from "../engine/frame";
+import { Told } from "./told";
 import type { Picture } from "./work";
 
 const files = new Map<string, Blob>();
@@ -55,8 +56,8 @@ export async function open(picture: Picture): Promise<Opened> {
     return { source: canvas, width: canvas.width, height: canvas.height, close: () => undefined };
   }
   const file = files.get(picture.id);
-  if (!file) throw new Error(t("This picture is no longer stored in this browser. Open it again."));
-  if (!file.size) throw new Error(t("This file is empty."));
+  if (!file) throw new Told(t("This picture is no longer stored in this browser. Open it again."));
+  if (!file.size) throw new Told(t("This file is empty."));
   try {
     const bitmap = await createImageBitmap(file);
     return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
@@ -64,7 +65,7 @@ export async function open(picture: Picture): Promise<Opened> {
     try {
       return await openAsElement(file);
     } catch {
-      throw new Error(t("This browser cannot read the file. Save it as PNG, JPEG or WebP and open it again."));
+      throw new Told(t("This browser cannot read the file. Save it as PNG, JPEG or WebP and open it again."));
     }
   }
 }

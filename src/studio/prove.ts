@@ -16,9 +16,7 @@ export type Laid = {
   turn: number;
 };
 export type Proved = Laid & { result: Result; painted: HTMLCanvasElement | null };
-export type Whole = Pair & { a: Picture; b: Picture };
-
-export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+type Whole = Pair & { a: Picture; b: Picture };
 
 /** How the rows of both pictures line up. Null when nobody wants to know any more. */
 export async function linesOf(engine: Engine, a: Opened, b: Opened, background: string, wanted: () => boolean = () => true): Promise<readonly Band[] | null> {
@@ -46,7 +44,12 @@ export async function layOut(engine: Engine, a: Opened, b: Opened, align: Pair["
   }
   const loaded = engine.load(frames);
   const { turn } = engine;
-  await loaded;
+  try {
+    await loaded;
+  } catch (error) {
+    release(composed);
+    throw error;
+  }
   return { composed, bands, turn };
 }
 
@@ -60,12 +63,16 @@ export const optionsOf = ({ tolerance, measure, ignoreSoft, join }: Settings, zo
 /** Opens and compares one pair of a set, start to finish. */
 export async function prove(engine: Engine, pair: Whole, settings: Settings, look: Look | null): Promise<Proved> {
   const opened: Opened[] = [];
+  let laid: Laid | null = null;
   try {
     for (const picture of [pair.a, pair.b]) opened.push(await open(picture));
-    const laid = await layOut(engine, opened[0], opened[1], pair.align, settings.background);
+    laid = await layOut(engine, opened[0], opened[1], pair.align, settings.background);
     const answer = laid && (await engine.compare(optionsOf(settings, pair.zones, laid.composed), look));
     if (!laid || !answer) throw new Error("The comparison was replaced by another one.");
     return { ...laid, result: answer.result, painted: answer.picture ? canvasOf(answer.picture, answer.result.width, answer.result.height) : null };
+  } catch (error) {
+    if (laid) release(laid.composed);
+    throw error;
   } finally {
     for (const picture of opened) picture.close();
   }

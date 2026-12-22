@@ -8,7 +8,7 @@ export type Code = { scene: number; seed: number };
 export type Round = Code & { screen: Scene; changes: readonly Change[] };
 
 /** Numbers that look random and are the same for the same seed. */
-export function randomFrom(seed: number): () => number {
+function randomFrom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;

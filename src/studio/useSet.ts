@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { Engine } from "../engine/client";
 import type { Result } from "../engine/compare";
 import { inside } from "../engine/diff";
-import { messageOf, type Proved, prove, release } from "./prove";
+import { type Proved, prove, release } from "./prove";
+import { messageOf } from "./told";
 import { isWhole, type Pair, type Work } from "./work";
 
 export type Outcome =
@@ -99,8 +100,7 @@ export function useSet(work: Work, active: boolean, language: string): Outcomes 
         const key = keyOf(pair, work, language);
         try {
           const proved = await prove(engine, pair, work.settings, "difference");
-          const thumb = await thumbOf(proved);
-          release(proved.composed);
+          const thumb = await thumbOf(proved).finally(() => release(proved.composed));
           if (running) put(pair.id, { key, outcome: { state: "done", result: proved.result, thumb } });
           else URL.revokeObjectURL(thumb);
         } catch (error) {

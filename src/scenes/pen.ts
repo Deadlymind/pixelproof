@@ -3,7 +3,7 @@
 import { rtl } from "../i18n";
 
 export type Words = { size?: number; weight?: number; colour?: string; align?: "left" | "right" | "center"; room?: number };
-export type Place = { turn?: number; flip?: boolean; scale?: number };
+type Place = { turn?: number; flip?: boolean; scale?: number };
 
 export class Pen {
   constructor(

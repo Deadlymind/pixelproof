@@ -1,4 +1,5 @@
-// Talks to the worker, one question at a time.
+// Talks to the worker, one question at a time. Where there is no worker to be
+// had, the page does the work itself.
 import { type Answer, type Answers, type Ask, Bench, cargo, type Frames, type Hint, type Probe } from "./bench";
 import type { CompareOptions } from "./compare";
 import type { Measure } from "./diff";
@@ -11,7 +12,9 @@ type Waiting = { give: (answer: Answer) => void; refuse: (error: Error) => void 
 export class Engine {
   private worker: Worker | null = null;
   private bench: Bench | null = null;
-  private waiting = new Map<number, Waiting>();
+  private readonly waiting = new Map<number, Waiting>();
+  /** Settled once it is certain who does the work. Pixels that are handed to a worker that never starts are lost. */
+  private readonly started: Promise<void>;
   private count = 0;
   private queued: { options: CompareOptions; look: Look | null; give: (found: Answers["compare"] | null) => void; refuse: (error: unknown) => void } | null = null;
   private busy = false;
@@ -19,40 +22,49 @@ export class Engine {
   turn = 0;
 
   constructor() {
-    try {
-      this.worker = new Worker(new URL("./worker.ts", import.meta.url));
-    } catch {
-      this.bench = new Bench();
-      return;
-    }
-    this.worker.onmessage = ({ data }: MessageEvent<Reply>) => {
-      const waiting = this.waiting.get(data.id);
-      this.waiting.delete(data.id);
-      if (data.error === undefined) waiting?.give(data.answer ?? null);
-      else waiting?.refuse(new Error(data.error));
-    };
-    this.worker.onerror = (event) => {
-      event.preventDefault();
-      // Out of memory, or the script did not load. What was asked is lost, and the next question starts again on the page.
-      this.worker?.terminate();
-      this.worker = null;
-      this.bench = new Bench();
-      for (const waiting of this.waiting.values()) waiting.refuse(new Error("The comparison stopped."));
-      this.waiting.clear();
-    };
+    this.started = new Promise((go) => {
+      const onThePage = () => {
+        this.worker?.terminate();
+        this.worker = null;
+        this.bench = new Bench();
+        for (const waiting of this.waiting.values()) waiting.refuse(new Error("The comparison stopped."));
+        this.waiting.clear();
+        go();
+      };
+      try {
+        this.worker = new Worker(new URL("./worker.ts", import.meta.url));
+      } catch {
+        onThePage();
+        return;
+      }
+      this.worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+        if (!data.id) {
+          go();
+          return;
+        }
+        const waiting = this.waiting.get(data.id);
+        this.waiting.delete(data.id);
+        if (data.error === undefined) waiting?.give(data.answer ?? null);
+        else waiting?.refuse(new Error(data.error));
+      };
+      // The script did not load, or the worker has died.
+      this.worker.onerror = (event) => {
+        event.preventDefault();
+        onThePage();
+      };
+    });
   }
 
-  private ask<Kind extends Ask["kind"]>(ask: Extract<Ask, { kind: Kind }>): Promise<Answers[Kind]> {
-    if (!this.worker) {
-      const bench = this.bench;
-      if (!bench) return Promise.reject(new Error("The comparison was closed."));
-      return Promise.resolve().then(() => bench.answer(ask) as Answers[Kind]);
-    }
+  private async ask<Kind extends Ask["kind"]>(ask: Extract<Ask, { kind: Kind }>): Promise<Answers[Kind]> {
+    await this.started;
+    const { worker, bench } = this;
+    if (bench) return bench.answer(ask) as Answers[Kind];
+    if (!worker) throw new Error("The comparison was closed.");
     this.count += 1;
     const id = this.count;
     return new Promise((give, refuse) => {
       this.waiting.set(id, { give: give as (answer: Answer) => void, refuse });
-      this.worker?.postMessage({ id, ask }, cargo(ask));
+      worker.postMessage({ id, ask }, cargo(ask));
     });
   }
 

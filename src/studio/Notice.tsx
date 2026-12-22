@@ -3,7 +3,7 @@ import type { Hint } from "../engine/bench";
 import { plural, t } from "@/i18n";
 
 /** "1 pixel lower and 3 pixels to the right" */
-export function placeText({ x, y }: { x: number; y: number }): string {
+function placeText({ x, y }: { x: number; y: number }): string {
   const parts = [
     y ? plural(Math.abs(y), y > 0 ? "{count} pixel lower" : "{count} pixel higher", y > 0 ? "{count} pixels lower" : "{count} pixels higher") : "",
     x ? plural(Math.abs(x), x > 0 ? "{count} pixel to the right" : "{count} pixel to the left", x > 0 ? "{count} pixels to the right" : "{count} pixels to the left") : "",

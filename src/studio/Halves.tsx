@@ -1,5 +1,5 @@
 "use client";
-import { ImageUp } from "lucide-react";
+import { ImageUp, RotateCcw } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { Side } from "../engine/match";
 import { t } from "@/i18n";
@@ -7,10 +7,28 @@ import type { Opened } from "./pictures";
 import type { Half, Trouble } from "./useProof";
 import type { Pair } from "./work";
 
+type Props = { pair: Pair; half: Half | null; trouble: Trouble | null; onPick: (side: Side) => void; onRetry: () => void };
+
 /** A pair with a gap in it: the picture that is there on its own field, and on the other one what to do next. */
-export function Halves({ pair, half, trouble, onPick }: { pair: Pair; half: Half | null; trouble: Trouble | null; onPick: (side: Side) => void }) {
+export function Halves({ pair, half, trouble, onPick, onRetry }: Props) {
+  if (trouble && !trouble.side) {
+    return (
+      <div className="halves over-stage" data-stopped="" data-user-content="">
+        <div>
+          <div className="invite">
+            <h2>{t("The comparison stopped")}</h2>
+            <p>{trouble.text}</p>
+            <button type="button" className="button" onClick={onRetry}>
+              <RotateCcw size={19} aria-hidden="true" />
+              {t("Try again")}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const field = (side: Side) => {
-    const wrong = trouble?.side === side || trouble?.side === null;
+    const wrong = trouble?.side === side;
     if (half?.side === side && !wrong) return <Still picture={half.picture} />;
     const title = wrong ? t("This picture could not be opened") : side === "a" ? t("The earlier picture is missing") : t("Now the later picture");
     return (

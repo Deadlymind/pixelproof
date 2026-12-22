@@ -63,7 +63,7 @@ export function setSide(work: Work, id: string | null, side: Side, picture: Pict
 }
 
 export type Arrival = { picture: Picture; path: string; changedAt: number; side?: Side };
-export type Placed = {
+type Placed = {
   work: Work;
   open: string | null;
   /** What became of the pictures: a new pair, one half of one, the missing half, a new later version, or a set. */

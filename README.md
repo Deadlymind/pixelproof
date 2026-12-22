@@ -23,7 +23,7 @@ Pictures are opened, compared and exported on your device. There is no account, 
 
 ## How it is built
 
-A static site: Next.js, React and TypeScript, exported to plain files. There is no library for pictures. The engine is a few files without any dependency in `src/engine`, runs in a web worker, and has unit tests for every step:
+A static site: Next.js, React and TypeScript, exported to plain files. There is no library for pictures. The engine is a few files without any dependency in `src/engine`. It runs in a web worker (or on the page, where a worker cannot start) and has unit tests for every step:
 
 | File | What it does |
 | --- | --- |

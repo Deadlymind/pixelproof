@@ -11,7 +11,7 @@ const yellow = "#ffd400";
 const ink = "#15151a";
 
 export type Fields = { before: string; after: string; night: string; type: string };
-export type Sight = {
+type Sight = {
   room: Size;
   ratio: number;
   camera: Camera;

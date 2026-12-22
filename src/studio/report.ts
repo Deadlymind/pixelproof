@@ -17,7 +17,7 @@ const plainBox = ({ x, y, w, h }: Box) => ({ x, y, width: w, height: h });
 
 export type Measured = { pair: Pair; result: Result; composed?: Pick<Composed, "sizes" | "frame" | "scale"> };
 
-export const settingsRecord = ({ tolerance, measure, ignoreSoft, join, background }: Settings) => ({ tolerance, measure, ignoreSoftEdges: ignoreSoft, joinDistance: join, background });
+const settingsRecord = ({ tolerance, measure, ignoreSoft, join, background }: Settings) => ({ tolerance, measure, ignoreSoftEdges: ignoreSoft, joinDistance: join, background });
 
 /** One pair in every detail. The names of the fields stay the same from version to version: scripts read them. */
 export function record({ pair, result, composed }: Measured, settings: Settings) {

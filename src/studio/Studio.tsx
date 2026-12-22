@@ -39,7 +39,7 @@ export function Studio() {
   useLayoutEffect(() => {
     if (before.current === open) return;
     before.current = open;
-    window.scrollTo(0, open ? 0 : left.current);
+    window.scrollTo({ top: open ? 0 : left.current, behavior: "instant" });
   }, [open]);
   const outcomes = useSet(work.value, ready && !pair, language);
   const intake = useIntake({ accept: `${imageEndings},image/*`, multiple: true, dropText: "", onFiles: (files) => add(fromField(files)) });

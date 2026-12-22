@@ -424,6 +424,13 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
 .one-side > [data-side="b"] {
   background: var(--field-after);
 }
+.halves[data-stopped] {
+  grid-template-columns: 1fr;
+}
+.halves[data-stopped] > div {
+  background: var(--night);
+  color: #ffffff;
+}
 .halves canvas {
   max-width: 100%;
   max-height: 100%;
@@ -1343,6 +1350,9 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   }
   .area {
     padding-inline: 16px;
+  }
+  .areas li[data-on] .crop {
+    height: 84px;
   }
   .zone-list li {
     padding-inline-start: 16px;

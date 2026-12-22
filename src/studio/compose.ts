@@ -1,12 +1,12 @@
 // Lays two pictures on frames of the same size and reads their pixels.
-import { t } from "@/i18n";
 import type { Frames } from "../engine/bench";
 import { type Align, type Frame, frameOf, scaleFor, type Size, type Slice } from "../engine/frame";
 import type { Band } from "../engine/rows";
 import type { Opened } from "./pictures";
+import { noMemory } from "./told";
 
 /** More than this is too much for the canvas of a phone. Larger pictures are made smaller, both by the same factor. */
-export const limits = { pixels: 16_000_000, side: 16_000 };
+const limits = { pixels: 16_000_000, side: 16_000 };
 
 export type Composed = {
   /** The two pictures on their frames. */
@@ -35,7 +35,7 @@ export async function compose(a: Opened, b: Opened, align: Align, background: st
     canvas.width = frame.width;
     canvas.height = frame.height;
     const c = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
-    if (!c) throw new Error(t("The pictures need more memory than this browser gives. Close other tabs or use smaller pictures."));
+    if (!c) throw noMemory();
     c.fillStyle = background;
     c.fillRect(0, 0, frame.width, frame.height);
     c.imageSmoothingQuality = "high";
@@ -45,7 +45,7 @@ export async function compose(a: Opened, b: Opened, align: Align, background: st
   };
   const read = (canvas: HTMLCanvasElement) => {
     const c = canvas.getContext("2d");
-    if (!c) throw new Error(t("The pictures need more memory than this browser gives. Close other tabs or use smaller pictures."));
+    if (!c) throw noMemory();
     return c.getImageData(0, 0, frame.width, frame.height).data;
   };
   const first = lay(a, one, frame.a);

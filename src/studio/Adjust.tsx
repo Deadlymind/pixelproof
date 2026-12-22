@@ -54,7 +54,7 @@ export function Adjust({ settings, onSettings, align, onAlign, onRows, onFind, r
           value={align.anchor}
           options={[
             { value: "start", label: t("Top left") },
-            { value: "center", label: t("Center") },
+            { value: "center", label: t("In the middle") },
           ]}
           onChange={(anchor) => onAlign({ anchor })}
         />

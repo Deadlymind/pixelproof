@@ -6,7 +6,7 @@ import { byName, type Side } from "../engine/match";
 import { plural, t } from "@/i18n";
 import { Choice } from "@/ui/Choice";
 import { Figure } from "@/ui/Figure";
-import { setTitle } from "./exports";
+import { setTitle, timeText } from "./exports";
 import { fileOf } from "./pictures";
 import type { Outcome, Outcomes } from "./useSet";
 import { Tolerance } from "./Verdict";
@@ -57,7 +57,7 @@ export function Overview(props: Props) {
         <Figure text={String(changed.length)} />
         <div className="overview-text" data-user-content="">
           <p role="status">
-            <strong>{setTitle(changed.length, pairs.length)}</strong> <span>{done < all ? t("{done} of {all} compared", { done: number(done), all: number(all) }) : t("Compared in {ms} milliseconds.", { ms: number(Math.max(1, Math.round(ms))) })}</span>
+            <strong>{setTitle(changed.length, pairs.length)}</strong> <span>{done < all ? t("{done} of {all} compared", { done: number(done), all: number(all) }) : timeText(ms, language)}</span>
           </p>
           <div className="map" aria-hidden="true">
             {pairs.map((pair) => (

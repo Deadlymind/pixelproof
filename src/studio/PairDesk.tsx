@@ -1,35 +1,33 @@
 "use client";
 // One pair on the table: the picture, how to look at it, and what was found.
-import { ArrowLeft, Braces, ChevronLeft, ChevronRight, ClipboardCopy, Download, FileCode, ScanSearch, SlidersHorizontal, SquareDashed, Table } from "lucide-react";
+import { ScanSearch, SlidersHorizontal, SquareDashed } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import type { Hint } from "../engine/bench";
-import { percent } from "../engine/compare";
 import { inside } from "../engine/diff";
 import type { Box } from "../engine/diff";
 import type { Side } from "../engine/match";
 import { plural, t } from "@/i18n";
-import { copy, fileName, save, SendMenu, toast, useCommands } from "@/kit";
-import { Switch } from "@/ui/Switch";
+import { toast, useCommands } from "@/kit";
 import { Tabs } from "@/ui/Tabs";
 import { useMedia } from "@/ui/useMedia";
 import { Adjust } from "./Adjust";
 import { Areas } from "./Areas";
 import { type Point, toPicture, toWindow } from "./camera";
-import { tableWords, triptych, viewPicture } from "./exports";
 import { Eye } from "./eye";
 import { sameSpot } from "./framing";
 import { Halves } from "./Halves";
-import { messageOf } from "./prove";
-import { markdown, record } from "./report";
 import { Notice } from "./Notice";
+import { PairOut } from "./PairOut";
 import { Readout } from "./Readout";
+import { SetWay } from "./SetWay";
 import { Stage } from "./Stage";
 import { Strip } from "./Strip";
-import { Out, Steps, threeIcon } from "./Tools";
+import { attempt } from "./told";
+import { Steps } from "./Tools";
 import { type Desk, useSide } from "./useDesk";
 import { useFields } from "./useFields";
+import { usePairOut } from "./usePairOut";
 import { useProof } from "./useProof";
-import { useReport } from "./useReport";
 import { Tolerance, Verdict } from "./Verdict";
 import { ViewBar } from "./ViewBar";
 import { type View, viewNames, views } from "./views";
@@ -72,7 +70,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
   const proof = useProof(ready ? pair : undefined, settings, view, language);
   const { shown, half, trouble, busy } = proof;
   const onFile = useSide(desk);
-  const report = useReport();
+  const out = usePairOut({ work: work.value, pair, shown, view, share: (view === "split" ? split : blend) / 100, marks, fields, language, paint: proof.paint });
 
   const picked: Picked = picks?.pair === pair.id ? picks : { pair: pair.id, area: null, zone: null, spot: null };
   const pickOut = (change: Partial<Picked>) => setPicks({ ...picked, ...change });
@@ -144,39 +142,21 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
     eye.look({ x: point.x - 14, y: point.y - 14, w: 29, h: 29 });
   };
 
-  const lineUp = async (on: boolean) => {
-    const bands = await proof.bands();
-    change((one) => ({ ...one, align: { ...one.align, x: 0, y: 0, rows: on }, zones: moveZones(one.zones, bands, on), settled: true }));
-  };
+  const lineUp = (on: boolean) =>
+    attempt(async () => {
+      const bands = await proof.bands();
+      change((one) => ({ ...one, align: { ...one.align, x: 0, y: 0, rows: on }, zones: moveZones(one.zones, bands, on), settled: true }));
+    });
   const follow = ({ shift, lining }: Hint) => {
     if (shift) change((one) => ({ ...one, align: { ...one.align, x: one.align.x - shift.x, y: one.align.y - shift.y }, settled: true }));
-    else if (lining) void lineUp(true);
+    else if (lining) lineUp(true);
   };
-  const find = () => {
-    void proof.find().then((found) => {
+  const find = () =>
+    attempt(async () => {
+      const found = await proof.find();
       if (found.shift || found.lining) follow(found);
       else toast(t("The pictures already fit on each other as well as they can."));
     });
-  };
-
-  const { columns, row } = tableWords();
-  const nameFor = (kind: string, ending: string) => fileName(`${pair.name}-${kind}`, ending);
-  const picture = () => (shown ? viewPicture(shown, view, (view === "split" ? split : blend) / 100, marks, fields, pair) : Promise.reject(new Error(t("There is nothing to download yet."))));
-  const attempt = (task: () => Promise<void>) => void task().catch((error) => toast.error(messageOf(error)));
-  const download = () => attempt(async () => save(await picture(), nameFor(view, "png")));
-  const downloadThree = () =>
-    attempt(async () => {
-      const painted = await proof.paint("difference");
-      if (painted) save(await triptych(painted, marks, fields, pair), nameFor("before-after-difference", "png"));
-    });
-  const downloadData = () => {
-    if (shown) save(new Blob([`${JSON.stringify(record({ pair, result: shown.result, composed: shown.composed }, settings), null, 2)}\n`], { type: "application/json" }), nameFor("comparison", "json"));
-  };
-  const copyTable = () => {
-    if (!shown) return;
-    const { result } = shown;
-    void copy(markdown([{ pair, result }], { title: row(pair.name, percent(result.changed, result.compared, language)), columns, same: "" }, language), t("Copied as Markdown"));
-  };
 
   const set = pairs.length > 1 || work.value.loose.length > 0;
   const whole = pairs.filter(isWhole);
@@ -184,12 +164,12 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
   const queue = known.includes(pair.id) ? known : whole.map(({ id }) => id);
   const place = queue.indexOf(pair.id);
   const turn = (direction: 1 | -1) => desk.show(queue[(place + direction + queue.length) % queue.length] ?? null);
-  const done = shown !== null;
+  const done = out.ready;
   const peak = shown?.result.peakAt ?? null;
   useCommands([
-    { id: "export", title: t("Download PNG"), group: t("File"), keys: "mod+s", run: download, when: done, also: "save export image" },
-    { id: "report", title: t("Download report"), group: t("File"), run: () => report.make({ ...work.value, pairs: [pair], loose: [] }, pair.name), when: done, also: "html" },
-    { id: "json", title: t("Download data"), group: t("File"), run: downloadData, when: done, also: "json" },
+    { id: "export", title: t("Download PNG"), group: t("File"), keys: "mod+s", run: out.view, when: done, also: "save export image" },
+    { id: "report", title: t("Download report"), group: t("File"), run: out.report, when: done, also: "html" },
+    { id: "json", title: t("Download data"), group: t("File"), run: out.data, when: done, also: "json" },
     { id: "next", title: t("Next area"), group: t("Areas"), keys: "n", run: () => stepArea(1), when: areas.length > 0 },
     { id: "previous", title: t("Previous area"), group: t("Areas"), keys: "p", run: () => stepArea(-1), when: areas.length > 0 },
     { id: "ignore", title: t("Ignore this area"), group: t("Areas"), keys: "i", run: () => addZone(zoneAround(areas[chosen])), when: chosen >= 0 },
@@ -223,47 +203,15 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
   const spot = picked.spot ?? hover;
   // The figures of a pixel stay out of its way.
   const low = spot !== null && toWindow(eye.camera, spot).y > eye.room.height * 0.6;
-  const gap = Boolean(half) || (!busy && !shown) || !isWhole(pair);
+  const gap = Boolean(half) || trouble !== null || (!busy && !shown) || !isWhole(pair);
   return (
     <>
       <Strip a={pair.a} b={pair.b} sizes={shown && !busy ? shown.composed.sizes : null} broken={trouble?.side ?? null} onFile={onFile} onSwap={() => change(swap)}>
-        {set ? (
-          <div className="set-way">
-            <button type="button" className="icon-button" aria-label="All pairs" title="All pairs" onClick={() => desk.show(null)}>
-              <ArrowLeft size={20} aria-hidden="true" />
-            </button>
-            {queue.length > 1 ? (
-              <>
-                <button type="button" className="icon-button" aria-label="Previous pair" title="Previous pair" onClick={() => turn(-1)}>
-                  <ChevronLeft size={20} aria-hidden="true" />
-                </button>
-                <span data-user-content="">{place < 0 ? "" : t("{number} of {count}", { number: place + 1, count: queue.length })}</span>
-                <button type="button" className="icon-button" aria-label="Next pair" title="Next pair" onClick={() => turn(1)}>
-                  <ChevronRight size={20} aria-hidden="true" />
-                </button>
-              </>
-            ) : null}
-          </div>
-        ) : null}
+        {set ? <SetWay place={place} count={queue.length} onTurn={turn} onAll={() => desk.show(null)} /> : null}
       </Strip>
       <div className="tools">
         <Steps desk={desk} pick={pick} pickFolder={pickFolder} />
-        <Out
-          label={t("Download PNG")}
-          icon={<Download size={19} aria-hidden="true" />}
-          ready={done}
-          run={download}
-          items={[
-            { id: "three", title: t("Before, after and difference"), more: t("One PNG, side by side"), icon: threeIcon, run: downloadThree },
-            { id: "report", title: t("Download report"), more: t("One HTML file that opens anywhere"), icon: <FileCode size={20} aria-hidden="true" />, run: () => report.make({ ...work.value, pairs: [pair], loose: [] }, pair.name) },
-            { id: "json", title: t("Download data"), more: t("JSON with every area"), icon: <Braces size={20} aria-hidden="true" />, run: downloadData },
-            { id: "copy", title: t("Copy the picture"), icon: <ClipboardCopy size={20} aria-hidden="true" />, run: () => void copy(picture(), t("Copied the picture")) },
-            { id: "markdown", title: t("Copy as Markdown"), more: t("For a ticket or a pull request"), icon: <Table size={20} aria-hidden="true" />, run: copyTable },
-          ]}
-        >
-          {done ? <SendMenu like={{ name: "picture.png", type: "image/png" }} className="menu-send" make={async () => [new File([await picture()], nameFor(view, "png"), { type: "image/png" })]} /> : null}
-          <Switch label={t("Draw the marks into the file")} checked={marks} onChange={(on) => onLook({ marks: on })} />
-        </Out>
+        <PairOut out={out} marks={marks} onMarks={(on) => onLook({ marks: on })} />
       </div>
 
       {drawing ? (
@@ -305,7 +253,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
           ) : null
         }
       >
-        {ready && gap ? <Halves pair={pair} half={half} trouble={trouble} onPick={(side) => document.querySelector<HTMLInputElement>(`input[data-slot="${side}"]`)?.click()} /> : null}
+        {ready && gap ? <Halves pair={pair} half={half} trouble={trouble} onPick={(side) => document.querySelector<HTMLInputElement>(`input[data-slot="${side}"]`)?.click()} onRetry={proof.retry} /> : null}
         {spot && shown ? <Readout spot={spot} atTop={low} pinned={picked.spot !== null} probe={proof.probe} size={shown.composed.frame} language={language} onSpot={(next) => pickOut({ spot: next })} onClose={() => pickOut({ spot: null })} /> : null}
         <p className="held over-stage" role="status" data-user-content="">
           {held ? t("Before") : ""}
@@ -380,7 +328,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
               onSettings={(next, label) => work.set((now) => ({ ...now, settings: { ...now.settings, ...next } }), label)}
               align={pair.align}
               onAlign={(next, label) => change((one) => ({ ...one, align: { ...one.align, ...next }, settled: true }), label)}
-              onRows={(on) => void lineUp(on)}
+              onRows={lineUp}
               onFind={find}
               ready={done}
             />

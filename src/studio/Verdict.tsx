@@ -5,7 +5,7 @@ import { percent } from "../engine/compare";
 import { t } from "@/i18n";
 import { Figure } from "@/ui/Figure";
 import { Slide } from "@/ui/Slide";
-import { areasText, pixelsText, sizeText, western } from "./exports";
+import { areasText, pixelsText, sizeText, timeText, western } from "./exports";
 import type { Shown } from "./useProof";
 
 type Props = {
@@ -31,7 +31,7 @@ export function Verdict({ shown, busy, language, chosen, onStep }: Props) {
       <p className="verdict-text" role="status" data-user-content="">
         {result ? (
           <>
-            <strong>{areasText(result)}</strong> <span>{pixelsText(result)}</span> <span>{t("Compared in {ms} milliseconds.", { ms: Math.max(1, Math.round(result.ms)).toLocaleString(language) })}</span>
+            <strong>{areasText(result)}</strong> <span>{pixelsText(result)}</span> <span>{timeText(result.ms, language)}</span>
           </>
         ) : busy ? (
           t("Comparing…")

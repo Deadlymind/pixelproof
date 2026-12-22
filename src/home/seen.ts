@@ -3,7 +3,7 @@ import { type RefObject, useEffect, useState } from "react";
 import { Engine } from "@/engine/client";
 
 /** True from the moment the element is on the screen. */
-export function useSeen(ref: RefObject<Element | null>, margin = "0px"): boolean {
+function useSeen(ref: RefObject<Element | null>, margin = "0px"): boolean {
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     if (!ref.current || seen) return;

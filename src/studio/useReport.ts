@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { t } from "@/i18n";
 import { fileName, save, toast } from "@/kit";
 import { reportPage } from "./exports";
-import { messageOf } from "./prove";
+import { messageOf } from "./told";
 import type { Work } from "./work";
 
 /** Makes the HTML report and says how far it is. */

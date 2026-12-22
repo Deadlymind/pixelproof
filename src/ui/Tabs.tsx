@@ -1,7 +1,7 @@
 "use client";
 import type { KeyboardEvent, ReactNode } from "react";
 
-export type Tab<Name extends string> = { name: Name; label: string; count?: number; icon: ReactNode };
+type Tab<Name extends string> = { name: Name; label: string; count?: number; icon: ReactNode };
 
 /** A row of tabs. The arrow keys go from one to the next; `open` says whether the panel can be seen at all. */
 export function Tabs<Name extends string>({ label, tabs, chosen, open, panel, onChoose }: { label: string; tabs: readonly Tab<Name>[]; chosen: Name; open: boolean; panel: string; onChoose: (name: Name) => void }) {

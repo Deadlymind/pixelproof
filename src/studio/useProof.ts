@@ -9,7 +9,8 @@ import type { Side } from "../engine/match";
 import type { Band } from "../engine/rows";
 import type { Composed } from "./compose";
 import { open, type Opened } from "./pictures";
-import { type Laid, layOut, linesOf, messageOf, optionsOf, release } from "./prove";
+import { type Laid, layOut, linesOf, optionsOf, release } from "./prove";
+import { messageOf } from "./told";
 import { canvasOf, type Found, isFound, type View } from "./views";
 import type { Pair, Settings } from "./work";
 
@@ -19,17 +20,20 @@ export type Shown = {
   /** What the engine painted, and for which view. */
   painted: { view: Found; canvas: HTMLCanvasElement } | null;
 };
-/** A side that could not be opened, or a comparison that failed. */
+/** A side that could not be opened, or, without a side, a comparison that the browser gave up. */
 export type Trouble = { side: Side | null; text: string };
 export type Half = { side: Side; picture: Opened };
 
-/** Gives something back a moment after it was replaced, when nothing draws it any more. */
-function useReplaced<T>(value: T | null, giveBack: (old: T) => void): void {
-  const last = useRef<T | null>(null);
+/** Gives everything back that is in none of these places any more, a moment later, when nothing draws it. */
+function useGivenBack<T>(used: readonly (T | null | undefined)[], giveBack: (old: T) => void): void {
+  const held = useRef(new Set<T>());
   useEffect(() => {
-    const old = last.current;
-    last.current = value;
-    if (old && old !== value) setTimeout(() => giveBack(old), 1000);
+    for (const one of used) if (one) held.current.add(one);
+    for (const one of held.current) {
+      if (used.includes(one)) continue;
+      held.current.delete(one);
+      setTimeout(() => giveBack(one), 1000);
+    }
   });
 }
 
@@ -39,10 +43,12 @@ const closeBoth = ({ a, b }: Sources) => {
   b?.close();
 };
 
-export type Proof = {
+type Proof = {
   shown: Shown | null;
   half: Half | null;
   trouble: Trouble | null;
+  /** Compares once more after the browser gave up. */
+  retry: () => void;
   /** A shift, or rows that were added, that nobody has answered yet. */
   hint: Hint | null;
   busy: boolean;
@@ -62,8 +68,10 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
   const [shown, setShown] = useState<Shown | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [hint, setHint] = useState<Hint | null>(null);
-  useReplaced(sources, closeBoth);
-  useReplaced(shown?.composed ?? null, release);
+  const [attempt, setAttempt] = useState(0);
+  useGivenBack([sources], closeBoth);
+  // While a slider moves, some pictures are laid out and never shown.
+  useGivenBack([laid?.composed, shown?.composed], release);
 
   useEffect(() => {
     const made = new Engine();
@@ -101,6 +109,7 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
 
   const align = pair?.align;
   const { background } = settings;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another attempt is the same once more
   useEffect(() => {
     if (!engine || !sources || !align) return;
     if (!sources.a || !sources.b) {
@@ -110,7 +119,9 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
     let active = true;
     layOut(engine, sources.a, sources.b, align, background, () => active)
       .then((found) => {
-        if (active && found) setLaid({ ...found, key: sources.key });
+        if (!found) return;
+        if (active) setLaid({ ...found, key: sources.key });
+        else release(found.composed);
       })
       .catch((error) => {
         if (active) setTrouble({ side: null, text: messageOf(error) });
@@ -118,7 +129,7 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
     return () => {
       active = false;
     };
-  }, [engine, sources, align, background]);
+  }, [engine, sources, align, background, attempt]);
 
   const zones = pair?.zones;
   const { tolerance, measure, ignoreSoft, join } = settings;
@@ -137,6 +148,7 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
       .then((answer) => {
         if (!active || !answer || outdated()) return;
         const { result, picture } = answer;
+        setTrouble(null);
         setShown({ composed: laid.composed, result, painted: look && picture ? { view: look, canvas: canvasOf(picture, result.width, result.height) } : null });
       })
       .catch((error) => {
@@ -165,6 +177,10 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
     };
   }, [engine, laid, asked]);
 
+  const retry = useCallback(() => {
+    setTrouble(null);
+    setAttempt((count) => count + 1);
+  }, []);
   const probe = useCallback((x: number, y: number) => (engine ? engine.probe(x, y, measure).catch(() => null) : Promise.resolve(null)), [engine, measure]);
   const bands = useCallback(async () => {
     if (laid?.bands) return laid.bands;
@@ -198,6 +214,7 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
     shown: sources && !(sources.a && sources.b) ? null : shown,
     half: picture && sources ? { side: sources.a ? "a" : "b", picture } : null,
     trouble,
+    retry,
     hint: shown?.result.changed ? hint : null,
     busy: Boolean(pair) && !trouble && (!ready || (Boolean(sources.a && sources.b) && (laid?.key !== key || shown?.composed !== laid.composed))),
     probe,

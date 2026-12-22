@@ -9,7 +9,7 @@ export type Named = {
   /** Known from the start when a whole folder was chosen for one side. */
   side?: Side;
 };
-export type Matched = {
+type Matched = {
   /** Sorted by name. */
   pairs: { name: string; a: string; b: string }[];
   /** Pictures without a partner, with the side they seem to be on and the name they would share. */

@@ -63,7 +63,8 @@ describe("a set", () => {
 describe("the page", () => {
   const words: Page["words"] = { before: "Before", after: "After", split: "Split", difference: "Difference", view: "View", position: "Split position", areas: "Areas", settings: "Settings", settingsText: "Tolerance 5%", made: "Made with" };
   const pair: Page["pairs"][number] = { name: 'a"><script>alert(1)</script>', share: "1.24%", part: 0.0124, figures: "2 areas", width: 200, height: 100, areas: [{ box: { x: 50, y: 25, w: 20, h: 10 }, size: "20 × 10 px", more: "9 changed pixels" }, { box: { x: 0, y: 0, w: 2, h: 2 }, size: "2 × 2 px", more: "<4>" }], zones: [{ x: 0, y: 0, w: 10, h: 10 }], before: "data:image/png;base64,AAAA", after: "data:image/png;base64,BBBB", difference: "data:image/png;base64,CCCC" };
-  const page = htmlReport({ language: "en", rtl: false, title: "1 of 2 pictures changed", figure: "1", lead: "Compared on Friday.", pairs: [pair, { ...pair, name: "two", part: 0.0031 }], lists: [{ title: "Identical", names: ["<b>", "home"] }, { title: "Nothing", names: [] }], words });
+  const head = { language: "en", rtl: false, title: "1 of 2 pictures changed", heading: "2 pairs of pictures", lead: "Compared on Friday.", figure: "1", result: "1 of 2 pictures changed", font: '@font-face{font-family:"Host Grotesk"}' };
+  const page = htmlReport({ ...head, pairs: [pair, { ...pair, name: "two", part: 0.0031 }], lists: [{ title: "Identical", names: ["<b>", "home"] }, { title: "Nothing", names: [] }], words });
   it("holds the pictures itself and loads nothing", () => {
     expect(page).toContain("data:image/png;base64,BBBB");
     expect([...page.matchAll(/(?:src|href)="(?!data:|#)([^"]*)"/g)].map((found) => found[1])).toEqual(["https://pixelproof.deadlymind.com/"]);
@@ -73,6 +74,14 @@ describe("the page", () => {
     expect(page).toContain("a&#34;&#62;&#60;script&#62;alert(1)");
     expect(page).toContain("<p>&#60;b&#62;, home</p>");
     expect(page).not.toContain("Nothing");
+  });
+  it("says how much changed beside each name, unless the head has said it", () => {
+    expect(page).toContain("<h2>two<b>1.24%</b></h2>");
+    expect(htmlReport({ ...head, pairs: [{ ...pair, name: "Before and after", share: "" }], lists: [], words })).toContain("<h2>Before and after</h2>");
+  });
+  it("brings its typeface along", () => {
+    expect(page).toContain('<style>@font-face{font-family:"Host Grotesk"}');
+    expect(page).toContain('font:16px/1.5 "Host Grotesk",');
   });
   it("puts the areas in their place at every size", () => {
     expect(page).toContain('<div class="mark" style="left:25%;top:25%;width:10%;height:10%"><b>1</b></div>');

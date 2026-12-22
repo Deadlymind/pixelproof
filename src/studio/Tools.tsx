@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, Columns3, FileText, FolderInput, FolderOpen, FolderOutput, Images, ImageUp, Redo2, Undo2 } from "lucide-react";
+import { ChevronDown, FileText, FolderInput, FolderOpen, FolderOutput, Images, ImageUp, Redo2, Undo2 } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { t } from "@/i18n";
 import { Menu, type MenuItem } from "@/ui/Menu";
@@ -50,8 +50,6 @@ export function Out({ label, icon, ready, run, items, children }: { label: strin
     </div>
   );
 }
-
-export const threeIcon = <Columns3 size={20} aria-hidden="true" />;
 
 /** Hidden fields that ask for a whole folder. */
 export function useFolders(onFound: (found: Found[], side: Side) => void): { field: ReactNode; pickFolder: (side: Side) => void } {

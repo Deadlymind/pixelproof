@@ -7,17 +7,23 @@ export type Page = {
   /** The language code and direction of the texts. */
   language: string;
   rtl: boolean;
+  /** Names the window. */
   title: string;
-  /** The one large figure, in western digits: how many pictures changed, or how much of the only one. */
-  figure: string;
-  /** One or two sentences beside the title. */
+  /** What was compared, and a few words on how to read the file. */
+  heading: string;
   lead: string;
+  /** The one large figure, in western digits, and what it stands for. */
+  figure: string;
+  result: string;
+  /** A style rule with the typeface of the page inside, or nothing. */
+  font: string;
   pairs: readonly {
     name: string;
+    /** Beside the name: how much changed. Empty when the head of the page says so already. */
     share: string;
     /** The share as a number from 0 to 1, for the bar. */
     part: number;
-    /** "6 changed areas. 5,243 of 1,173,760 pixels changed." */
+    /** One line below the name. */
     figures: string;
     width: number;
     height: number;
@@ -33,19 +39,22 @@ export type Page = {
   words: { before: string; after: string; split: string; difference: string; view: string; position: string; areas: string; settings: string; settingsText: string; made: string };
 };
 
-export const forHtml = (text: string): string => text.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
+/** The name under which the file knows its typeface. */
+export const family = "Host Grotesk";
+const forHtml = (text: string): string => text.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
 
 const style = `
 :root{color-scheme:light;--side:clamp(16px,4vw,56px)}
 *{box-sizing:border-box}
-body{margin:0;background:#eceef1;color:#15151a;font:16px/1.5 "Host Grotesk","Segoe UI",system-ui,sans-serif}
+body{margin:0;background:#eceef1;color:#15151a;font:16px/1.5 "${family}",system-ui,"Segoe UI",sans-serif}
 h1,h2,h3,p,ol,ul,figure{margin:0;padding:0}
 ol,ul{list-style:none}
 .top{display:grid;grid-template-columns:1fr 1fr;color:#fff}
 .top>div{display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-width:0;padding:clamp(24px,4vw,52px) var(--side);background:#007fa8}
 .top>div+div{background:#d6006c}
 h1{font-size:clamp(34px,5.4vw,78px);line-height:1;letter-spacing:-.04em;overflow-wrap:anywhere;text-wrap:balance}
-.top p{max-width:30em;font-size:18px;font-weight:600;line-height:1.4}
+.top p{max-width:32em;font-size:18px;font-weight:550;line-height:1.4;text-wrap:pretty}
+.top .result{font-size:clamp(20px,2.3vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.2;text-wrap:balance}
 .figure{display:block;width:auto;max-width:100%;height:clamp(84px,13vw,176px);align-self:start}
 nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 40px;padding:28px var(--side) 0}
 nav a{display:grid;grid-template-columns:minmax(0,1fr) 90px 68px;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid #b9bfc9;color:inherit;font-weight:600;text-decoration:none}
@@ -83,7 +92,7 @@ input:focus-visible+.edge svg{outline:3px solid #fff;outline-offset:2px}
 .mark{position:absolute}
 .mark:before{content:"";position:absolute;inset:-6px;border:4px solid rgb(255 255 255/.85)}
 .mark:after{content:"";position:absolute;inset:-5px;border:2px solid #d6006c}
-.mark b{position:absolute;z-index:1;left:-6px;bottom:calc(100% + 6px);min-width:20px;padding:0 5px;background:#d6006c;color:#fff;font:700 13px/20px "Segoe UI",system-ui,sans-serif;text-align:center}
+.mark b{position:absolute;z-index:1;left:-6px;bottom:calc(100% + 6px);min-width:20px;padding:0 5px;background:#d6006c;color:#fff;font-size:13px;line-height:20px;text-align:center}
 .mark.low b{top:calc(100% + 6px);bottom:auto}
 .zone{position:absolute;background:repeating-linear-gradient(-45deg,rgb(21 21 26/.55) 0 2px,rgb(255 255 255/.6) 2px 8px);outline:1px solid #15151a}
 details{margin-top:14px}
@@ -115,7 +124,7 @@ const handle = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="
 
 const percent = (value: number, whole: number): string => `${Math.round((value / whole) * 1e4) / 100}%`;
 
-export function htmlReport({ language, rtl, title, figure, lead, pairs, lists, words }: Page): string {
+export function htmlReport({ language, rtl, title, heading, lead, figure, result, font, pairs, lists, words }: Page): string {
   const articles = pairs.map(({ name, share, figures, width, height, areas, zones, before, after, difference }, index) => {
     const place = (box: Box) => `left:${percent(box.x, width)};top:${percent(box.y, height)};width:${percent(box.w, width)};height:${percent(box.h, height)}`;
     const picture = (kind: string, address: string, alt: string) => `<img class="${kind}" src="${forHtml(address)}" alt="${forHtml(`${name}, ${alt}`)}" width="${width}" height="${height}">`;
@@ -124,12 +133,12 @@ export function htmlReport({ language, rtl, title, figure, lead, pairs, lists, w
     const marks = areas.map(({ box }, number) => `<div class="mark${box.y / height < 0.05 ? " low" : ""}" style="${place(box)}"><b>${number + 1}</b></div>`);
     const rows = areas.map(({ size, more }, number) => `<li><b>${number + 1}</b>${forHtml(size)}<span>${forHtml(more)}</span></li>`);
     return `<article id="pair-${index + 1}">
-<div class="head"><div><h2>${forHtml(name)}<b>${forHtml(share)}</b></h2><p>${forHtml(figures)}</p></div><fieldset><legend>${forHtml(words.view)}</legend>${radio("split", words.split, true)}${radio("difference", words.difference)}</fieldset></div>
+<div class="head"><div><h2>${forHtml(name)}${share ? `<b>${forHtml(share)}</b>` : ""}</h2><p>${forHtml(figures)}</p></div><fieldset><legend>${forHtml(words.view)}</legend>${radio("split", words.split, true)}${radio("difference", words.difference)}</fieldset></div>
 <div class="stage" data-view="split"><div class="pair">${picture("before", before, words.before)}${picture("after", after, words.after)}${picture("difference", difference, words.difference)}<input type="range" min="0" max="100" step="0.1" value="50" aria-label="${forHtml(words.position)}"><i class="edge">${handle}</i>${zones.map((zone) => `<div class="zone" style="${place(zone)}"></div>`).join("")}${marks.join("")}</div></div>
 ${rows.length ? `<details${rows.length > 12 ? "" : " open"}><summary>${forHtml(words.areas)}</summary><ol class="areas">${rows.join("")}</ol></details>` : ""}
 </article>`;
   });
-  const others = lists.filter(({ names }) => names.length).map(({ title: heading, names }) => `<section><h3>${forHtml(heading)}</h3><p>${names.map(forHtml).join(", ")}</p></section>`);
+  const others = lists.filter(({ names }) => names.length).map(({ title: kind, names }) => `<section><h3>${forHtml(kind)}</h3><p>${names.map(forHtml).join(", ")}</p></section>`);
   const most = Math.max(...pairs.map(({ part }) => part), 1e-9);
   const index = pairs.length > 1 ? `<nav>${pairs.map(({ name, share, part }, at) => `<a href="#pair-${at + 1}"><span>${forHtml(name)}</span><i style="--part:${(part / most).toFixed(4)}"></i><b>${forHtml(share)}</b></a>`).join("")}</nav>` : "";
   const { path, width: wide } = squares(figure);
@@ -140,10 +149,10 @@ ${rows.length ? `<details${rows.length > 12 ? "" : " open"}><summary>${forHtml(w
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${forHtml(title)}</title>
-<style>${style}</style>
+<style>${font}${style}</style>
 </head>
 <body>
-<header class="top"><div><h1>${forHtml(title)}</h1></div><div><svg class="figure" viewBox="0 0 ${wide} 7" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg><p>${forHtml(lead)}</p></div></header>
+<header class="top"><div><h1>${forHtml(heading)}</h1><p>${forHtml(lead)}</p></div><div><svg class="figure" viewBox="0 0 ${wide} 7" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg><p class="result">${forHtml(result)}</p></div></header>
 ${index}
 <main>
 ${[...articles, ...others].join("\n")}

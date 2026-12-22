@@ -168,6 +168,12 @@ test("finds the one box that changed between two files, and exports what it foun
   expect(three.suggestedFilename()).toBe("cart-before-after-difference.png");
   expect((await pixelsOf(page, await bytesOf(three), [])).width).toBeGreaterThan(1200);
 
+  // A report about this pair alone.
+  const [sheet] = await Promise.all([page.waitForEvent("download"), choose(page, "More ways to export", "Download report")]);
+  expect(sheet.suggestedFilename()).toBe("cart-report.html");
+  const alone = (await bytesOf(sheet)).toString("utf8");
+  for (const words of ["<title>cart: 0.50% changed</title>", "<h1>cart</h1>", "1 changed area. 600 of 120,000 pixels changed.", "cart.before.png compared with cart.after.png."]) expect(alone).toContain(words);
+
   await choose(page, "More ways to export", "Copy as Markdown");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("**cart: 0.50% changed**\n\n| Picture | Changed | Areas |\n| --- | ---: | ---: |\n| cart | 0.50% | 1 |");
   expect(problems).toEqual([]);
@@ -220,6 +226,48 @@ test("lines up the rows below a banner that was added", async ({ page }) => {
   await expect(said(page)).toContainText("1 changed area");
   const { data } = await dataOf(page);
   expect(data).toMatchObject({ rowsLinedUp: true, height: 340, changedAreas: [{ y: 60, height: 40 }] });
+});
+
+test("compares on the page itself when its worker cannot start", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Worker = class {
+      onerror: ((event: Event) => void) | null = null;
+      onmessage = null;
+      constructor() {
+        setTimeout(() => this.onerror?.(new Event("error", { cancelable: true })), 50);
+      }
+      postMessage() {}
+      terminate() {}
+    } as unknown as typeof Worker;
+  });
+  await open(page);
+  await expect(said(page)).toContainText("6 changed areas");
+  await page.keyboard.press("4");
+  await expect(page.getByRole("radio", { name: "Difference" })).toBeChecked();
+  await page.getByRole("spinbutton", { name: "Tolerance" }).fill("100");
+  await expect(said(page)).toContainText("0 changed areas");
+});
+
+test("says so when the browser gives up, and tries again", async ({ page }) => {
+  await page.addInitScript(() => {
+    const Real = window.Worker;
+    let refused = 0;
+    window.Worker = class extends Real {
+      postMessage(message: { id: number; ask: { kind: string } }, options?: unknown) {
+        if (message.ask.kind === "compare" && refused < 1) {
+          refused += 1;
+          this.onmessage?.(new MessageEvent("message", { data: { id: message.id, error: "Array buffer allocation failed" } }));
+        } else super.postMessage(message, options as Transferable[]);
+      }
+    };
+  });
+  await open(page);
+  await expect(page.getByRole("heading", { name: "The comparison stopped" })).toBeVisible();
+  await expect(page.getByText("The pictures need more memory than this browser gives. Close other tabs or use smaller pictures.")).toBeVisible();
+  await shoot(page, "app-editor-stopped");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(said(page)).toContainText("6 changed areas");
+  await expect(page.getByRole("heading", { name: "The comparison stopped" })).toHaveCount(0);
 });
 
 test("takes one picture after the other, and says what is wrong with a file", async ({ page }) => {
@@ -362,9 +410,11 @@ test("compares a set of files, opens one pair and comes back", async ({ page }) 
   const reader = await page.context().newPage();
   const readerProblems = watch(reader);
   await reader.setContent(html);
-  await expect(reader.getByRole("heading", { level: 1 })).toHaveText("2 of 4 pictures changed");
   await expect(reader.locator("article")).toHaveCount(2);
   await expect(reader.locator("article").first()).toContainText("menu");
+  await expect(reader.getByRole("heading", { level: 1 })).toHaveText("4 pairs of pictures");
+  await expect(reader.locator(".result")).toHaveText("2 of 4 pictures changed");
+  expect(await reader.evaluate(async () => (await document.fonts.load('600 16px "Host Grotesk"')).length)).toBe(1);
   await reader.locator("article").first().getByLabel("Difference").check();
   await expect(reader.locator("article").first().locator(".difference")).toBeVisible();
   // The edge on the second picture moves with the keyboard and with the mouse.

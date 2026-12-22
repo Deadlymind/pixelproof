@@ -4,13 +4,15 @@ import { Engine } from "../engine/client";
 import { percent, type Result, shareOf } from "../engine/compare";
 import type { Box } from "../engine/diff";
 import { drawPlain, type Fields } from "./draw";
-import { htmlReport, type Page } from "./html";
+import { family, htmlReport, type Page } from "./html";
 import { prove, release } from "./prove";
+import { Told } from "./told";
+import { typeface } from "./typeface";
 import type { Shown } from "./useProof";
 import { type View, viewNames } from "./views";
 import { isWhole, type Pair, type Settings, type Work } from "./work";
 
-const tooLarge = () => new Error(t("Could not export PNG. Try a smaller image."));
+const tooLarge = () => new Told(t("Could not export PNG. Try a smaller image."));
 function sheet(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(width));
@@ -34,6 +36,11 @@ export function viewPicture(shown: Shown, view: View, share: number, marks: bool
 
 /** Digits that the typeface of the large figures has, for every language. */
 export const western = (language: string): string => `${language}-u-nu-latn`;
+/** How long the engine took. */
+export const timeText = (ms: number, language: string): string => {
+  const whole = Math.max(1, Math.round(ms));
+  return plural(whole, "Compared in {total} millisecond.", "Compared in {total} milliseconds.", { total: whole.toLocaleString(language) });
+};
 export const countText = (pixels: number, language: string): string => plural(pixels, "{total} changed pixel", "{total} changed pixels", { total: pixels.toLocaleString(language) });
 export const areasText = (result: Result): string => plural(result.areas.length + result.more, "{count} changed area", "{count} changed areas");
 export const sizeText = ({ w, h }: Pick<Box, "w" | "h">, language: string): string => t("{width} × {height} px", { width: w.toLocaleString(language), height: h.toLocaleString(language) });
@@ -112,42 +119,53 @@ export async function reportPage(work: Work, tell: (done: number, all: number) =
   const engine = new Engine();
   const whole = work.pairs.filter(isWhole);
   const found: Page["pairs"][number][] = [];
-  let figure = "";
+  const only = whole.length === 1 ? whole[0] : null;
+  /** What the head says about a single pair. */
+  let whatChanged = { figure: "", result: "" };
   const same: string[] = [];
   const broken: string[] = [];
+  const add = async (pair: (typeof whole)[number]) => {
+    const { composed, painted, result } = await prove(engine, pair, work.settings, "difference");
+    try {
+      if (!result.changed && !only) {
+        same.push(pair.name);
+        return;
+      }
+      // Larger than this only makes the file heavy.
+      const scale = Math.min(1, 1800 / result.width);
+      const shot = async (from: CanvasImageSource) => {
+        const [canvas, c] = sheet(result.width * scale, result.height * scale);
+        c.imageSmoothingQuality = "high";
+        c.drawImage(from, 0, 0, canvas.width, canvas.height);
+        return address(await blobOf(canvas, "image/webp", 0.9));
+      };
+      const figures = `${areasText(result)}. ${pixelsText(result)}`;
+      found.push({
+        name: only ? t("Before and after") : pair.name,
+        share: only ? "" : percent(result.changed, result.compared, language),
+        part: shareOf(result) / 100,
+        figures: only ? t("{before} compared with {after}.", { before: pair.a.name, after: pair.b.name }) : figures,
+        width: result.width,
+        height: result.height,
+        areas: result.areas.map((box) => ({ box, size: sizeText(box, language), more: `${countText(box.pixels, language)}, ${t("X {x}, Y {y}", { x: box.x.toLocaleString(language), y: box.y.toLocaleString(language) })}` })),
+        zones: pair.zones.map(({ box }) => box),
+        before: await shot(composed.a),
+        after: await shot(composed.b),
+        difference: await shot(painted ?? composed.b),
+      });
+      if (only) whatChanged = { figure: percent(result.changed, result.compared, western(language)), result: figures };
+    } finally {
+      release(composed);
+    }
+  };
   try {
     for (const [index, pair] of whole.entries()) {
       tell(index, whole.length);
       try {
-        const { composed, painted, result } = await prove(engine, pair, work.settings, "difference");
-        if (!result.changed && whole.length > 1) same.push(pair.name);
-        else {
-          // Larger than this only makes the file heavy.
-          const scale = Math.min(1, 1800 / result.width);
-          const shot = async (from: CanvasImageSource) => {
-            const [canvas, c] = sheet(result.width * scale, result.height * scale);
-            c.imageSmoothingQuality = "high";
-            c.drawImage(from, 0, 0, canvas.width, canvas.height);
-            return address(await blobOf(canvas, "image/webp", 0.9));
-          };
-          const page = {
-            name: pair.name,
-            share: percent(result.changed, result.compared, language),
-            part: shareOf(result) / 100,
-            figures: `${areasText(result)}. ${pixelsText(result)}`,
-            width: result.width,
-            height: result.height,
-            areas: result.areas.map((box) => ({ box, size: sizeText(box, language), more: `${countText(box.pixels, language)}, ${t("X {x}, Y {y}", { x: box.x.toLocaleString(language), y: box.y.toLocaleString(language) })}` })),
-            zones: pair.zones.map(({ box }) => box),
-            before: await shot(composed.a),
-            after: await shot(composed.b),
-            difference: await shot(painted ?? composed.b),
-          };
-          found.push(page);
-          if (whole.length === 1) figure = percent(result.changed, result.compared, western(language));
-        }
-        release(composed);
-      } catch {
+        await add(pair);
+      } catch (error) {
+        // One bad pair must not cost the report of all the others. Alone it is all there is to say.
+        if (only) throw error;
         broken.push(pair.name);
       }
     }
@@ -156,15 +174,17 @@ export async function reportPage(work: Work, tell: (done: number, all: number) =
   }
   tell(whole.length, whole.length);
   const pairs = found.sort((one, two) => two.part - one.part);
-  const title = whole.length > 1 ? setTitle(pairs.length, whole.length) : (pairs[0]?.name ?? "");
+  const changed = setTitle(pairs.length, whole.length);
   const date = new Date().toLocaleDateString(language, { dateStyle: "long" });
   return new Blob(
     [
       htmlReport({
         language,
         rtl: rtl(),
-        title,
-        figure: figure || String(pairs.length),
+        title: only ? t("{name}: {share} changed", { name: only.name, share: whatChanged.figure }) : changed,
+        heading: only ? only.name : plural(whole.length, "{count} pair of pictures", "{count} pairs of pictures"),
+        ...(only ? whatChanged : { figure: String(pairs.length), result: changed }),
+        font: await typeface(family),
         lead: t("Compared on {date}. Drag the edge on a picture to go from before to after. The numbered frames mark what changed.", { date }),
         pairs,
         lists: [
