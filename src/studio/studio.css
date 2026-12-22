@@ -1244,14 +1244,15 @@ body:has(.studio[data-mode="pair"]) {
     --k-toast-bottom: calc(74px + env(safe-area-inset-bottom));
   }
   .studio[data-mode="pair"] {
-    --sheet: clamp(150px, calc(100dvh - 620px), 320px);
-    grid-template: "strip" auto "word" auto "stage" minmax(170px, 1fr) "view" auto "panel" auto "bar" auto / minmax(0, 1fr);
+    /* The list gets what a window can spare. In a low one it gives way, so that the export stays in sight. */
+    --sheet: clamp(100px, min(100dvh - 496px, max(150px, 100dvh - 620px)), 320px);
+    grid-template: "strip" auto "word" auto "stage" minmax(120px, 1fr) "view" auto "panel" auto "bar" auto / minmax(0, 1fr);
     height: calc(100dvh - var(--head));
     min-height: 480px;
   }
   /* On a slow line the page shows before all of it has arrived. What is still missing below the picture has its room already. */
   .studio[data-mode="pair"]:not(:has(.panel)) {
-    grid-template-rows: auto auto minmax(170px, 1fr) 48px 111px auto;
+    grid-template-rows: auto auto minmax(120px, 1fr) 48px 111px auto;
   }
   .strip-top {
     flex-direction: column;
@@ -1534,7 +1535,7 @@ body:has(.studio[data-mode="pair"]) {
     display: block;
   }
   .studio[data-mode="pair"]:not(:has(.panel)) {
-    grid-template-rows: auto auto minmax(170px, 1fr) 48px calc(111px + var(--sheet)) auto;
+    grid-template-rows: auto auto minmax(120px, 1fr) 48px calc(111px + var(--sheet)) auto;
   }
 }
 /* Narrow phones: the figure makes room for the words beside it */

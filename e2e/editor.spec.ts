@@ -738,6 +738,14 @@ test("leaves the room to the picture on a small phone", async ({ browser }) => {
   await expect(page.locator(".sheet")).toBeVisible();
   await expect(areas(page).nth(1)).toBeInViewport();
   await shoot(page, "app-editor-small-list");
+  // The export stays in sight, also where the bars of the browser leave even less of the screen.
+  for (const height of [640, 553]) {
+    await page.setViewportSize({ width: 375, height });
+    await expect(page.getByRole("button", { name: "Download PNG" }), `${height} high`).toBeInViewport({ ratio: 1 });
+    const bar = await page.locator(".tools").boundingBox();
+    expect((bar?.y ?? 0) + (bar?.height ?? 0), `${height} high`).toBeLessThan(height + 0.5);
+  }
+  await shoot(page, "app-editor-lowest");
   await context.close();
 });
 
