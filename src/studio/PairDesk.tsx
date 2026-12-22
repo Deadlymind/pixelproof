@@ -3,8 +3,7 @@
 import { ScanSearch, SlidersHorizontal, SquareDashed } from "lucide-react";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { Hint } from "../engine/bench";
-import { inside } from "../engine/diff";
-import type { Box } from "../engine/diff";
+import { type Box, inside } from "../engine/diff";
 import type { Side } from "../engine/match";
 import { plural, t } from "@/i18n";
 import { toast, useCommands } from "@/kit";
@@ -112,6 +111,12 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
     change((one) => ({ ...one, zones: [...one.zones, zone] }));
     pickOut({ area: null, zone: zone.id });
   };
+  /** Covers an area, with a little room around it as far as the picture goes. */
+  const ignore = (area: Box) => {
+    const zone = zoneAround(area);
+    const box = shown ? inside(zone.box, shown.result.width, shown.result.height) : null;
+    if (box) addZone({ ...zone, box });
+  };
   const draw = (box: Box) => {
     setDrawing(false);
     const size = shown?.result;
@@ -176,7 +181,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
     { id: "json", title: t("Download data"), group: t("File"), run: out.data, when: done, also: "json" },
     { id: "next", title: t("Next area"), group: t("Areas"), keys: "n", run: () => stepArea(1), when: areas.length > 0 },
     { id: "previous", title: t("Previous area"), group: t("Areas"), keys: "p", run: () => stepArea(-1), when: areas.length > 0 },
-    { id: "ignore", title: t("Ignore this area"), group: t("Areas"), keys: "i", run: () => addZone(zoneAround(areas[chosen])), when: chosen >= 0 },
+    { id: "ignore", title: t("Ignore this area"), group: t("Areas"), keys: "i", run: () => ignore(areas[chosen]), when: chosen >= 0 },
     { id: "peak", title: t("Go to the strongest difference"), group: t("Areas"), run: () => peak && goTo(peak), when: peak !== null, also: "pixel maximum inspect" },
     { id: "zone", title: t("Draw a zone"), group: t("Areas"), run: () => setDrawing((now) => !now), when: done },
     { id: "remove", title: t("Remove the zone"), group: t("Areas"), keys: ["delete", "backspace"], run: () => picked.zone && removeZone(picked.zone), when: picked.zone !== null },
@@ -207,7 +212,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
   const gap = Boolean(half) || trouble !== null || (!busy && !shown) || !isWhole(pair);
   return (
     <>
-      <Strip a={pair.a} b={pair.b} sizeOf={(side) => (half?.side === side ? half.picture : shown && !busy ? shown.composed.sizes[side] : undefined)} broken={trouble?.side ?? null} onFile={onFile} onSwap={() => change(swap)}>
+      <Strip a={pair.a} b={pair.b} sizes={proof.sizes} broken={trouble?.side ?? null} onFile={onFile} onSwap={() => change(swap)}>
         {set ? <SetWay place={place} count={queue.length} onTurn={turn} onAll={() => desk.show(null)} /> : null}
       </Strip>
       <div className="tools">
@@ -295,7 +300,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
                   onChoose={choose}
                   onStep={stepArea}
                   onIgnore={(area) => {
-                    addZone(zoneAround(area));
+                    ignore(area);
                     toast(t("Zone {number} covers it. It no longer counts.", { number: pair.zones.length + 1 }), { action: { label: t("Undo"), onClick: work.undo } });
                   }}
                   onTolerance={(tolerance) => work.set((now) => ({ ...now, settings: { ...now.settings, tolerance } }))}

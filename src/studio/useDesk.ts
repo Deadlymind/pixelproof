@@ -8,7 +8,7 @@ import { type History, toast, useDraft, useHistory } from "@/kit";
 import type { Side } from "../engine/match";
 import { type Found, isImage } from "./gather";
 import { collect } from "./inbox";
-import { bringBack, draftName, keep } from "./keep";
+import { bringBack, draftName, keep, tidy } from "./keep";
 import { hold } from "./pictures";
 import { example, roundWork, setWork } from "./samples";
 import { type Arrival, isSet, makeId, type Pair, place, setSide, type Work } from "./work";
@@ -53,9 +53,26 @@ export function useDesk(): Desk {
     if (ready && changed) setKeptFor(given);
   }, [ready, changed, given]);
   const worth = ready && (changed || keptFor === given) ? value : null;
+  /** Puts work that was kept on the table, with its pictures. */
+  const bringIn = useCallback(
+    async (found: Work) => {
+      await bringBack(found).catch(() => undefined);
+      latest.current = { value: found, open: null };
+      setGiven(found);
+      reset(found);
+      const open = pairInHistory();
+      const known = found.pairs.some(({ id }) => id === open);
+      if (open && !known) history.replaceState({}, "");
+      setOpened(known ? open : null);
+    },
+    [reset],
+  );
   const saved = useRef<Work | null>(null);
+  const begun = useRef(false);
   const draft = useDraft<Work>(draftName, worth, (found) => {
-    saved.current = found;
+    // The draft waits for the start of this visit. Whatever comes later was asked for: the version of another tab.
+    if (begun.current) void bringIn(found);
+    else saved.current = found;
   });
   const warned = useRef(false);
   const warn = useCallback(() => {
@@ -152,16 +169,9 @@ export function useDesk(): Desk {
     if (!draft.ready) return;
     let active = true;
     const start = async () => {
-      const before = saved.current;
-      if (before) {
-        await bringBack(before).catch(() => undefined);
-        if (!active) return;
-        latest.current = { value: before, open: null };
-        setGiven(before);
-        reset(before);
-        const open = pairInHistory();
-        if (open && before.pairs.some(({ id }) => id === open)) setOpened(open);
-      }
+      begun.current = true;
+      if (saved.current) await bringIn(saved.current);
+      if (!active) return;
       const address = new URL(location.href);
       const { searchParams } = address;
       const wanted = sampleOf(searchParams.get("sample"));
@@ -179,12 +189,13 @@ export function useDesk(): Desk {
       queue.current = null;
       for (const go of waiting) go();
       if (found.length) add(found);
+      tidy().catch(() => undefined);
     };
     void start();
     return () => {
       active = false;
     };
-  }, [draft.ready, reset, load, add]);
+  }, [draft.ready, bringIn, load, add]);
 
   return { work, ready, pair, add, show, load };
 }

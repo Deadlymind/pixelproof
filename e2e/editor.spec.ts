@@ -224,6 +224,44 @@ test("keeps the work until the next visit", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Before cart\.before\.png/ })).toBeVisible();
 });
 
+test("keeps the work of two tabs, and the next visit offers both", async ({ page, context }) => {
+  const [second, later] = [await context.newPage(), await context.newPage()];
+  const problems = [page, second, later].map(watch);
+  const before = (tab: Page, name: string) => tab.getByRole("button", { name: new RegExp(`^Before ${name}\\.before\\.png`) });
+  await open(page);
+  await open(second);
+  // What a page changes in its first second does not count as the work of a person.
+  await second.waitForTimeout(1000);
+  for (const name of ["draft", "cart"]) {
+    await field(page).setInputFiles([shot(`${name}.before.png`), shot(`${name}.after.png`, [dot])]);
+    await expect(before(page, name)).toBeVisible();
+    await expect(said(page)).toContainText("1 changed area");
+  }
+  await page.waitForTimeout(1200);
+  await field(second).setInputFiles([shot("menu.before.png"), shot("menu.after.png", [dot, { x: 300, y: 200, w: 20, h: 20 }])]);
+  await expect(said(second)).toContainText("2 changed areas");
+  await second.waitForTimeout(1200);
+  await page.close();
+  await second.close();
+
+  await later.clock.setSystemTime(Date.now() + 2 * 3_600_000);
+  await open(later);
+  await expect(before(later, "menu")).toBeVisible();
+  await expect(said(later)).toContainText("2 changed areas");
+  await expect(later.getByText("You also changed this in another tab. Here is the newer version.")).toBeVisible();
+  await shoot(later, "app-editor-two-tabs");
+  await later.getByRole("button", { name: "Show the other one" }).click();
+  await expect(before(later, "cart")).toBeVisible();
+  await expect(said(later)).toContainText("1 changed area");
+  await later.getByRole("button", { name: "Switch back" }).click();
+  await expect(before(later, "menu")).toBeVisible();
+  await expect(said(later)).toContainText("2 changed areas");
+  // The first two pictures belong to neither of them any more.
+  await later.goto("/privacy/");
+  await expect(later.locator(".saved")).toContainText("Saved now: 4 pictures with their zones and settings");
+  expect(problems.flat()).toEqual([]);
+});
+
 test("offers to align a picture that has slipped", async ({ page }) => {
   await open(page);
   await field(page).setInputFiles([shot("menu-old.png"), shot("menu-new.png", [], 3, 2)]);
@@ -262,7 +300,7 @@ test("lines up the rows below a banner that was added", async ({ page }) => {
 
 test.describe("on a later visit", () => {
   test.use({ serviceWorkers: "allow" });
-  test("compares beside the page, also without a connection", async ({ page, context }) => {
+  test("compares beside the page and makes a report, also without a connection", async ({ page, context }) => {
     await open(page);
     await page.waitForFunction(() => document.documentElement.dataset.offline === "ready", undefined, { timeout: 50_000 });
     await context.setOffline(true);
@@ -270,6 +308,14 @@ test.describe("on a later visit", () => {
     await expect(areas(page)).toHaveCount(6);
     // If the worker had not started, the page would have ended it and done the work itself.
     expect(page.workers()).toHaveLength(1);
+    await field(page).setInputFiles([shot("cart.before.png"), shot("cart.after.png", [dot])]);
+    await expect(said(page)).toContainText("600 of 120,000 pixels changed.");
+    const [download] = await Promise.all([page.waitForEvent("download"), choose(page, "More ways to export", "Download report")]);
+    const html = (await bytesOf(download)).toString();
+    expect(html).toContain("cart.before.png compared with cart.after.png.");
+    expect(html).toContain("data:image/webp;base64,");
+    // The typeface of the page is loaded for it from what the browser has kept.
+    expect(html).toContain("@font-face{");
   });
 });
 
@@ -327,6 +373,7 @@ for (const [where, shortage] of Object.entries(shortages)) {
     await expect(page.getByRole("heading", { name: "The comparison stopped" })).toBeVisible();
     await expect(page.getByText("The pictures need more memory than this browser gives. Close other tabs or use smaller pictures.")).toBeVisible();
     await expect(said(page)).toHaveText("There is no result.");
+    await expect(page.getByRole("button", { name: "Before tonight-1.4.png 1280 × 920 px" })).toBeVisible();
     await shoot(page, "app-editor-stopped");
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(said(page)).toContainText("6 changed areas");
@@ -351,6 +398,17 @@ test("takes one picture after the other, and says what is wrong with a file", as
   await page.getByRole("button", { name: "Swap before and after" }).click();
   await expect(page.getByRole("button", { name: /^Before second\.png/ })).toBeVisible();
   await expect(said(page)).toContainText("1 changed area");
+});
+
+test("ignores a change in the corner with a zone that ends where the picture ends", async ({ page }) => {
+  await open(page);
+  await field(page).setInputFiles([shot("logo.before.png"), shot("logo.after.png", [{ x: 0, y: 0, w: 30, h: 12 }])]);
+  await expect(said(page)).toContainText("1 changed area");
+  await areas(page).first().getByRole("button").first().click();
+  await page.keyboard.press("i");
+  await expect(said(page)).toContainText("0 changed areas");
+  const { data } = await dataOf(page);
+  expect(data).toMatchObject({ changedPixels: 0, ignoredZones: [{ x: 0, y: 0, width: 34, height: 16, changedPixels: 360 }] });
 });
 
 test("ignores a zone that was drawn with the mouse, and moves it with the keyboard", async ({ page }) => {

@@ -40,6 +40,12 @@ const german = {
   "Most changed first": "Größte Änderung zuerst",
 };
 
+/** The wall on the home page moves into order by itself. A picture should not catch it half-way. */
+async function wallAtRest(page: Page): Promise<void> {
+  await expect(page.locator(".wall-grid > li[data-changed]")).toHaveCount(24);
+  await page.waitForTimeout(500);
+}
+
 /** Words that are cut off: they need more room than their box has, and the box hides the rest. */
 const cut = (page: Page) =>
   page.evaluate(() =>
@@ -83,6 +89,7 @@ for (const [size, { width, height }] of Object.entries({ window: { width: 1280, 
     for (const [name, address, whole] of [["home", "/", true], ["editor", "/editor/", false], ["set", "/editor/?sample=set", false]] as const) {
       await page.goto(`${address}${address.includes("?") ? "&" : "?"}lang=de`);
       await settle(page, 900);
+      if (name === "home") await wallAtRest(page);
       await expect(page.locator("html")).toHaveAttribute("lang", "de");
       await expect(page.getByRole("button", { name: { home: "Alle sieben zeigen", editor: "PNG herunterladen", set: "Bericht herunterladen" }[name] })).toBeVisible();
       expect(await overflow(page), name).toEqual([]);
@@ -102,6 +109,7 @@ test("every page is mirrored in Arabic", async ({ page }) => {
       await page.goto(`${address}${address.includes("?") ? "&" : "?"}lang=ar`);
       await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
       await settle(page, 900);
+      if (name === "home") await wallAtRest(page);
       expect(await overflow(page), `${name} in a ${size}`).toEqual([]);
       await shoot(page, `app-arabic-${name}-${size}`, name !== "set");
     }

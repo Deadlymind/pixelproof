@@ -12,7 +12,7 @@ export function Crop({ composed, area }: { composed: Composed; area: Box }) {
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
-    const watcher = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: "300px" });
+    const watcher = new IntersectionObserver((entries) => setNear((now) => entries.at(-1)?.isIntersecting ?? now), { rootMargin: "300px" });
     const ruler = new ResizeObserver(() => setSize({ width: element.clientWidth, height: element.clientHeight }));
     watcher.observe(element);
     ruler.observe(element);

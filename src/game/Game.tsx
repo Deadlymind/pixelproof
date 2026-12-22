@@ -97,8 +97,8 @@ export function Game() {
   useEffect(() => {
     if (phase !== "playing" || !root.current) return;
     let seen = true;
-    const watcher = new IntersectionObserver(([entry]) => {
-      seen = entry.isIntersecting;
+    const watcher = new IntersectionObserver((entries) => {
+      seen = entries.at(-1)?.isIntersecting ?? seen;
     });
     watcher.observe(root.current);
     let last = performance.now();
@@ -282,7 +282,7 @@ export function Game() {
               {over ? "Play three more" : "Next round"}
             </button>
           ) : (
-            <button type="button" className="button" onClick={once(() => show(found))} disabled={phase === "wait"}>
+            <button type="button" className="button" onClick={once(() => show(found))} disabled={phase === "wait"} title={phase === "wait" ? t("Comparing…") : undefined}>
               Show all seven
             </button>
           )}

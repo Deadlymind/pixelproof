@@ -19,7 +19,7 @@ export type Outcome =
   | { state: "broken"; text: string };
 type Entry = { key: string; outcome: Outcome };
 
-const keyOf = (pair: Pair, { settings }: Work, language: string): string => JSON.stringify([pair.a?.id, pair.b?.id, pair.align, pair.zones.map(({ box }) => box), settings, pair.a?.scene ? language : ""]);
+const keyOf = (pair: Pair, { settings }: Work, language: string): string => JSON.stringify([pair.a?.id, pair.b?.id, pair.align, pair.zones.map(({ box }) => box), settings, pair.a?.scene || pair.b?.scene ? language : ""]);
 export const ratio = 640 / 460;
 
 /** A small picture of what changed. Of a very tall page it shows the part with the largest area. */

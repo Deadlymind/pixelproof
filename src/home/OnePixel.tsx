@@ -159,7 +159,7 @@ export function OnePixel() {
               Move it somewhere else
             </button>
           ) : (
-            <button type="button" className="button main" onClick={find} disabled={busy || !outcome}>
+            <button type="button" className="button main" onClick={find} disabled={busy || !outcome} title={busy || !outcome ? t("Comparing…") : undefined}>
               Find the shift
             </button>
           )}

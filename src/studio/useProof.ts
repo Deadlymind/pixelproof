@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Hint, Probe } from "../engine/bench";
 import { Engine } from "../engine/client";
 import type { Result } from "../engine/compare";
+import type { Size } from "../engine/frame";
 import type { Side } from "../engine/match";
 import type { Band } from "../engine/rows";
 import type { Composed } from "./compose";
@@ -26,6 +27,7 @@ export type Shown = {
 /** A side that could not be opened, or, without a side, a comparison that the browser gave up. */
 export type Trouble = { side: Side | null; text: string };
 export type Half = { side: Side; picture: Opened };
+export type Sizes = Record<Side, Size | null>;
 
 /**
  * Gives everything back that is in none of these places any more, and all of it
@@ -60,6 +62,8 @@ const closeBoth = ({ a, b }: Sources) => {
 type Proof = {
   shown: Shown | null;
   half: Half | null;
+  /** The sizes of the files that are open. */
+  sizes: Sizes | null;
   trouble: Trouble | null;
   /** Compares once more after the browser gave up. */
   retry: () => void;
@@ -228,6 +232,7 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
   return {
     shown: sources && !(sources.a && sources.b) ? null : shown,
     half: picture && sources ? { side: sources.a ? "a" : "b", picture } : null,
+    sizes: ready ? { a: sources.a, b: sources.b } : null,
     trouble,
     retry,
     hint: shown?.result.changed ? hint : null,

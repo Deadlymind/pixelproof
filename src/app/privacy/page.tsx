@@ -24,7 +24,7 @@ export default function Page() {
           <h2>What this browser keeps</h2>
           <ul>
             <li>
-              <strong>The last work</strong> <span>The pictures you opened, with their zones and settings, so that they are there when you come back. They are replaced by the next ones.</span>
+              <strong>The last work</strong> <span>The pictures you opened, with their zones and settings, so that they are there when you come back. They are replaced by the next ones. If you work in two tabs, both versions are kept.</span>
             </li>
             <li>
               <strong>Your choices</strong> <span>The language, and light or dark.</span>
