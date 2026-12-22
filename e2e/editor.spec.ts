@@ -189,9 +189,9 @@ test("finds the one box that changed between two files, and exports what it foun
   expect(problems).toEqual([]);
 });
 
-test("saves the view and the settings that belong together, however slow the engine is", async ({ page }) => {
-  // Every question reaches the worker late.
-  await page.addInitScript(() => {
+/** Every question reaches the worker late. */
+const slowly = (page: Page) =>
+  page.addInitScript(() => {
     const Real = window.Worker;
     window.Worker = class extends Real {
       postMessage(message: unknown, options?: unknown) {
@@ -199,6 +199,23 @@ test("saves the view and the settings that belong together, however slow the eng
       }
     };
   });
+
+test("keeps everything in its place when the result arrives", async ({ page }) => {
+  await slowly(page);
+  const places = () => Promise.all([".stage", ".viewbar", ".tabs"].map((name) => page.locator(name).boundingBox()));
+  for (const size of [{ width: 1280, height: 720 }, sizes.phone, { width: 375, height: 640 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/editor/");
+    await expect(said(page)).toHaveText("Comparing…");
+    await page.evaluate(() => document.fonts.ready);
+    const before = await places();
+    await expect(said(page)).toContainText("6 changed areas");
+    expect(await places(), `${size.width} wide`).toEqual(before);
+  }
+});
+
+test("saves the view and the settings that belong together, however slow the engine is", async ({ page }) => {
+  await slowly(page);
   await open(page);
   await field(page).setInputFiles([shot("cart.before.png"), shot("cart.after.png", [dot])]);
   await expect(said(page)).toContainText("1 changed area");

@@ -43,6 +43,8 @@ export const timeText = (ms: number, language: string): string => {
   return plural(whole, "Compared in {total} millisecond.", "Compared in {total} milliseconds.", { total: whole.toLocaleString(language) });
 };
 export const countText = (pixels: number, language: string): string => plural(pixels, "{total} changed pixel", "{total} changed pixels", { total: pixels.toLocaleString(language) });
+/** The same in few words, for a line under the number of areas. */
+export const inShort = (pixels: number, language: string): string => plural(pixels, "{total} pixel", "{total} pixels", { total: pixels.toLocaleString(language) });
 export const areasText = (result: Result): string => plural(result.areas.length + result.more, "{count} changed area", "{count} changed areas");
 export const sizeText = ({ w, h }: Pick<Box, "w" | "h">, language: string): string => t("{width} × {height} px", { width: w.toLocaleString(language), height: h.toLocaleString(language) });
 

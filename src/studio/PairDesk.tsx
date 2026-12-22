@@ -270,7 +270,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
       {ready && gap ? null : <ViewBar view={view} onView={(next) => onLook({ view: next })} split={split} blend={blend} onSplit={(value) => onLook({ split: value })} onBlend={(value) => onLook({ blend: value })} eye={eye} language={language} />}
 
       <aside className="panel" aria-label="Result" data-open={wanted ?? "auto"}>
-        <Verdict shown={shown} busy={busy} stopped={trouble !== null && !trouble.side} language={language} chosen={chosen} onStep={(direction) => stepArea(direction)} />
+        <Verdict shown={shown} busy={busy || !ready} stopped={trouble !== null && !trouble.side} language={language} chosen={chosen} onStep={(direction) => stepArea(direction)} />
         <Tabs
           label="Result"
           chosen={tab}

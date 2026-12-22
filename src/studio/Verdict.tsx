@@ -5,7 +5,7 @@ import { percent } from "../engine/compare";
 import { t } from "@/i18n";
 import { Figure } from "@/ui/Figure";
 import { Slide } from "@/ui/Slide";
-import { areasText, countText, pixelsText, sizeText, timeText, western } from "./exports";
+import { areasText, inShort, pixelsText, sizeText, timeText, western } from "./exports";
 import type { Shown } from "./useProof";
 
 type Props = {
@@ -34,7 +34,7 @@ export function Verdict({ shown, busy, stopped, language, chosen, onStep }: Prop
         {result?.compared ? (
           <>
             <strong>{areasText(result)}</strong> <span className="verdict-long">{pixelsText(result)}</span> <span className="verdict-long">{timeText(result.ms, language)}</span>
-            <span className="verdict-short">{countText(result.changed, language)}</span>
+            <span className="verdict-short">{inShort(result.changed, language)}</span>
           </>
         ) : result ? (
           t("Nothing is left to compare")
