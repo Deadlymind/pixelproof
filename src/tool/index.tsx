@@ -284,7 +284,7 @@ export default function PixelProof() {
   return (
     <Work
       title="Compare screenshots"
-      subtitle="Inspect a revision down to the pixel."
+      subtitle="Check the changes pixel by pixel."
       error={
         error || (src.length && !result ? "Unable to open this file." : "")
       }
@@ -343,7 +343,7 @@ export default function PixelProof() {
           <section
             ref={viewport}
             tabIndex={0}
-            aria-label="Comparison of image A and B"
+            aria-label="Comparison of images A and B"
             dir="ltr"
             className="proof-viewport"
             data-zoom={zoom}
@@ -356,7 +356,7 @@ export default function PixelProof() {
               <canvas
                 ref={out}
                 translate="no"
-                aria-label={t("Comparison of image A and B")}
+                aria-label={t("Comparison of images A and B")}
                 style={{
                   cursor: movable ? "ew-resize" : "crosshair",
                   touchAction: movable && !zoom ? "pan-y" : "auto",
@@ -603,8 +603,8 @@ export default function PixelProof() {
             <Download size={15} /> Export JSON
           </button>
           <p className="bench-tip">
-            Drop or paste a pair of images. Large files scale to 3,200 px on the
-            long edge.
+            Drop or paste two images here. Large images are scaled down to
+            3,200 px on the longer side.
           </p>
         </aside>
       </div>

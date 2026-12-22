@@ -156,9 +156,10 @@ export async function png(canvas: HTMLCanvasElement, name: string) {
   save(blob, name + ".png");
 }
 export const images = "image/png,image/jpeg,image/webp";
+const imageRequirements = "Choose a PNG, JPG or WebP file up to 32 MB.";
 export async function imageFile(file: File, limit = 2600) {
   if (!images.split(",").includes(file.type) || file.size > 32e6)
-    throw Error("Use a PNG, JPG or WebP under 32 MB.");
+    throw Error(imageRequirements);
   const image = await createImageBitmap(file).catch(() => {
     throw Error("Unable to open this file.");
   });
@@ -222,7 +223,7 @@ export function Tabs({
   );
 }
 export function describe(e: unknown) {
-  if (e instanceof Error && e.message === "Use a PNG, JPG or WebP under 32 MB.")
+  if (e instanceof Error && e.message === imageRequirements)
     return e.message;
   return "Unable to open this file.";
 }

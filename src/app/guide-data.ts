@@ -7,7 +7,7 @@ export const guide = {
     "Drag the divider, then switch to Difference or Mask to isolate changes.",
     "Adjust tolerance to ignore minor changes and export the current view.",
   ],
-  question: "How do different image sizes compare?",
+  question: "How are images of different sizes compared?",
   answer:
-    "Both images align at the top left on white by default. You can centre them or switch to black. Large images scale to a maximum long edge of 3,200 pixels.",
+    "By default, the images line up at the top left on a white background. You can centre them or choose a black background. Large images are scaled down so the longer side is at most 3,200 pixels.",
 } as const;
