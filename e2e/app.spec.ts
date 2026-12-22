@@ -37,7 +37,7 @@ test.describe("spot the difference", () => {
     await shoot(page, "app-game-playing");
     // A double click shows the answer and does not run on into the next round, whose button is in the same place.
     await page.getByRole("button", { name: "Show all seven" }).dblclick();
-    await expect(said).toHaveText(/^You found 2 of 7 in 0:\d\d\. The engine found all 7 in \d+ milliseconds\.$/);
+    await expect(said).toHaveText(/^You found 2 of 7 in 0:\d\d\. The engine found all 7 in [\d,]+ milliseconds\.$/);
     for (const { says } of changes) await expect(page.getByRole("listitem").filter({ hasText: says })).toBeVisible();
     await page.waitForTimeout(600);
     await shoot(page, "app-game-shown");
@@ -72,7 +72,7 @@ test.describe("spot the difference", () => {
       at.y = Math.max(4, await go("ArrowDown", "ArrowUp", at.y, change.at[1]));
       await page.keyboard.press("Enter");
     }
-    await expect(said).toHaveText(/^You found all 7 in \d+:\d\d\. The engine took \d+ milliseconds\.$/);
+    await expect(said).toHaveText(/^You found all 7 in \d+:\d\d\. The engine took [\d,]+ milliseconds\.$/);
     // The next round goes on at the later picture. Another press of Enter marks a spot there and does not give the round away.
     await page.getByRole("button", { name: "Next round" }).focus();
     await page.keyboard.press("Enter");
@@ -127,6 +127,28 @@ test.describe("spot the difference", () => {
     }
   });
 
+  test("lies beside each other on a phone that lies on its side", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    const changes = await deal(page, { scene: 2, seed: 31 });
+    const [first, last] = [page.locator(".picture").first(), page.locator(".picture").last()];
+    await first.evaluate((picture) => window.scrollBy({ top: picture.getBoundingClientRect().top - 2, behavior: "instant" }));
+    await last.getByRole("button").tap({ position: await spot(last, changes[0].at) });
+    await expect(page.getByRole("status").first()).toHaveText(`${changes[0].says}. 6 to go.`);
+    await page.waitForTimeout(300);
+    await shoot(page, "app-game-side");
+    const [one, two] = [await first.boundingBox(), await last.boundingBox()];
+    expect(one?.y).toBe(two?.y);
+    expect(one?.width ?? 0).toBeGreaterThan(380);
+    expect((one?.y ?? 0) + (one?.height ?? 0)).toBeLessThanOrEqual(390);
+    // The whole page, to look at.
+    await expect(page.locator(".wall-grid > li[data-changed]")).toHaveCount(24);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(600);
+    await shoot(page, "app-home-side", true);
+    await context.close();
+  });
+
   test("deals rounds with exactly seven areas", async ({ page }) => {
     for (let seed = 1; seed <= 9; seed += 1) {
       const wanted = { scene: seed % 3, seed: seed * 977 };
@@ -172,7 +194,7 @@ test.describe("the rest of the home page", () => {
     await page.waitForTimeout(300);
     await shoot(page, "app-pixel");
     await pixel.getByRole("button", { name: "Find the shift" }).click();
-    await expect(pixel.getByRole("status")).toHaveText(/^The two screens lie exactly on each other\. Found in \d+ milliseconds\.$/);
+    await expect(pixel.getByRole("status")).toHaveText(/^The two screens lie exactly on each other\. Found in [\d,]+ milliseconds?\.$/);
     await expect(pixel.locator("strong")).toHaveText("0");
     await pixel.getByRole("button", { name: "Move it somewhere else" }).click();
     await expect(pixel.locator("strong")).not.toHaveText("0");
@@ -186,7 +208,7 @@ test.describe("the rest of the home page", () => {
     const grid = page.locator(".wall");
     await grid.scrollIntoViewIfNeeded();
     await page.mouse.wheel(0, 400);
-    await expect(grid.getByRole("status")).toHaveText(/^24 pairs compared, 9 changed, 15 identical, \d+ milliseconds\.$/);
+    await expect(grid.getByRole("status")).toHaveText(/^24 pairs compared, 9 changed, 15 identical, [\d,]+ milliseconds\.$/);
     await expect(grid.getByRole("listitem").first()).toHaveAttribute("data-changed", "true");
     await expect(grid.getByRole("listitem").nth(8)).toHaveAttribute("data-changed", "true");
     await expect(grid.getByRole("listitem").nth(9)).toHaveAttribute("data-changed", "false");

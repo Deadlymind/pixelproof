@@ -60,8 +60,8 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
   const { view, split, blend, marks } = look;
   const [eye] = useState(() => new Eye());
   const [tab, setTab] = useState<TabName>("areas");
-  // Beside the picture the list is always open. On a phone it starts closed and leaves all the room to the picture.
-  const beside = useMedia("(min-width: 900px)", true);
+  // Beside the picture the list is always open. On a phone it starts closed and leaves all the room to the picture, until the phone is turned on its side.
+  const beside = useMedia("(min-width: 900px), (min-width: 600px) and (max-height: 500px)", true);
   const [wanted, setWanted] = useState(false);
   const sheet = beside || wanted;
   const [held, setHeld] = useState(false);

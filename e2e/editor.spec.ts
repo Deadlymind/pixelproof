@@ -604,7 +604,7 @@ test("compares a set of files, opens one pair and comes back", async ({ page }) 
   await field(page).setInputFiles([...set(), shot("extra.after.png"), shot("cart-diff.png")]);
   const status = page.locator(".overview").getByRole("status").first();
   await expect(status).toContainText("2 of 4 pictures changed");
-  await expect(status).toContainText(/Compared in \d+ milliseconds\./);
+  await expect(status).toContainText(/Compared in [\d,]+ milliseconds?\./);
   const tiles = page.locator(".tiles > li");
   await expect(tiles).toHaveCount(4);
   await expect(tiles.first()).toContainText("menu");
@@ -992,6 +992,53 @@ test("leaves the room to the picture on a small phone", async ({ browser }) => {
     expect((bar?.y ?? 0) + (bar?.height ?? 0), `${height} high`).toBeLessThan(height + 0.5);
   }
   await shoot(page, "app-editor-lowest");
+  await context.close();
+});
+
+test("turns with the phone: what was found stands beside the picture then", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  const problems = watch(page);
+  for (const [width, height] of [[667, 375], [932, 430], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await expect(said(page)).toContainText("5 changed areas");
+    await page.waitForTimeout(300);
+    expect(await overflow(page), `${width} wide`).toEqual([]);
+    for (const part of [".tools", ".stage", ".viewbar", ".verdict", ".tabs"]) await expect(page.locator(part), `${width} wide: ${part}`).toBeInViewport({ ratio: 1 });
+    // Only the header, the names and the views take something from its height.
+    expect((await page.locator(".stage").boundingBox())?.height ?? 0, `${width} wide`).toBeGreaterThan(height - 146);
+    await shoot(page, `app-editor-side-${width}`);
+  }
+  // The list is open without being asked for, and stays.
+  await areas(page).nth(1).getByRole("button").first().tap();
+  await expect(page.locator(".verdict-area")).toContainText("Area 2 of 5");
+  await expect(page.locator(".sheet")).toBeVisible();
+  await page.waitForTimeout(700);
+  await shoot(page, "app-editor-side-area");
+  await page.getByRole("tab", { name: "Settings" }).tap();
+  await expect(page.getByRole("heading", { name: "What counts" })).toBeInViewport();
+  await page.getByRole("radio", { name: "Blend" }).check();
+  await expect(page.getByRole("slider", { name: "Blend position" })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".viewbar")).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(300);
+  await shoot(page, "app-editor-side-settings");
+  await open(page, "/editor/?sample=set");
+  await expect(page.locator(".tiles > li")).toHaveCount(24);
+  await expect(page.getByRole("button", { name: "Download report" })).toBeInViewport({ ratio: 1 });
+  expect(await overflow(page)).toEqual([]);
+  await shoot(page, "app-set-side");
+  await page.locator(".tiles > li").first().getByRole("button").first().tap();
+  await expect(page.getByRole("button", { name: "Next pair" })).toBeInViewport({ ratio: 1 });
+  await expect(said(page)).toContainText(/changed area/);
+  await page.waitForTimeout(300);
+  expect(await overflow(page)).toEqual([]);
+  await shoot(page, "app-set-pair-side");
+  await choose(page, "Open", "New comparison");
+  await expect(page.getByRole("button", { name: "Choose the later picture" })).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(300);
+  await shoot(page, "app-editor-side-empty");
+  expect(problems).toEqual([]);
   await context.close();
 });
 

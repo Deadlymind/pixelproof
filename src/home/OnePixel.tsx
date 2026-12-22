@@ -151,7 +151,7 @@ export function OnePixel() {
           ) : null}
         </p>
         <p role="status" data-user-content="">
-          {place} {search?.shift && aligned ? t("Found in {ms} milliseconds.", { ms: search.ms }) : ""}
+          {place} {search?.shift && aligned ? plural(search.ms, "Found in {total} millisecond.", "Found in {total} milliseconds.", { total: search.ms.toLocaleString(language) }) : ""}
         </p>
         <div className="pixel-actions">
           {aligned ? (

@@ -364,6 +364,10 @@ img {
   font-variant-numeric: tabular-nums;
   appearance: textfield;
 }
+/* The ring leaves the unit beside the field alone */
+:is(.slide-number, .field) input:focus-visible {
+  outline-offset: 0;
+}
 .slide-number input::-webkit-inner-spin-button {
   display: none;
 }
@@ -723,6 +727,12 @@ input[type="radio"]:checked {
   }
   .foot a {
     padding-block: 10px;
+  }
+}
+/* A phone on its side has little height to give away */
+@media (max-height: 500px) {
+  :root {
+    --head: 48px;
   }
 }
 /* Letters that join must not be squeezed, and tall scripts need their lines */

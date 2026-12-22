@@ -63,15 +63,24 @@ const cut = (page: Page) =>
       .map((element) => element.textContent?.slice(0, 60)),
   );
 
-/** Words that go on in the next line, on buttons, labels and headings, and large figures that do. */
+/** Words that go on in the next line or stick out at the side, on buttons, labels and headings, and large figures that do. */
 const broken = (page: Page) =>
   page.evaluate(() => {
     const found: string[] = [];
+    /** Whether a part of the element cuts off its words by itself, or hides them. */
+    const cuts = (from: Element | null, element: Element) => {
+      for (let part = from; part; part = part === element ? null : part.parentElement) {
+        const { clipPath, overflowX } = getComputedStyle(part);
+        if (clipPath !== "none" || overflowX !== "visible") return true;
+      }
+      return false;
+    };
     for (const element of document.querySelectorAll<HTMLElement>("main :is(h1, h2, h3, button, label, .button, .figure)")) {
       // Names that are only read aloud.
       if (element.offsetWidth < 2) continue;
       const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       const parts: DOMRect[] = [];
+      const edge = element.getBoundingClientRect();
       for (let node = texts.nextNode(); node; node = texts.nextNode()) {
         if (node.parentElement?.closest(".unseen")) continue;
         for (const word of (node.nodeValue ?? "").matchAll(/\S+/g)) {
@@ -81,6 +90,7 @@ const broken = (page: Page) =>
           const boxes = [...range.getClientRects()].filter((box) => box.width > 1);
           const tops = boxes.map((box) => box.top);
           if (tops.length && Math.max(...tops) - Math.min(...tops) > 4) found.push(word[0]);
+          if (boxes.some((box) => box.left < edge.left - 1 || box.right > edge.right + 1) && !cuts(node.parentElement, element)) found.push(`${word[0]} sticks out`);
           parts.push(...boxes);
         }
       }

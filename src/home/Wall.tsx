@@ -19,7 +19,7 @@ const filesOf = (index: number) =>
 const pixelsOf = (canvas: HTMLCanvasElement) => canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
 
 export function Wall() {
-  useLocale();
+  const language = useLocale();
   const root = useRef<HTMLElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -71,7 +71,7 @@ export function Wall() {
 
   const judged = results.map(plainly);
   const count = (state: State) => judged.filter((one) => stateOf(one) === state).length;
-  const figures = { changed: count("changed"), within: count("within"), same: count("same"), ms: Math.max(1, Math.round(results.reduce((sum, { ms }) => sum + ms, 0))) };
+  const figures = { changed: count("changed"), within: count("within"), same: count("same"), ms: Math.max(1, Math.round(results.reduce((sum, { ms }) => sum + ms, 0))).toLocaleString(language) };
   const sum = figures.within ? t("{changed} changed, {within} within the tolerance, {same} identical, {ms} milliseconds.", figures) : t("{changed} changed, {same} identical, {ms} milliseconds.", figures);
   const all = results.length === wall.length;
   return (

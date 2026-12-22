@@ -226,11 +226,11 @@ export function Game() {
     if (said === "shown" && last) {
       if (over) {
         const sum = (key: keyof Score) => scores.reduce((total, score) => total + score[key], 0);
-        return t("Three rounds: you found {found} of 21 in {time}. The engine needed {ms} milliseconds.", { found: sum("found"), time: clock(sum("seconds")), ms: sum("ms") });
+        return t("Three rounds: you found {found} of 21 in {time}. The engine needed {ms} milliseconds.", { found: sum("found"), time: clock(sum("seconds")), ms: sum("ms").toLocaleString(language) });
       }
-      if (!last.found) return t("The engine found all 7 in {ms} milliseconds. The next round is yours.", { ms: last.ms });
-      if (last.found === goal) return t("You found all 7 in {time}. The engine took {ms} milliseconds.", { time: clock(last.seconds), ms: last.ms });
-      return t("You found {found} of 7 in {time}. The engine found all 7 in {ms} milliseconds.", { found: last.found, time: clock(last.seconds), ms: last.ms });
+      if (!last.found) return t("The engine found all 7 in {ms} milliseconds. The next round is yours.", { ms: last.ms.toLocaleString(language) });
+      if (last.found === goal) return t("You found all 7 in {time}. The engine took {ms} milliseconds.", { time: clock(last.seconds), ms: last.ms.toLocaleString(language) });
+      return t("You found {found} of 7 in {time}. The engine found all 7 in {ms} milliseconds.", { found: last.found, time: clock(last.seconds), ms: last.ms.toLocaleString(language) });
     }
     return t("Tap what changed. The clock starts with your first move.");
   };

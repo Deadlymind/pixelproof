@@ -344,6 +344,17 @@
     grid-row: auto;
   }
 }
+/* On a phone that lies on its side a picture is never higher than the window */
+@media (max-width: 900px) and (max-height: 500px) {
+  .ways-picture,
+  .pixel-pictures {
+    width: min(100%, (100svh - 20px) * 1.3913);
+    margin-inline: 0;
+  }
+  .pixel-picture {
+    margin-inline: 0;
+  }
+}
 @media (max-width: 900px) and (hover: none) and (pointer: coarse) {
   .pixel-note {
     display: block;
