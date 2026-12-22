@@ -1,7 +1,7 @@
 // Files that leave the workspace. Everything is made here, in the browser.
 import { locale, plural, rtl, t } from "@/i18n";
 import { Engine } from "../engine/client";
-import { percent, type Result } from "../engine/compare";
+import { percent, type Result, shareOf } from "../engine/compare";
 import type { Box } from "../engine/diff";
 import { drawPlain, type Fields } from "./draw";
 import { htmlReport, type Page } from "./html";
@@ -32,6 +32,9 @@ export function viewPicture(shown: Shown, view: View, share: number, marks: bool
   return blobOf(canvas);
 }
 
+/** Digits that the typeface of the large figures has, for every language. */
+export const western = (language: string): string => `${language}-u-nu-latn`;
+export const countText = (pixels: number, language: string): string => plural(pixels, "{total} changed pixel", "{total} changed pixels", { total: pixels.toLocaleString(language) });
 export const areasText = (result: Result): string => plural(result.areas.length + result.more, "{count} changed area", "{count} changed areas");
 export const sizeText = ({ w, h }: Pick<Box, "w" | "h">, language: string): string => t("{width} × {height} px", { width: w.toLocaleString(language), height: h.toLocaleString(language) });
 
@@ -108,7 +111,8 @@ export async function reportPage(work: Work, tell: (done: number, all: number) =
   const language = locale();
   const engine = new Engine();
   const whole = work.pairs.filter(isWhole);
-  const found: { page: Page["pairs"][number]; changed: number }[] = [];
+  const found: Page["pairs"][number][] = [];
+  let figure = "";
   const same: string[] = [];
   const broken: string[] = [];
   try {
@@ -129,16 +133,18 @@ export async function reportPage(work: Work, tell: (done: number, all: number) =
           const page = {
             name: pair.name,
             share: percent(result.changed, result.compared, language),
+            part: shareOf(result) / 100,
             figures: `${areasText(result)}. ${pixelsText(result)}`,
             width: result.width,
             height: result.height,
-            areas: result.areas,
+            areas: result.areas.map((box) => ({ box, size: sizeText(box, language), more: `${countText(box.pixels, language)}, ${t("X {x}, Y {y}", { x: box.x.toLocaleString(language), y: box.y.toLocaleString(language) })}` })),
             zones: pair.zones.map(({ box }) => box),
             before: await shot(composed.a),
             after: await shot(composed.b),
             difference: await shot(painted ?? composed.b),
           };
-          found.push({ page, changed: result.changed / Math.max(1, result.compared) });
+          found.push(page);
+          if (whole.length === 1) figure = percent(result.changed, result.compared, western(language));
         }
         release(composed);
       } catch {
@@ -149,7 +155,7 @@ export async function reportPage(work: Work, tell: (done: number, all: number) =
     engine.close();
   }
   tell(whole.length, whole.length);
-  const pairs = found.sort((one, two) => two.changed - one.changed).map(({ page }) => page);
+  const pairs = found.sort((one, two) => two.part - one.part);
   const title = whole.length > 1 ? setTitle(pairs.length, whole.length) : (pairs[0]?.name ?? "");
   const date = new Date().toLocaleDateString(language, { dateStyle: "long" });
   return new Blob(
@@ -158,14 +164,15 @@ export async function reportPage(work: Work, tell: (done: number, all: number) =
         language,
         rtl: rtl(),
         title,
-        lead: t("Compared on {date}. Drag the slider to go from before to after. Numbered frames mark what changed.", { date }),
+        figure: figure || String(pairs.length),
+        lead: t("Compared on {date}. Drag the edge on a picture to go from before to after. The numbered frames mark what changed.", { date }),
         pairs,
         lists: [
           { title: t("Identical"), names: same },
           { title: t("Without a partner"), names: work.loose.map(({ path }) => path) },
           { title: t("Not compared"), names: broken },
         ],
-        words: { before: t("Before"), after: t("After"), split: t("Split"), difference: t("Difference"), position: t("Split position"), settings: t("Settings"), settingsText: settingsText(work.settings), made: t("Made with") },
+        words: { before: t("Before"), after: t("After"), split: t("Split"), difference: t("Difference"), view: t("View"), position: t("Split position"), areas: t("Areas"), settings: t("Settings"), settingsText: settingsText(work.settings), made: t("Made with") },
       }),
     ],
     { type: "text/html" },

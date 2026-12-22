@@ -14,6 +14,8 @@ export class Eye {
   whole = true;
   private readonly followers = new Set<() => void>();
   private flight = 0;
+  /** Where a flight is going. It is worked out again when the window changes on the way. */
+  private goal: (() => Camera) | null = null;
 
   readonly subscribe = (follow: () => void): (() => void) => {
     this.followers.add(follow);
@@ -29,6 +31,7 @@ export class Eye {
 
   private stop(): void {
     cancelAnimationFrame(this.flight);
+    this.goal = null;
   }
 
   /** Tells the eye how large the window or the picture has become. */
@@ -37,6 +40,7 @@ export class Eye {
     const next = { picture: change.picture ?? picture, room: change.room ?? room };
     const same = (a: Size, b: Size) => a.width === b.width && a.height === b.height;
     if (same(next.picture, picture) && same(next.room, room)) return;
+    const goal = same(next.picture, picture) ? this.goal : null;
     this.stop();
     if (!same(next.picture, picture)) this.whole = true;
     // What was in the middle of the window stays there.
@@ -44,20 +48,24 @@ export class Eye {
     const moved = { zoom, x: x + (next.room.width - room.width) / 2, y: y + (next.room.height - room.height) / 2 };
     this.picture = next.picture;
     this.room = next.room;
-    this.put(this.whole ? fit(this.picture, this.room) : hold(moved, this.picture, this.room));
+    this.put(this.whole && !goal ? fit(this.picture, this.room) : hold(moved, this.picture, this.room));
+    if (goal) this.fly(goal);
   }
 
-  private fly(to: Camera, time = 260): void {
+  private fly(goal: () => Camera, time = 260): void {
     this.stop();
     const from = this.camera;
+    const to = goal();
     if (calm() || (Math.abs(to.zoom - from.zoom) < 1e-4 && Math.hypot(to.x - from.x, to.y - from.y) < 1)) {
       this.put(to);
       return;
     }
+    this.goal = goal;
     const start = performance.now();
     const turn = (now: number) => {
       const part = Math.min(1, Math.max(0, (now - start) / time));
       if (part === 1) {
+        this.goal = null;
         this.put(to);
         return;
       }
@@ -69,24 +77,25 @@ export class Eye {
 
   fit(): void {
     this.whole = true;
-    this.fly(fit(this.picture, this.room));
+    this.fly(() => fit(this.picture, this.room));
   }
 
   /** Goes to one area. */
   look(box: Box): void {
-    const to = lookAt(box, this.picture, this.room);
-    this.whole = to.zoom === fit(this.picture, this.room).zoom;
+    const to = () => lookAt(box, this.picture, this.room);
+    this.whole = to().zoom === fit(this.picture, this.room).zoom;
     this.fly(to);
   }
 
   /** Zooms around a point of the window, by default its middle. */
   zoom(to: number, at: Point = { x: this.room.width / 2, y: this.room.height / 2 }, smooth = false): void {
     this.whole = false;
-    const next = zoomAt(this.camera, to, at, this.picture, this.room);
+    const from = this.camera;
+    const next = () => zoomAt(from, to, at, this.picture, this.room);
     if (smooth) this.fly(next, 160);
     else {
       this.stop();
-      this.put(next);
+      this.put(next());
     }
   }
 

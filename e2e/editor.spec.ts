@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { type Download, expect, type Locator, type Page, test } from "@playwright/test";
 import { png, type Sample } from "./samples";
-import { overflow, settle, shoot, sizes, watch } from "./site";
+import { overflow, report, settle, shoot, sizes, watch } from "./site";
 
 type Colour = [number, number, number, number];
 type Box = { x: number; y: number; w: number; h: number };
@@ -112,6 +112,13 @@ test("shows the pair in every view", async ({ page }) => {
   await expect(page.getByRole("spinbutton", { name: "Split position" })).toHaveValue("25");
   await page.getByRole("tab", { name: "Settings" }).click();
   await shoot(page, "app-editor-settings");
+  // Space turns a switch, although it shows the earlier picture everywhere else.
+  const edges = page.getByRole("checkbox", { name: "Ignore soft edges" });
+  await edges.focus();
+  await page.keyboard.press("Space");
+  await expect(edges).not.toBeChecked();
+  await page.keyboard.press("Space");
+  await expect(edges).toBeChecked();
   await page.getByRole("slider", { name: "Join areas closer than" }).fill("120");
   await expect(said(page)).toContainText(/^[2-5] changed areas/);
   await page.getByRole("button", { name: "Back to the usual settings" }).click();
@@ -261,6 +268,15 @@ test("ignores a zone that was drawn with the mouse, and moves it with the keyboa
   await expect(said(page)).toContainText("2 changed areas");
   await page.keyboard.press("Delete");
   await expect(page.locator(".zone-list > li")).toHaveCount(0);
+  // Without a pointer a zone appears in the middle, ready for the arrow keys.
+  await page.getByRole("button", { name: "Draw a zone" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".zone-list > li")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Ignored zone 1/ })).toBeFocused();
+  await page.getByRole("button", { name: "Remove zone 1" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".zone-list > li")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Draw a zone" })).toBeFocused();
   // Drawing can be called off again.
   await page.getByRole("button", { name: "Draw a zone" }).click();
   await page.getByRole("button", { name: "Cancel" }).click();
@@ -326,10 +342,16 @@ test("compares a set of files, opens one pair and comes back", async ({ page }) 
 
   await tiles.first().getByRole("button").click();
   await expect(said(page)).toContainText("1 changed area");
-  await expect(page.locator(".set-way")).toContainText("3 of 4");
+  // From here on in the order of the overview: what changed most comes first.
+  await expect(page.locator(".set-way")).toContainText("1 of 4");
   await page.keyboard.press("Shift+N");
-  await expect(page.getByRole("button", { name: /^Before profile\.before\.png/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Before cart\.before\.png/ })).toBeVisible();
+  await expect(said(page)).toContainText("1 changed area");
+  await page.keyboard.press("Shift+N");
+  await expect(page.getByRole("button", { name: /^Before home\.before\.png/ })).toBeVisible();
   await expect(said(page)).toContainText("0 changed areas");
+  await page.getByRole("button", { name: "Previous pair" }).click();
+  await expect(page.locator(".set-way")).toContainText("2 of 4");
   await page.goBack();
   await expect(tiles).toHaveCount(4);
 
@@ -345,7 +367,19 @@ test("compares a set of files, opens one pair and comes back", async ({ page }) 
   await expect(reader.locator("article").first()).toContainText("menu");
   await reader.locator("article").first().getByLabel("Difference").check();
   await expect(reader.locator("article").first().locator(".difference")).toBeVisible();
+  // The edge on the second picture moves with the keyboard and with the mouse.
+  const second = reader.locator("article").nth(1);
+  const edge = () => second.locator(".stage").evaluate((stage) => Number(getComputedStyle(stage).getPropertyValue("--at")));
+  await second.getByRole("slider", { name: "Split position" }).press("Home");
+  expect(await edge()).toBe(0);
+  const pair = await second.locator(".pair").boundingBox();
+  if (!pair) throw new Error("There is no picture in the report.");
+  await second.getByRole("slider", { name: "Split position" }).click({ position: { x: pair.width * 0.3, y: 60 } });
+  expect(await edge()).toBeCloseTo(0.3, 1);
   await shoot(reader, "app-report", true);
+  await reader.setViewportSize(sizes.phone);
+  expect(await overflow(reader)).toEqual([]);
+  await shoot(reader, "app-report-phone", true);
   expect(readerProblems).toEqual([]);
   await reader.close();
 
@@ -382,6 +416,42 @@ test("opens the wall of the home page as a set", async ({ page }) => {
   await expect(said(page)).toContainText("1 changed area");
   await page.waitForTimeout(400);
   await shoot(page, "app-set-pair");
+  // Only what changed, and from far down the page: the pair starts at the top, and the way back ends where it began.
+  await page.getByRole("button", { name: "All pairs" }).click();
+  await page.getByText("Changed 9").click();
+  await expect(page.locator(".tiles > li")).toHaveCount(9);
+  await page.setViewportSize({ width: 1000, height: 500 });
+  await page.locator(".tiles button").last().scrollIntoViewIfNeeded();
+  const from = await page.evaluate(() => window.scrollY);
+  expect(from).toBeGreaterThan(100);
+  await page.locator(".tiles button").last().click();
+  await expect(page.locator(".set-way")).toContainText("9 of 9");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page.locator(".tiles > li")).toHaveCount(9);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - from)).toBeLessThan(4);
+});
+
+test("lets the page breathe while a large pair is compared", async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  // Nine million pixels each, with one box of a difference.
+  const large = (name: string, boxes: readonly Box[]) => png(3000, 3000, (x, y) => (boxes.some((box) => within(box, x, y)) ? [214, 0, 108, 255] : [(x >> 4) & 255, (y >> 4) & 255, ((x >> 7) ^ (y >> 7)) & 1 ? 220 : 90, 255]), name);
+  const files = [large("wall-old.png", []), large("wall-new.png", [{ x: 2000, y: 1500, w: 200, h: 100 }])];
+  await page.evaluate(() => {
+    const beat = { last: performance.now(), longest: 0 };
+    Object.assign(window, { beat });
+    setInterval(() => {
+      const now = performance.now();
+      beat.longest = Math.max(beat.longest, now - beat.last);
+      beat.last = now;
+    }, 8);
+  });
+  await field(page).setInputFiles(files);
+  await expect(said(page)).toContainText("20,000 of 9,000,000 pixels changed.", { timeout: 60_000 });
+  const longest = await page.evaluate(() => (window as unknown as { beat: { longest: number } }).beat.longest);
+  report("large-pair", { longest: Math.round(longest), said: await said(page).textContent() });
+  expect(longest).toBeLessThan(1500);
 });
 
 test("works on a phone", async ({ browser }) => {
@@ -394,8 +464,13 @@ test("works on a phone", async ({ browser }) => {
   await shoot(page, "app-editor-phone");
   const save = page.getByRole("button", { name: "Download PNG" });
   await expect(save).toBeInViewport();
+  const zoom = page.locator(".zoom-now > span");
+  const whole = Number.parseInt((await zoom.textContent()) ?? "", 10);
   await areas(page).nth(1).getByRole("button").tap();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(700);
+  // The picture goes to the area, and the list to its row.
+  expect(Number.parseInt((await zoom.textContent()) ?? "", 10)).toBeGreaterThan(whole * 2);
+  await expect(areas(page).nth(1).getByRole("button", { name: "Ignore this area" })).toBeInViewport();
   await shoot(page, "app-editor-phone-area");
   // The tab that is open closes the sheet and leaves its room to the picture.
   const before = await page.locator(".stage").boundingBox();
@@ -413,7 +488,11 @@ test("works on a phone", async ({ browser }) => {
   await expect(save).toBeInViewport();
   const [download] = await Promise.all([page.waitForEvent("download"), save.tap()]);
   expect(download.suggestedFilename()).toBe("tonight-difference.png");
+  // The message about it leaves the bar at the thumb free.
+  await expect(page.getByText("Saved tonight-difference.png")).toBeVisible();
+  await shoot(page, "app-editor-phone-saved");
   await page.getByRole("button", { name: "More ways to export" }).tap();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.waitForTimeout(200);
   await shoot(page, "app-editor-phone-menu");
   await page.keyboard.press("Escape");
@@ -464,6 +543,12 @@ test("reads from right to left and in long words", async ({ page }) => {
     await page.waitForFunction((wanted) => document.documentElement.lang === wanted, language);
     await settle(page);
     await expect(areas(page)).toHaveCount(6);
+    // The round button between the two pictures covers none of their words.
+    const button = await page.locator(".swap").boundingBox();
+    for (const word of await page.locator(".slot strong, .slot-name").all()) {
+      const box = await word.boundingBox();
+      expect(!button || !box || box.x + box.width <= button.x || box.x >= button.x + button.width, language).toBe(true);
+    }
     await shoot(page, `app-editor-${language}`);
   }
 });

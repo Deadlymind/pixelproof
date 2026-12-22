@@ -37,6 +37,8 @@ async function walk(entry: FileSystemEntry, found: Found[]): Promise<void> {
 /** Everything that was dropped, with the contents of folders. Call it during the drop: the list is empty a moment later. */
 export function fromDrop(data: DataTransfer): Promise<Found[]> {
   const entries = entriesOf(data);
+  // A picture that is dragged over from another page has no entry of its own.
+  if (!entries.length) return Promise.resolve(fromField([...data.files]));
   const found: Found[] = [];
   return entries.reduce((before, entry) => before.then(() => walk(entry, found)), Promise.resolve()).then(() => found);
 }

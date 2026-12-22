@@ -1,23 +1,27 @@
 // The report as one HTML file: everything is inside it, so it opens anywhere,
 // also without a connection, and can be attached to a ticket.
-import type { Area } from "../engine/areas";
 import type { Box } from "../engine/diff";
+import { squares } from "./squares";
 
 export type Page = {
   /** The language code and direction of the texts. */
   language: string;
   rtl: boolean;
   title: string;
-  /** One or two sentences under the title. */
+  /** The one large figure, in western digits: how many pictures changed, or how much of the only one. */
+  figure: string;
+  /** One or two sentences beside the title. */
   lead: string;
   pairs: readonly {
     name: string;
     share: string;
-    /** "6 areas, 14,604 pixels" */
+    /** The share as a number from 0 to 1, for the bar. */
+    part: number;
+    /** "6 changed areas. 5,243 of 1,173,760 pixels changed." */
     figures: string;
     width: number;
     height: number;
-    areas: readonly Area[];
+    areas: readonly { box: Box; size: string; more: string }[];
     zones: readonly Box[];
     /** Addresses of the pictures, as data. */
     before: string;
@@ -26,79 +30,109 @@ export type Page = {
   }[];
   /** Lists of names under a heading: identical, not compared, without a partner. */
   lists: readonly { title: string; names: readonly string[] }[];
-  words: { before: string; after: string; split: string; difference: string; position: string; settings: string; settingsText: string; made: string };
+  words: { before: string; after: string; split: string; difference: string; view: string; position: string; areas: string; settings: string; settingsText: string; made: string };
 };
 
 export const forHtml = (text: string): string => text.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
 
 const style = `
-:root{color-scheme:light}
+:root{color-scheme:light;--side:clamp(16px,4vw,56px)}
 *{box-sizing:border-box}
 body{margin:0;background:#eceef1;color:#15151a;font:16px/1.5 "Host Grotesk","Segoe UI",system-ui,sans-serif}
-header,main,footer{max-width:1440px;margin:auto;padding:32px clamp(16px,4vw,56px)}
-header{padding-bottom:8px}
-h1{margin:0;font-size:clamp(30px,5vw,60px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
-header p{max-width:44em;margin:14px 0 0;font-size:18px}
-h2{margin:0;font-size:24px;line-height:1.2;letter-spacing:-.015em;overflow-wrap:anywhere}
-nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 32px;margin-top:24px}
-nav a{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #ced2d9;color:inherit;text-decoration:none}
-nav a:hover{text-decoration:underline}
-nav a span,h2+strong{color:#c00061;font-weight:700;font-variant-numeric:tabular-nums}
-article{margin-bottom:56px}
-.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;margin-bottom:12px}
-h2+strong{font-size:24px}
-.head p{margin:0;color:#565a66}
-.views{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;margin-bottom:10px}
-.views label{display:flex;align-items:center;gap:8px;min-height:32px;font-weight:600;cursor:pointer}
-input{accent-color:#15151a}
-input[type=range]{flex:1;min-width:140px;max-width:420px}
-.pair{position:relative;overflow:hidden;background:#fff;direction:ltr;--at:50%}
+h1,h2,h3,p,ol,ul,figure{margin:0;padding:0}
+ol,ul{list-style:none}
+.top{display:grid;grid-template-columns:1fr 1fr;color:#fff}
+.top>div{display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-width:0;padding:clamp(24px,4vw,52px) var(--side);background:#007fa8}
+.top>div+div{background:#d6006c}
+h1{font-size:clamp(34px,5.4vw,78px);line-height:1;letter-spacing:-.04em;overflow-wrap:anywhere;text-wrap:balance}
+.top p{max-width:30em;font-size:18px;font-weight:600;line-height:1.4}
+.figure{display:block;width:auto;max-width:100%;height:clamp(84px,13vw,176px);align-self:start}
+nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 40px;padding:28px var(--side) 0}
+nav a{display:grid;grid-template-columns:minmax(0,1fr) 90px 68px;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid #b9bfc9;color:inherit;font-weight:600;text-decoration:none}
+nav a:hover span{text-decoration:underline;text-underline-offset:3px}
+nav span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav i{height:8px;background:linear-gradient(#d6006c 0 0) no-repeat 0/calc(100%*var(--part)) #ced2d9}
+nav b{color:#c00061;text-align:end;font-variant-numeric:tabular-nums}
+main,footer{padding:32px var(--side)}
+article{margin-bottom:64px}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 32px;margin-bottom:14px}
+h2{font-size:clamp(24px,2.6vw,36px);line-height:1.15;letter-spacing:-.025em;overflow-wrap:anywhere}
+h2 b{margin-inline-start:.4em;color:#c00061;font-variant-numeric:tabular-nums;white-space:nowrap}
+.head p{color:#565a66}
+fieldset{display:flex;gap:4px 22px;margin:0;padding:0;border:0}
+legend{position:absolute;clip-path:inset(50%)}
+label{display:flex;align-items:center;gap:9px;min-height:40px;font-weight:600;cursor:pointer}
+input[type=radio]{appearance:none;width:20px;height:20px;margin:0;border:2px solid #7c818d;border-radius:50%}
+input[type=radio]:checked{border-color:#15151a;background:#ffd400}
+input[type=radio]:focus-visible{outline:3px solid #15151a;outline-offset:2px}
+.stage{--at:.5;--rim:clamp(12px,2.4vw,30px);position:relative;padding:var(--rim);background:linear-gradient(90deg,#007fa8 calc(var(--rim) + (100% - 2*var(--rim))*var(--at)),#d6006c 0);direction:ltr}
+.stage[data-view=difference]{background:#15151a}
+.pair{position:relative}
 .pair img{display:block;width:100%;height:auto}
 .pair img+img{position:absolute;inset:0;height:100%}
-.pair .after{clip-path:inset(0 0 0 var(--at))}
-.pair .difference{visibility:hidden}
-.pair[data-view=difference] .difference{visibility:visible}
-.pair i{position:absolute;inset-block:0;left:var(--at);width:3px;margin-left:-1.5px;background:#15151a;box-shadow:-3px 0 #007fa8,3px 0 #d6006c}
-.pair[data-view=difference] i{display:none}
-.pair b{position:absolute;outline:2px solid #d6006c;outline-offset:3px}
-.pair b span{position:absolute;inset-inline-start:-5px;bottom:calc(100% + 3px);min-width:19px;padding:0 5px;background:#d6006c;color:#fff;font:700 12px/19px "Segoe UI",system-ui,sans-serif;text-align:center}
-.pair u{position:absolute;background:repeating-linear-gradient(-45deg,rgb(21 21 26/.5) 0 2px,rgb(255 255 255/.6) 2px 8px);outline:1px solid #15151a}
-section{margin-bottom:28px}
-section h2{margin-bottom:6px}
-section p{margin:0;overflow-wrap:anywhere}
-footer{color:#565a66;font-size:15px}
+.after{clip-path:inset(0 0 0 calc(100%*var(--at)))}
+.difference{visibility:hidden}
+[data-view=difference] .difference{visibility:visible}
+.pair input{appearance:none;position:absolute;z-index:2;inset:calc(-1*var(--rim)) 0;width:100%;height:calc(100% + 2*var(--rim));margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.pair input::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+.pair input::-moz-range-thumb{width:1px;height:100%;border:0}
+.edge{position:absolute;z-index:1;inset-block:calc(-1*var(--rim));left:calc(100%*var(--at));display:flex;flex-direction:column;justify-content:center;width:3px;margin-left:-1.5px;background:#15151a;box-shadow:-5px 0 #007fa8,5px 0 #d6006c}
+.edge svg{position:sticky;top:80px;bottom:80px;flex:none;width:40px;height:40px;margin-left:-18.5px;border-radius:50%}
+input:focus-visible+.edge svg{outline:3px solid #fff;outline-offset:2px}
+[data-view=difference] :is(.edge,.pair input){display:none}
+.mark{position:absolute}
+.mark:before{content:"";position:absolute;inset:-6px;border:4px solid rgb(255 255 255/.85)}
+.mark:after{content:"";position:absolute;inset:-5px;border:2px solid #d6006c}
+.mark b{position:absolute;z-index:1;left:-6px;bottom:calc(100% + 6px);min-width:20px;padding:0 5px;background:#d6006c;color:#fff;font:700 13px/20px "Segoe UI",system-ui,sans-serif;text-align:center}
+.mark.low b{top:calc(100% + 6px);bottom:auto}
+.zone{position:absolute;background:repeating-linear-gradient(-45deg,rgb(21 21 26/.55) 0 2px,rgb(255 255 255/.6) 2px 8px);outline:1px solid #15151a}
+details{margin-top:14px}
+summary{width:fit-content;padding:4px 0;font-weight:600;cursor:pointer}
+.areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 40px;margin-top:6px}
+.areas li{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 12px;padding:9px 0;border-top:1px solid #b9bfc9;font-variant-numeric:tabular-nums}
+.areas b{min-width:24px;padding:0 6px;background:#d6006c;color:#fff;font-size:14px;line-height:24px;text-align:center}
+.areas span{grid-column:2;color:#565a66;font-size:15px}
+section{margin-bottom:26px}
+h3{font-size:20px;letter-spacing:-.015em}
+section p{max-width:75ch;overflow-wrap:anywhere}
+footer{border-top:1px solid #b9bfc9;color:#565a66}
 footer a{color:inherit}
-@media print{body{background:#fff}article{break-inside:avoid}.views{display:none}}
+@media (max-width:759px){.top{grid-template-columns:1fr}}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:#fff}article{break-inside:avoid}.stage{padding:0;background:none}.stage .difference{visibility:visible}.edge,.pair input,fieldset{display:none}}
 `;
 
 const script = `
 for (const article of document.querySelectorAll("article")) {
-  const pair = article.querySelector(".pair");
-  for (const input of article.querySelectorAll("input")) {
-    input.addEventListener("input", () => {
-      if (input.type === "range") pair.style.setProperty("--at", (getComputedStyle(input).direction === "rtl" ? 100 - input.value : input.value) + "%");
-      pair.dataset.view = article.querySelector("input[type=radio]:checked").value;
-      article.querySelector("input[type=range]").disabled = pair.dataset.view === "difference";
-    });
-  }
+  const stage = article.querySelector(".stage");
+  article.addEventListener("input", ({ target }) => {
+    if (target.type === "range") stage.style.setProperty("--at", target.value / 100);
+    else stage.dataset.view = target.value;
+  });
 }
 `;
 
+const handle = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#ffd400" stroke="#15151a" stroke-width="3"/><path d="M8.5 20l7-5.5v11zM31.5 20l-7-5.5v11z" fill="#15151a"/></svg>';
+
 const percent = (value: number, whole: number): string => `${Math.round((value / whole) * 1e4) / 100}%`;
 
-export function htmlReport({ language, rtl, title, lead, pairs, lists, words }: Page): string {
-  const place = (box: Box, width: number, height: number) => `left:${percent(box.x, width)};top:${percent(box.y, height)};width:${percent(box.w, width)};height:${percent(box.h, height)}`;
+export function htmlReport({ language, rtl, title, figure, lead, pairs, lists, words }: Page): string {
   const articles = pairs.map(({ name, share, figures, width, height, areas, zones, before, after, difference }, index) => {
+    const place = (box: Box) => `left:${percent(box.x, width)};top:${percent(box.y, height)};width:${percent(box.w, width)};height:${percent(box.h, height)}`;
     const picture = (kind: string, address: string, alt: string) => `<img class="${kind}" src="${forHtml(address)}" alt="${forHtml(`${name}, ${alt}`)}" width="${width}" height="${height}">`;
-    const radio = (value: string, label: string, on = false) => `<label><input type="radio" name="view-${index}" value="${value}"${on ? " checked" : ""}>${forHtml(label)}</label>`;
+    const radio = (value: string, label: string, on = false) => `<label><input type="radio" name="view-${index + 1}" value="${value}"${on ? " checked" : ""}>${forHtml(label)}</label>`;
+    // Above the picture there is no room for the number of an area at its top.
+    const marks = areas.map(({ box }, number) => `<div class="mark${box.y / height < 0.05 ? " low" : ""}" style="${place(box)}"><b>${number + 1}</b></div>`);
+    const rows = areas.map(({ size, more }, number) => `<li><b>${number + 1}</b>${forHtml(size)}<span>${forHtml(more)}</span></li>`);
     return `<article id="pair-${index + 1}">
-<div class="head"><h2>${forHtml(name)}</h2><strong>${forHtml(share)}</strong><p>${forHtml(figures)}</p></div>
-<div class="views">${radio("split", words.split, true)}${radio("difference", words.difference)}<input type="range" min="0" max="100" value="50" dir="ltr" aria-label="${forHtml(words.position)}"></div>
-<div class="pair" data-view="split">${picture("before", before, words.before)}${picture("after", after, words.after)}${picture("difference", difference, words.difference)}<i></i>${zones.map((zone) => `<u style="${place(zone, width, height)}"></u>`).join("")}${areas.map((area, number) => `<b style="${place(area, width, height)}"><span>${number + 1}</span></b>`).join("")}</div>
+<div class="head"><div><h2>${forHtml(name)}<b>${forHtml(share)}</b></h2><p>${forHtml(figures)}</p></div><fieldset><legend>${forHtml(words.view)}</legend>${radio("split", words.split, true)}${radio("difference", words.difference)}</fieldset></div>
+<div class="stage" data-view="split"><div class="pair">${picture("before", before, words.before)}${picture("after", after, words.after)}${picture("difference", difference, words.difference)}<input type="range" min="0" max="100" step="0.1" value="50" aria-label="${forHtml(words.position)}"><i class="edge">${handle}</i>${zones.map((zone) => `<div class="zone" style="${place(zone)}"></div>`).join("")}${marks.join("")}</div></div>
+${rows.length ? `<details${rows.length > 12 ? "" : " open"}><summary>${forHtml(words.areas)}</summary><ol class="areas">${rows.join("")}</ol></details>` : ""}
 </article>`;
   });
-  const others = lists.filter(({ names }) => names.length).map(({ title: heading, names }) => `<section><h2>${forHtml(heading)}</h2><p>${names.map(forHtml).join(", ")}</p></section>`);
-  const index = pairs.length > 1 ? `<nav>${pairs.map(({ name, share }, at) => `<a href="#pair-${at + 1}">${forHtml(name)}<span>${forHtml(share)}</span></a>`).join("")}</nav>` : "";
+  const others = lists.filter(({ names }) => names.length).map(({ title: heading, names }) => `<section><h3>${forHtml(heading)}</h3><p>${names.map(forHtml).join(", ")}</p></section>`);
+  const most = Math.max(...pairs.map(({ part }) => part), 1e-9);
+  const index = pairs.length > 1 ? `<nav>${pairs.map(({ name, share, part }, at) => `<a href="#pair-${at + 1}"><span>${forHtml(name)}</span><i style="--part:${(part / most).toFixed(4)}"></i><b>${forHtml(share)}</b></a>`).join("")}</nav>` : "";
+  const { path, width: wide } = squares(figure);
   return `<!doctype html>
 <html lang="${forHtml(language)}"${rtl ? ' dir="rtl"' : ""}>
 <head>
@@ -109,10 +143,11 @@ export function htmlReport({ language, rtl, title, lead, pairs, lists, words }: 
 <style>${style}</style>
 </head>
 <body>
-<header><h1>${forHtml(title)}</h1><p>${forHtml(lead)}</p>${index}</header>
+<header class="top"><div><h1>${forHtml(title)}</h1></div><div><svg class="figure" viewBox="0 0 ${wide} 7" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg><p>${forHtml(lead)}</p></div></header>
+${index}
 <main>
 ${[...articles, ...others].join("\n")}
-<section><h2>${forHtml(words.settings)}</h2><p>${forHtml(words.settingsText)}</p></section>
+<section><h3>${forHtml(words.settings)}</h3><p>${forHtml(words.settingsText)}</p></section>
 </main>
 <footer>${forHtml(words.made)} <a href="https://pixelproof.deadlymind.com/">PixelProof</a></footer>
 <script>${script}</script>

@@ -3,6 +3,7 @@ import type { Area } from "../engine/areas";
 import type { Box } from "../engine/diff";
 import type { Size } from "../engine/frame";
 import type { Camera, Point } from "./camera";
+import { tagSpot } from "./framing";
 import { drawView, type Layers, type View } from "./views";
 
 const magenta = "#d6006c";
@@ -103,29 +104,27 @@ function line(c: CanvasRenderingContext2D, x: number, top: number, bottom: numbe
   }
 }
 
-type Tag = { x: number; y: number; w: number; h: number };
-const meets = (a: Tag, b: Tag) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-
-/** A square frame and a number for every area. Numbers that would lie on each other are left out until there is room. */
+/** A square frame and a number for every area. Numbers that find no room are left out until there is some. */
 function mark(c: CanvasRenderingContext2D, { areas, chosen, room, fields }: Pick<Sight, "areas" | "chosen" | "room" | "fields">, camera: Camera): void {
-  const placed: Tag[] = [];
+  const placed: Box[] = [];
   const height = 21;
   c.font = `750 13px ${fields.type}`;
   c.textAlign = "center";
   c.textBaseline = "alphabetic";
   c.lineJoin = "miter";
-  const frame = ({ x, y, w, h }: Box, air: number): Tag => ({ x: camera.x + x * camera.zoom - air, y: camera.y + y * camera.zoom - air, w: w * camera.zoom + 2 * air, h: h * camera.zoom + 2 * air });
-  const outline = ({ x, y, w, h }: Tag, colour: string, width: number) => {
+  const frame = ({ x, y, w, h }: Box, air: number): Box => ({ x: camera.x + x * camera.zoom - air, y: camera.y + y * camera.zoom - air, w: w * camera.zoom + 2 * air, h: h * camera.zoom + 2 * air });
+  const outline = ({ x, y, w, h }: Box, colour: string, width: number) => {
     c.strokeStyle = colour;
     c.lineWidth = width;
     c.strokeRect(x, y, w, h);
   };
-  const tag = (box: Tag, index: number, on: boolean) => {
+  const tag = (box: Box, index: number, on: boolean) => {
     const text = String(index + 1);
     const w = Math.max(height, c.measureText(text).width + 11);
-    const above = box.y - height - 1;
-    const spot: Tag = { x: Math.min(Math.max(2, box.x - 1), room.width - w - 2), y: above < 2 ? box.y + box.h + 1 : above, w, h: height };
-    if (!on && placed.some((other) => meets(other, spot))) return;
+    const air = { x: box.x - 1, y: box.y - 1, w: box.w + 2, h: box.h + 2 };
+    // The chosen one always has its number, if need be inside of a frame that is larger than the window.
+    const spot = tagSpot(air, { width: w, height }, room, placed) ?? (on ? { x: Math.min(Math.max(2, air.x), room.width - w - 2), y: Math.min(Math.max(2, air.y), room.height - height - 2), w, h: height } : null);
+    if (!spot) return;
     placed.push(spot);
     c.fillStyle = on ? yellow : magenta;
     c.fillRect(spot.x, spot.y, spot.w, spot.h);
@@ -133,7 +132,7 @@ function mark(c: CanvasRenderingContext2D, { areas, chosen, room, fields }: Pick
     c.fillStyle = on ? ink : "#ffffff";
     c.fillText(text, spot.x + spot.w / 2, spot.y + 15);
   };
-  const seen = (box: Tag) => box.x < room.width && box.y < room.height && box.x + box.w > 0 && box.y + box.h > 0;
+  const seen = (box: Box) => box.x < room.width && box.y < room.height && box.x + box.w > 0 && box.y + box.h > 0;
 
   const main = areas[chosen];
   if (main) {

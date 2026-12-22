@@ -26,3 +26,22 @@ export function sameSpot(areas: readonly Box[], box: Box | null): number {
   });
   return best;
 }
+
+const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * Where the number of a frame goes: above it, or else below or beside it, so
+ * that no number lies on another one. Null when there is no room for it.
+ */
+export function tagSpot(frame: Box, size: Size, room: Size, taken: readonly Box[]): Box | null {
+  const { x, y, w, h } = frame;
+  const along = Math.min(Math.max(2, x), room.width - size.width - 2);
+  const places = [
+    { x: along, y: y - size.height },
+    { x: along, y: y + h },
+    { x: x - size.width, y },
+    { x: x + w, y },
+  ];
+  const spots = places.map((place): Box => ({ ...place, w: size.width, h: size.height }));
+  return spots.find((spot) => spot.x >= 1 && spot.y >= 1 && spot.x + spot.w <= room.width - 1 && spot.y + spot.h <= room.height - 1 && !taken.some((other) => meets(other, spot))) ?? null;
+}

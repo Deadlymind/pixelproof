@@ -22,6 +22,9 @@ export type Composed = {
   align: Align;
 };
 
+/** The page gets a moment between two heavy steps, or it would stand still while large pictures are laid out. */
+const breathe = ({ width, height }: Size) => (width * height > 2_500_000 ? new Promise<void>((go) => setTimeout(go)) : undefined);
+
 export async function compose(a: Opened, b: Opened, align: Align, background: string, bands?: readonly Band[]): Promise<{ composed: Composed; frames: Frames }> {
   const scale = scaleFor(a, b, limits.pixels, limits.side);
   const fit = ({ width, height }: Size): Size => ({ width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) });
@@ -40,13 +43,18 @@ export async function compose(a: Opened, b: Opened, align: Align, background: st
     for (const { from: top, rows, x, y } of slices) c.drawImage(from.source, 0, top * tall, from.width, rows * tall, x, y, size.width, rows);
     return canvas;
   };
-  const [first, second] = [lay(a, one, frame.a), lay(b, two, frame.b)];
   const read = (canvas: HTMLCanvasElement) => {
     const c = canvas.getContext("2d");
     if (!c) throw new Error(t("The pictures need more memory than this browser gives. Close other tabs or use smaller pictures."));
     return c.getImageData(0, 0, frame.width, frame.height).data;
   };
-  const frames = { width: frame.width, height: frame.height, a: read(first), b: read(second) };
+  const first = lay(a, one, frame.a);
+  const pixelsA = read(first);
+  await breathe(frame);
+  const second = lay(b, two, frame.b);
+  const pixelsB = read(second);
+  await breathe(frame);
+  const frames = { width: frame.width, height: frame.height, a: pixelsA, b: pixelsB };
   const [bitmapA, bitmapB] = await Promise.all([createImageBitmap(first), createImageBitmap(second)]);
   const end = (slices: readonly Slice[]) => slices.reduce((low, { y, rows }) => Math.max(low, y + rows), 0);
   return {

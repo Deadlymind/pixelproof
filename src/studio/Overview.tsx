@@ -12,12 +12,15 @@ import type { Outcome, Outcomes } from "./useSet";
 import { Tolerance } from "./Verdict";
 import { isWhole, type Loose, type Pair, type Work } from "./work";
 
-type Filter = "all" | "changed" | "same";
+/** Which pictures the overview shows, and which of them comes first. */
+export type Order = { filter: "all" | "changed" | "same"; by: "change" | "name" };
 type Props = {
   work: Work;
   outcomes: Outcomes;
   language: string;
-  onOpen: (id: string) => void;
+  order: Order;
+  onOrder: (change: Partial<Order>) => void;
+  onOpen: (id: string, shown: readonly string[]) => void;
   onTolerance: (value: number) => void;
   onPairUp: (first: Loose, second: Loose) => void;
   pick: () => void;
@@ -26,9 +29,8 @@ type Props = {
 
 /** All pairs of a set at a glance, those that changed most first. */
 export function Overview(props: Props) {
-  const { work, outcomes, language, onOpen, onTolerance, onPairUp } = props;
-  const [filter, setFilter] = useState<Filter>("all");
-  const [order, setOrder] = useState<"change" | "name">("change");
+  const { work, outcomes, language, onOrder, onOpen, onTolerance, onPairUp } = props;
+  const { filter, by } = props.order;
   const { of, done, all } = outcomes;
   const pairs = work.pairs.filter(isWhole);
   const resultOf = (pair: Pair) => {
@@ -45,7 +47,7 @@ export function Overview(props: Props) {
   const same = pairs.filter((pair) => resultOf(pair)?.changed === 0);
   const ms = pairs.reduce((sum, pair) => sum + (resultOf(pair)?.ms ?? 0), 0);
   const most = Math.max(0.0001, ...pairs.map(share));
-  const shown = [...(filter === "changed" ? changed : filter === "same" ? same : pairs)].sort((one, two) => (order === "change" ? weight(two) - weight(one) : 0) || byName(one.name, two.name));
+  const shown = [...(filter === "changed" ? changed : filter === "same" ? same : pairs)].sort((one, two) => (by === "change" ? weight(two) - weight(one) : 0) || byName(one.name, two.name));
   const number = (value: number) => value.toLocaleString(language);
 
   if (!pairs.length) return <OneSide {...props} />;
@@ -76,11 +78,11 @@ export function Overview(props: Props) {
             { value: "changed", label: t("Changed {count}", { count: number(changed.length) }) },
             { value: "same", label: t("Identical {count}", { count: number(same.length) }) },
           ]}
-          onChange={setFilter}
+          onChange={(value) => onOrder({ filter: value })}
         />
         <label className="pick">
           <span className="unseen">Order of the pictures</span>
-          <select value={order} onChange={(event) => setOrder(event.target.value === "name" ? "name" : "change")}>
+          <select value={by} onChange={(event) => onOrder({ by: event.target.value === "name" ? "name" : "change" })}>
             <option value="change">Most changed first</option>
             <option value="name">By name</option>
           </select>
@@ -89,7 +91,7 @@ export function Overview(props: Props) {
       {shown.length ? (
         <ol className="tiles" data-user-content="">
           {shown.map((pair) => (
-            <Tile key={pair.id} pair={pair} outcome={of.get(pair.id)} part={share(pair) / most} language={language} onOpen={() => onOpen(pair.id)} />
+            <Tile key={pair.id} pair={pair} outcome={of.get(pair.id)} part={share(pair) / most} language={language} onOpen={() => onOpen(pair.id, shown.map(({ id }) => id))} />
           ))}
         </ol>
       ) : (

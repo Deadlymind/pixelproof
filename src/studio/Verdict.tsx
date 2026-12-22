@@ -5,7 +5,7 @@ import { percent } from "../engine/compare";
 import { t } from "@/i18n";
 import { Figure } from "@/ui/Figure";
 import { Slide } from "@/ui/Slide";
-import { areasText, pixelsText, sizeText } from "./exports";
+import { areasText, pixelsText, sizeText, western } from "./exports";
 import type { Shown } from "./useProof";
 
 type Props = {
@@ -27,7 +27,7 @@ export function Verdict({ shown, busy, language, chosen, onStep }: Props) {
   const area: Area | undefined = result?.areas[chosen];
   return (
     <div className="verdict" data-busy={busy || undefined}>
-      <Figure text={result ? percent(result.changed, result.compared, language) : "?"} />
+      <Figure text={result ? percent(result.changed, result.compared, western(language)) : "?"} />
       <p className="verdict-text" role="status" data-user-content="">
         {result ? (
           <>

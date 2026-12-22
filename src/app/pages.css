@@ -83,6 +83,9 @@
     20px 4px,
     4px 0;
 }
+.question summary:focus-visible {
+  outline-offset: -3px;
+}
 .question summary:hover {
   text-decoration: underline;
   text-decoration-thickness: 2px;

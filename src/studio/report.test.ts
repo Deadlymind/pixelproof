@@ -3,6 +3,7 @@ import { compare, usual } from "../engine/compare";
 import { Sheet } from "../engine/picture.fixture";
 import { htmlReport, type Page } from "./html";
 import { boundsOf, byChange, markdown, type Measured, record, setRecord } from "./report";
+import { squares } from "./squares";
 import { defaults, newPair } from "./work";
 
 const size = { width: 40, height: 30 };
@@ -60,9 +61,9 @@ describe("a set", () => {
 });
 
 describe("the page", () => {
-  const words: Page["words"] = { before: "Before", after: "After", split: "Split", difference: "Difference", position: "Split position", settings: "Settings", settingsText: "Tolerance 5%", made: "Made with" };
-  const pair: Page["pairs"][number] = { name: 'a"><script>alert(1)</script>', share: "1.24%", figures: "1 area", width: 200, height: 100, areas: [{ x: 50, y: 25, w: 20, h: 10, pixels: 9 }], zones: [{ x: 0, y: 0, w: 10, h: 10 }], before: "data:image/png;base64,AAAA", after: "data:image/png;base64,BBBB", difference: "data:image/png;base64,CCCC" };
-  const page = htmlReport({ language: "en", rtl: false, title: "1 of 2 pictures changed", lead: "Compared on Friday.", pairs: [pair, { ...pair, name: "two" }], lists: [{ title: "Identical", names: ["<b>", "home"] }, { title: "Nothing", names: [] }], words });
+  const words: Page["words"] = { before: "Before", after: "After", split: "Split", difference: "Difference", view: "View", position: "Split position", areas: "Areas", settings: "Settings", settingsText: "Tolerance 5%", made: "Made with" };
+  const pair: Page["pairs"][number] = { name: 'a"><script>alert(1)</script>', share: "1.24%", part: 0.0124, figures: "2 areas", width: 200, height: 100, areas: [{ box: { x: 50, y: 25, w: 20, h: 10 }, size: "20 × 10 px", more: "9 changed pixels" }, { box: { x: 0, y: 0, w: 2, h: 2 }, size: "2 × 2 px", more: "<4>" }], zones: [{ x: 0, y: 0, w: 10, h: 10 }], before: "data:image/png;base64,AAAA", after: "data:image/png;base64,BBBB", difference: "data:image/png;base64,CCCC" };
+  const page = htmlReport({ language: "en", rtl: false, title: "1 of 2 pictures changed", figure: "1", lead: "Compared on Friday.", pairs: [pair, { ...pair, name: "two", part: 0.0031 }], lists: [{ title: "Identical", names: ["<b>", "home"] }, { title: "Nothing", names: [] }], words });
   it("holds the pictures itself and loads nothing", () => {
     expect(page).toContain("data:image/png;base64,BBBB");
     expect([...page.matchAll(/(?:src|href)="(?!data:|#)([^"]*)"/g)].map((found) => found[1])).toEqual(["https://pixelproof.deadlymind.com/"]);
@@ -74,6 +75,22 @@ describe("the page", () => {
     expect(page).not.toContain("Nothing");
   });
   it("puts the areas in their place at every size", () => {
-    expect(page).toContain('<b style="left:25%;top:25%;width:10%;height:10%"><span>1</span></b>');
+    expect(page).toContain('<div class="mark" style="left:25%;top:25%;width:10%;height:10%"><b>1</b></div>');
+    // The number of an area at the top goes below it, or it would be cut off.
+    expect(page).toContain('<div class="mark low" style="left:0%;top:0%;width:1%;height:2%"><b>2</b></div>');
+    expect(page).toContain("<li><b>2</b>2 × 2 px<span>&#60;4&#62;</span></li>");
+  });
+  it("shows how the pairs compare", () => {
+    expect([...page.matchAll(/--part:([\d.]+)/g)].map((found) => found[1])).toEqual(["1.0000", "0.2500"]);
+  });
+  it("draws its large figure from squares", () => {
+    const count = (text: string) => squares(text).path.split("M").length - 1;
+    expect(squares("1").width).toBe(5);
+    expect(count("1")).toBe(10);
+    expect(squares("0.45%").width).toBe(5 + 1 + 2 + 1 + 5 + 1 + 5 + 1 + 5);
+    expect(count("0.45%")).toBe(count("0") + count(".") + count("4") + count("5") + count("%"));
+    // A gap for what has no shape, such as the narrow space before a percent sign.
+    expect(squares("8 %").width).toBe(5 + 1 + 1 + 1 + 5);
+    expect(squares("").path).toBe("");
   });
 });

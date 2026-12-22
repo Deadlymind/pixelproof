@@ -14,7 +14,7 @@ import { Tabs } from "@/ui/Tabs";
 import { useMedia } from "@/ui/useMedia";
 import { Adjust } from "./Adjust";
 import { Areas } from "./Areas";
-import { type Point, toWindow } from "./camera";
+import { type Point, toPicture, toWindow } from "./camera";
 import { tableWords, triptych, viewPicture } from "./exports";
 import { Eye } from "./eye";
 import { sameSpot } from "./framing";
@@ -43,6 +43,8 @@ export type Look = { view: View; split: number; blend: number; marks: boolean };
 type Props = {
   desk: Desk;
   pair: Pair;
+  /** The pairs of a set in the order in which its overview showed them. */
+  way: readonly string[];
   language: string;
   /** Stays the same from pair to pair. */
   look: Look;
@@ -51,7 +53,7 @@ type Props = {
   pickFolder: (side: Side) => void;
 };
 
-export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder }: Props) {
+export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFolder }: Props) {
   const { work, ready } = desk;
   const { settings, pairs } = work.value;
   const { view, split, blend, marks } = look;
@@ -116,6 +118,19 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
     addZone({ id: makeId(), box: part });
     setTab("zones");
   };
+  /** Without a pointer nothing can be drawn: a zone appears in the middle of what is on screen, ready to be moved. */
+  const placeZone = () => {
+    if (!shown) return;
+    const { width, height } = shown.result;
+    const middle = { x: eye.room.width / 2, y: eye.room.height / 2 };
+    const { x, y } = toPicture(eye.camera, middle);
+    const [w, h] = [Math.max(12, Math.round((middle.x * 0.5) / eye.camera.zoom)), Math.max(12, Math.round((middle.y * 0.5) / eye.camera.zoom))];
+    const box = inside({ x: Math.round(x - w / 2), y: Math.round(y - h / 2), w, h }, width, height);
+    if (!box) return;
+    const zone = { id: makeId(), box };
+    addZone(zone);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".zone[data-on] > button")?.focus());
+  };
   const removeZone = (id: string) => {
     change((one) => ({ ...one, zones: one.zones.filter((zone) => zone.id !== id) }));
     if (picked.zone === id) pickOut({ zone: null });
@@ -165,8 +180,10 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
 
   const set = pairs.length > 1 || work.value.loose.length > 0;
   const whole = pairs.filter(isWhole);
-  const place = whole.findIndex(({ id }) => id === pair.id);
-  const turn = (direction: 1 | -1) => desk.show(whole[(place + direction + whole.length) % whole.length]?.id ?? null);
+  const known = way.filter((id) => whole.some((one) => one.id === id));
+  const queue = known.includes(pair.id) ? known : whole.map(({ id }) => id);
+  const place = queue.indexOf(pair.id);
+  const turn = (direction: 1 | -1) => desk.show(queue[(place + direction + queue.length) % queue.length] ?? null);
   const done = shown !== null;
   const peak = shown?.result.peakAt ?? null;
   useCommands([
@@ -187,8 +204,8 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
     { id: "fit", title: t("Fit to view"), group: t("View"), keys: "0", run: () => eye.fit() },
     { id: "swap", title: t("Swap before and after"), group: t("Pair"), run: () => change(swap), also: "images" },
     { id: "find-shift", title: t("Find the shift"), group: t("Pair"), run: find, when: done && !pair.align.rows, also: "align move" },
-    { id: "next-pair", title: t("Next pair"), group: t("Pair"), keys: "shift+n", run: () => turn(1), when: set && whole.length > 1 },
-    { id: "previous-pair", title: t("Previous pair"), group: t("Pair"), keys: "shift+p", run: () => turn(-1), when: set && whole.length > 1 },
+    { id: "next-pair", title: t("Next pair"), group: t("Pair"), keys: "shift+n", run: () => turn(1), when: set && queue.length > 1 },
+    { id: "previous-pair", title: t("Previous pair"), group: t("Pair"), keys: "shift+p", run: () => turn(-1), when: set && queue.length > 1 },
     { id: "all-pairs", title: t("All pairs"), group: t("Pair"), run: () => desk.show(null), when: set },
     {
       id: "let-go",
@@ -215,12 +232,12 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
             <button type="button" className="icon-button" aria-label="All pairs" title="All pairs" onClick={() => desk.show(null)}>
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
-            {whole.length > 1 ? (
+            {queue.length > 1 ? (
               <>
                 <button type="button" className="icon-button" aria-label="Previous pair" title="Previous pair" onClick={() => turn(-1)}>
                   <ChevronLeft size={20} aria-hidden="true" />
                 </button>
-                <span data-user-content="">{place < 0 ? "" : t("{number} of {count}", { number: place + 1, count: whole.length })}</span>
+                <span data-user-content="">{place < 0 ? "" : t("{number} of {count}", { number: place + 1, count: queue.length })}</span>
                 <button type="button" className="icon-button" aria-label="Next pair" title="Next pair" onClick={() => turn(1)}>
                   <ChevronRight size={20} aria-hidden="true" />
                 </button>
@@ -244,8 +261,8 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
             { id: "markdown", title: t("Copy as Markdown"), more: t("For a ticket or a pull request"), icon: <Table size={20} aria-hidden="true" />, run: copyTable },
           ]}
         >
+          {done ? <SendMenu like={{ name: "picture.png", type: "image/png" }} className="menu-send" make={async () => [new File([await picture()], nameFor(view, "png"), { type: "image/png" })]} /> : null}
           <Switch label={t("Draw the marks into the file")} checked={marks} onChange={(on) => onLook({ marks: on })} />
-          {done ? <SendMenu like={{ name: "picture.png", type: "image/png" }} className="button small" make={async () => [new File([await picture()], nameFor(view, "png"), { type: "image/png" })]} /> : null}
         </Out>
       </div>
 
@@ -319,6 +336,7 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
                 <Areas
                   shown={shown}
                   chosen={chosen}
+                  open={sheet}
                   tolerance={settings.tolerance}
                   language={language}
                   onChoose={choose}
@@ -345,7 +363,10 @@ export function PairDesk({ desk, pair, language, look, onLook, pick, pickFolder 
                 pickOut({ area: null, zone: id });
                 if (zone) eye.look(zone.box);
               }}
-              onDraw={() => setDrawing(!drawing)}
+              onDraw={(keys) => {
+                if (keys) placeZone();
+                else setDrawing(!drawing);
+              }}
               onBox={(id, box) => change((one) => ({ ...one, zones: one.zones.map((zone) => (zone.id === id ? { ...zone, box } : zone)) }), `zone ${id}`)}
               onRemove={removeZone}
               onEverywhere={(zone) => {

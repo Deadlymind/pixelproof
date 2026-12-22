@@ -5,12 +5,14 @@ import type { Area } from "../engine/areas";
 import { plural, t } from "@/i18n";
 import type { Point } from "./camera";
 import { Crop } from "./Crop";
-import { sizeText } from "./exports";
+import { countText, sizeText } from "./exports";
 import type { Shown } from "./useProof";
 
 type Props = {
   shown: Shown;
   chosen: number;
+  /** Whether the list can be seen. On a phone it may be closed. */
+  open: boolean;
   tolerance: number;
   language: string;
   onChoose: (index: number) => void;
@@ -22,7 +24,7 @@ type Props = {
 };
 
 /** Everything that changed, one row for each area, with a picture of it before and after. */
-export function Areas({ shown, chosen, tolerance, language, onChoose, onStep, onIgnore, onTolerance, onSpot }: Props) {
+export function Areas({ shown, chosen, open, tolerance, language, onChoose, onStep, onIgnore, onTolerance, onSpot }: Props) {
   const list = useRef<HTMLOListElement>(null);
   const [largest, setLargest] = useState(false);
   const { result, composed } = shown;
@@ -31,14 +33,20 @@ export function Areas({ shown, chosen, tolerance, language, onChoose, onStep, on
   const strongest = number(Math.max(0.1, Math.round(peak * 10) / 10));
 
   // Choosing an area on the picture brings its row into view. Only the list moves, never the page.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another area, or a list that opens, is what starts it
   useEffect(() => {
     const row = list.current?.querySelector<HTMLElement>("[data-on]");
     const box = row?.closest<HTMLElement>("[data-scrolls]");
-    if (!row || !box) return;
-    const [top, bottom] = [row.offsetTop - box.offsetTop, row.offsetTop - box.offsetTop + row.offsetHeight];
-    if (top < box.scrollTop) box.scrollTo({ top: top - 8 });
-    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTo({ top: Math.min(top - 8, bottom - box.clientHeight + 8) });
-  }, [chosen]);
+    if (!row || !box?.clientHeight) return;
+    const [here, room] = [row.getBoundingClientRect(), box.getBoundingClientRect()];
+    if (here.top < room.top || here.height > room.height) box.scrollBy({ top: here.top - room.top - 8 });
+    else if (here.bottom > room.bottom) box.scrollBy({ top: Math.min(here.top - room.top - 8, here.bottom - room.bottom + 8) });
+  }, [chosen, open]);
+  const ignore = (area: Area, index: number, keys: boolean) => {
+    onIgnore(area);
+    // The row goes. Somebody on the keyboard goes on with the one that takes its place.
+    if (keys) requestAnimationFrame(() => list.current?.querySelectorAll<HTMLElement>(".area")[Math.min(index, areas.length - 2)]?.focus());
+  };
 
   if (!areas.length) {
     return (
@@ -80,7 +88,6 @@ export function Areas({ shown, chosen, tolerance, language, onChoose, onStep, on
         {order.map((index) => {
           const area = areas[index];
           const on = index === chosen;
-          const count = plural(area.pixels, "{total} changed pixel", "{total} changed pixels", { total: number(area.pixels) });
           return (
             <li key={`${area.x} ${area.y} ${area.w} ${area.h}`} data-on={on || undefined}>
               <button type="button" className="area" aria-pressed={on} onClick={() => onChoose(on ? -1 : index)}>
@@ -89,11 +96,11 @@ export function Areas({ shown, chosen, tolerance, language, onChoose, onStep, on
                 </span>
                 <Crop composed={composed} area={area} />
                 <span className="area-text">
-                  <strong>{sizeText(area, language)}</strong> <small>{count}</small>
+                  <strong>{sizeText(area, language)}</strong> <small>{countText(area.pixels, language)}</small>
                 </span>
               </button>
               {on ? (
-                <button type="button" className="button small" onClick={() => onIgnore(area)}>
+                <button type="button" className="button small" onClick={(event) => ignore(area, order.indexOf(index), !event.detail)}>
                   <EyeOff size={17} aria-hidden="true" />
                   {t("Ignore this area")}
                 </button>

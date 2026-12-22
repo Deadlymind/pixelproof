@@ -226,6 +226,9 @@ img {
     var(--dot) 0 0.16em / 0.1em 0.1em no-repeat,
     var(--dot) 0 0.44em / 0.1em 0.1em no-repeat;
 }
+.figure i[data-mark=" "] {
+  width: 0.22em;
+}
 .figure small {
   margin-inline-start: 0.35em;
   font: 750 0.3em / 1 var(--type);
@@ -509,6 +512,15 @@ input[type="radio"]:checked {
   background: transparent;
   text-align: start;
 }
+/* The kit's own button joins the others */
+.menu > .menu-send {
+  font-size: 16px;
+  font-weight: 600;
+}
+.menu-send > svg {
+  width: 20px;
+  height: 20px;
+}
 .menu > button:hover:not(:disabled) {
   background: var(--find);
   color: var(--on-find);
@@ -532,12 +544,10 @@ input[type="radio"]:checked {
   color: inherit;
 }
 .menu > .switch {
+  margin-top: 4px;
   padding: 8px 10px;
   border-top: 1px solid var(--line);
   font-size: 16px;
-}
-.menu > .button {
-  margin: 4px 10px 8px;
 }
 
 /* Header, menu, footer */

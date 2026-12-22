@@ -5,7 +5,7 @@ import type { Side } from "../engine/match";
 import { plural, t } from "@/i18n";
 import { copy, fileName, save, useCommands } from "@/kit";
 import { setTitle, tableWords } from "./exports";
-import { Overview } from "./Overview";
+import { type Order, Overview } from "./Overview";
 import { markdown, type Measured, setRecord } from "./report";
 import { Out, Steps } from "./Tools";
 import type { Desk } from "./useDesk";
@@ -13,9 +13,19 @@ import { useReport } from "./useReport";
 import type { Outcomes } from "./useSet";
 import { isWhole, pairUp } from "./work";
 
-type Props = { desk: Desk; outcomes: Outcomes; language: string; pick: () => void; pickFolder: (side: Side) => void };
+type Props = {
+  desk: Desk;
+  outcomes: Outcomes;
+  language: string;
+  order: Order;
+  onOrder: (change: Partial<Order>) => void;
+  /** Opens a pair; `shown` are all pairs in the order they are in now. */
+  onOpen: (id: string, shown: readonly string[]) => void;
+  pick: () => void;
+  pickFolder: (side: Side) => void;
+};
 
-export function SetDesk({ desk, outcomes, language, pick, pickFolder }: Props) {
+export function SetDesk({ desk, outcomes, language, order, onOrder, onOpen, pick, pickFolder }: Props) {
   const { work } = desk;
   const { pairs, loose, settings } = work.value;
   const { of, done, all } = outcomes;
@@ -45,7 +55,7 @@ export function SetDesk({ desk, outcomes, language, pick, pickFolder }: Props) {
   return (
     <>
       <div className="tools">
-        <strong className="set-name" data-user-content="">{plural(pairs.length, "{count} pair", "{count} pairs")}</strong>
+        <strong className="set-name" data-user-content="">{pairs.length ? plural(pairs.length, "{count} pair", "{count} pairs") : t("No pairs yet")}</strong>
         <Steps desk={desk} pick={pick} pickFolder={pickFolder} />
         <Out
           label={t("Download report")}
@@ -62,7 +72,9 @@ export function SetDesk({ desk, outcomes, language, pick, pickFolder }: Props) {
         work={work.value}
         outcomes={outcomes}
         language={language}
-        onOpen={desk.show}
+        order={order}
+        onOrder={onOrder}
+        onOpen={onOpen}
         onTolerance={(tolerance) => work.set((now) => ({ ...now, settings: { ...now.settings, tolerance } }), "tolerance")}
         onPairUp={(first, second) => work.set((now) => pairUp(now, first.id, second.id))}
         pick={pick}
