@@ -207,7 +207,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
   const gap = Boolean(half) || trouble !== null || (!busy && !shown) || !isWhole(pair);
   return (
     <>
-      <Strip a={pair.a} b={pair.b} sizes={shown && !busy ? shown.composed.sizes : null} broken={trouble?.side ?? null} onFile={onFile} onSwap={() => change(swap)}>
+      <Strip a={pair.a} b={pair.b} sizeOf={(side) => (half?.side === side ? half.picture : shown && !busy ? shown.composed.sizes[side] : undefined)} broken={trouble?.side ?? null} onFile={onFile} onSwap={() => change(swap)}>
         {set ? <SetWay place={place} count={queue.length} onTurn={turn} onAll={() => desk.show(null)} /> : null}
       </Strip>
       <div className="tools">

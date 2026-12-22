@@ -5,10 +5,14 @@
 .k-veil {
   display: none;
 }
-/* Messages stay clear of the controls at the bottom */
-body:has(.studio[data-mode="pair"]) .k-toasts {
-  bottom: 76px;
-  inset-inline-end: clamp(360px, 27vw, 396px);
+/* Messages stay clear of the controls at the bottom, and of the findings at the side */
+body:has(.studio[data-mode="pair"]) {
+  --k-toast-bottom: 76px;
+}
+@media (min-width: 900px) {
+  body:has(.studio[data-mode="pair"]) .k-toasts {
+    inset-inline-end: clamp(360px, 27vw, 396px);
+  }
 }
 .studio h2 {
   font-size: 18px;
@@ -77,6 +81,11 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
 .slot-name {
   align-self: end;
   font-weight: 600;
+}
+/* Nothing is known yet about a picture that is missing */
+.slot-name:not(:has(~ small)) {
+  grid-row: 1 / 3;
+  align-self: center;
 }
 .slot small {
   grid-column: 2;
@@ -1222,18 +1231,16 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   margin-top: 16px;
 }
 
-
 /* The bar below the picture takes two rows */
 @media (min-width: 900px) and (max-width: 1270px) {
-  body:has(.studio[data-mode="pair"]) .k-toasts {
-    bottom: 122px;
+  body:has(.studio[data-mode="pair"]) {
+    --k-toast-bottom: 122px;
   }
 }
 /* A phone, or a narrow window: the picture on top, the findings below, the export at the thumb */
 @media (max-width: 899px) {
-  body:has(.studio[data-mode]) .k-toasts {
-    bottom: calc(74px + env(safe-area-inset-bottom));
-    inset-inline-end: 0;
+  body:has(.studio[data-mode]) {
+    --k-toast-bottom: calc(74px + env(safe-area-inset-bottom));
   }
   .studio[data-mode="pair"] {
     grid-template: "strip" auto "word" auto "stage" minmax(170px, 1fr) "view" auto "verdict" auto "tabs" auto "sheet" auto "bar" auto / minmax(0, 1fr);
@@ -1267,6 +1274,7 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
     line-height: 1.25;
   }
   .slot-name {
+    grid-row: auto !important;
     font-size: 14px;
     font-weight: 500;
   }

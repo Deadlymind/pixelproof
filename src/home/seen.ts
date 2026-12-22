@@ -7,7 +7,7 @@ function useSeen(ref: RefObject<Element | null>, margin = "0px"): boolean {
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     if (!ref.current || seen) return;
-    const watcher = new IntersectionObserver(([entry]) => (entry.isIntersecting ? setSeen(true) : undefined), { rootMargin: margin });
+    const watcher = new IntersectionObserver((entries) => (entries.some((entry) => entry.isIntersecting) ? setSeen(true) : undefined), { rootMargin: margin });
     watcher.observe(ref.current);
     return () => watcher.disconnect();
   }, [ref, seen, margin]);

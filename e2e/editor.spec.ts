@@ -260,6 +260,19 @@ test("lines up the rows below a banner that was added", async ({ page }) => {
   expect(data).toMatchObject({ rowsLinedUp: true, height: 340, changedAreas: [{ y: 60, height: 40 }] });
 });
 
+test.describe("on a later visit", () => {
+  test.use({ serviceWorkers: "allow" });
+  test("compares beside the page, also without a connection", async ({ page, context }) => {
+    await open(page);
+    await page.waitForFunction(() => document.documentElement.dataset.offline === "ready", undefined, { timeout: 50_000 });
+    await context.setOffline(true);
+    await open(page);
+    await expect(areas(page)).toHaveCount(6);
+    // If the worker had not started, the page would have ended it and done the work itself.
+    expect(page.workers()).toHaveLength(1);
+  });
+});
+
 test("compares on the page itself when its worker cannot start", async ({ page }) => {
   await page.addInitScript(() => {
     window.Worker = class {
@@ -325,6 +338,8 @@ test("takes one picture after the other, and says what is wrong with a file", as
   await open(page);
   await field(page).setInputFiles(shot("first.png"));
   await expect(page.getByRole("heading", { name: "Now the later picture" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Before first.png 400 × 300 px" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "After Choose a picture" })).toBeVisible();
   await page.waitForTimeout(300);
   await shoot(page, "app-editor-half");
   await page.locator('input[data-slot="b"]').setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
