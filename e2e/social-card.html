@@ -20,12 +20,18 @@
   }
   .sc-text {
     width: 880px;
-    max-height: 176px;
+    max-height: 200px;
+    /* Room for what sticks out of the lines: accents above, tails below. */
+    padding-block: 16px;
     font-size: 60px;
     font-weight: 750;
     letter-spacing: -0.035em;
     line-height: 1.08;
     text-wrap: balance;
+  }
+  .sc-text:lang(ru),
+  .sc-text:lang(uk) {
+    font-size: 52px;
   }
   .sc-text:lang(ar),
   .sc-text:lang(ur),

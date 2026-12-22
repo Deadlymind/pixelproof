@@ -260,18 +260,11 @@
 
 /* Your turn: the person's colour, as large as it gets */
 .turn {
-  --ink: #15151a;
-  --paper: #ffffff;
-  --before: #007fa8;
-  --after: #d6006c;
-  --focus: #15151a;
   display: grid;
   grid-template-columns: 1fr minmax(280px, 430px);
   align-items: end;
   gap: 16px 64px;
   padding: clamp(56px, 7vw, 104px) max(var(--gutter), calc((100% - 1560px) / 2 + var(--gutter)));
-  background: var(--find);
-  color: var(--ink);
 }
 .turn h2 {
   grid-row: 1 / 3;
@@ -284,10 +277,6 @@
 }
 .turn .button {
   justify-self: start;
-}
-.turn ::selection {
-  background: #15151a;
-  color: #ffffff;
 }
 
 @media (max-width: 1100px) {

@@ -265,7 +265,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
       {ready && gap ? null : <ViewBar view={view} onView={(next) => onLook({ view: next })} split={split} blend={blend} onSplit={(value) => onLook({ split: value })} onBlend={(value) => onLook({ blend: value })} eye={eye} language={language} />}
 
       <aside className="panel" aria-label="Result" data-open={wanted ?? "auto"}>
-        <Verdict shown={shown} busy={busy} language={language} chosen={chosen} onStep={(direction) => stepArea(direction)} />
+        <Verdict shown={shown} busy={busy} stopped={trouble !== null && !trouble.side} language={language} chosen={chosen} onStep={(direction) => stepArea(direction)} />
         <Tabs
           label="Result"
           chosen={tab}
@@ -278,7 +278,8 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
             { name: "settings", label: "Settings", icon: <SlidersHorizontal size={19} aria-hidden="true" /> },
           ]}
         />
-        <div id={panel} className="sheet" role="tabpanel" aria-label={tab === "areas" ? "Areas" : tab === "zones" ? "Zones" : "Settings"} data-scrolls="">
+        {/* A new element for every tab, so that each of them starts at its top. */}
+        <div key={tab} id={panel} className="sheet" role="tabpanel" aria-label={tab === "areas" ? "Areas" : tab === "zones" ? "Zones" : "Settings"} data-scrolls="">
           {tab === "areas" ? (
             <>
               <Tolerance value={settings.tolerance} onChange={(tolerance) => work.set((now) => ({ ...now, settings: { ...now.settings, tolerance } }), "tolerance")} />

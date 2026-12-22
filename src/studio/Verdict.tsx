@@ -11,6 +11,8 @@ import type { Shown } from "./useProof";
 type Props = {
   shown: Shown | null;
   busy: boolean;
+  /** Whether both pictures are there and the comparison failed all the same. */
+  stopped: boolean;
   language: string;
   /** The place of the chosen area in the list, or -1. */
   chosen: number;
@@ -21,7 +23,7 @@ type Props = {
  * The result in one large figure and one line. On a phone the list may be
  * closed, so there it also steps from area to area and says which one it is.
  */
-export function Verdict({ shown, busy, language, chosen, onStep }: Props) {
+export function Verdict({ shown, busy, stopped, language, chosen, onStep }: Props) {
   const result = shown?.result;
   const scale = shown?.composed.scale ?? 1;
   const area: Area | undefined = result?.areas[chosen];
@@ -35,6 +37,8 @@ export function Verdict({ shown, busy, language, chosen, onStep }: Props) {
           </>
         ) : busy ? (
           t("Comparing…")
+        ) : stopped ? (
+          t("There is no result.")
         ) : (
           t("There is nothing to compare yet.")
         )}

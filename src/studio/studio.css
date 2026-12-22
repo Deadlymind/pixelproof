@@ -162,14 +162,19 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   display: flex;
   min-width: 0;
 }
+/* A long word may take two lines in here. The button stays as high as it is. */
 .out .button {
   min-height: 44px;
-  padding: 6px 16px;
+  padding: 2px 16px;
 }
 .out .button > span {
   overflow-wrap: normal;
 }
 @container (max-width: 400px) {
+  .out > .button:first-child {
+    padding-inline: 13px;
+    font-size: 15px;
+  }
   .out > .button:first-child > svg {
     display: none;
   }
@@ -457,6 +462,9 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   background: #ffffff;
   color: #15151a;
 }
+.halves[data-stopped] .button {
+  border-color: #ffffff;
+}
 
 /* While files are over the page: a half of the window for each side */
 .drops {
@@ -729,6 +737,10 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
 .areas-head .pick {
   min-width: 0;
   margin-inline-end: auto;
+}
+.areas-steps {
+  display: flex;
+  flex: none;
 }
 .areas {
   margin-inline: -20px;

@@ -1,9 +1,10 @@
 "use client";
 import { Copy, SquareDashed, Trash2 } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { Box } from "../engine/diff";
 import { plural, t } from "@/i18n";
 import { Field } from "@/ui/Field";
+import { showChosen } from "./rows";
 import type { Zone } from "./work";
 
 type Props = {
@@ -27,6 +28,8 @@ type Props = {
 export function Zones({ zones, hidden, chosen, drawing, pairs, language, onChoose, onDraw, onBox, onRemove, onEverywhere }: Props) {
   const list = useRef<HTMLOListElement>(null);
   const draw = useRef<HTMLButtonElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another zone is what starts it
+  useEffect(() => showChosen(list.current), [chosen]);
   const remove = (id: string, index: number, keys: boolean) => {
     onRemove(id);
     // The button goes with its zone. Somebody on the keyboard goes on with the next one.

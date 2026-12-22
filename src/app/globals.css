@@ -301,6 +301,21 @@ img {
   opacity: 0.4;
 }
 
+/* Where a page hands over to its reader, all of it is yellow, in the dark too */
+.yours {
+  --ink: #15151a;
+  --paper: #ffffff;
+  --before: #007fa8;
+  --after: #d6006c;
+  --focus: #15151a;
+  background: var(--find);
+  color: var(--ink);
+}
+.yours ::selection {
+  background: #15151a;
+  color: #ffffff;
+}
+
 /* What is dragged is round and yellow */
 .slide {
   display: grid;

@@ -304,6 +304,7 @@ for (const [where, shortage] of Object.entries(shortages)) {
     await open(page);
     await expect(page.getByRole("heading", { name: "The comparison stopped" })).toBeVisible();
     await expect(page.getByText("The pictures need more memory than this browser gives. Close other tabs or use smaller pictures.")).toBeVisible();
+    await expect(said(page)).toHaveText("There is no result.");
     await shoot(page, "app-editor-stopped");
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(said(page)).toContainText("6 changed areas");
@@ -577,6 +578,8 @@ test("works on a phone", async ({ browser }) => {
   expect(after?.height ?? 0).toBeGreaterThan((before?.height ?? 0) + 80);
   await page.getByRole("tab", { name: "Settings" }).tap();
   await expect(page.locator(".sheet")).toBeVisible();
+  // The list was scrolled down to its second row. Every tab starts at its own top.
+  await expect(page.getByRole("heading", { name: "What counts" })).toBeInViewport();
   await page.waitForTimeout(300);
   await shoot(page, "app-editor-phone-settings");
   await page.getByRole("radio", { name: "Difference" }).check();
@@ -646,6 +649,8 @@ test("reads from right to left and in long words", async ({ page }) => {
       const box = await word.boundingBox();
       expect(!button || !box || box.x + box.width <= button.x || box.x >= button.x + button.width, language).toBe(true);
     }
+    // The two arrows beside the list stay in one row.
+    expect((await page.locator(".areas-steps").boundingBox())?.height, language).toBeLessThan(48);
     await shoot(page, `app-editor-${language}`);
   }
 });

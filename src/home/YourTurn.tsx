@@ -33,7 +33,7 @@ export function YourTurn() {
     return () => window.removeEventListener("drop", drop, true);
   });
   return (
-    <section className="turn">
+    <section className="turn yours">
       {intake.field}
       <h2>Your turn</h2>
       <p>Drop two screenshots anywhere on this page, or two whole folders. They stay in this browser.</p>

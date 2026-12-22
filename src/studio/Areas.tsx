@@ -6,6 +6,7 @@ import { plural, t } from "@/i18n";
 import type { Point } from "./camera";
 import { Crop } from "./Crop";
 import { countText, sizeText } from "./exports";
+import { showChosen } from "./rows";
 import type { Shown } from "./useProof";
 
 type Props = {
@@ -35,16 +36,9 @@ export function Areas({ shown, chosen, open, tolerance, language, marks, onMarks
   const number = (value: number) => value.toLocaleString(language);
   const strongest = number(Math.max(0.1, Math.round(peak * 10) / 10));
 
-  // Choosing an area on the picture brings its row into view. Only the list moves, never the page.
+  // Choosing an area on the picture brings its row into view.
   // biome-ignore lint/correctness/useExhaustiveDependencies: another area, or a list that opens, is what starts it
-  useEffect(() => {
-    const row = list.current?.querySelector<HTMLElement>("[data-on]");
-    const box = row?.closest<HTMLElement>("[data-scrolls]");
-    if (!row || !box?.clientHeight) return;
-    const [here, room] = [row.getBoundingClientRect(), box.getBoundingClientRect()];
-    if (here.top < room.top || here.height > room.height) box.scrollBy({ top: here.top - room.top - 8 });
-    else if (here.bottom > room.bottom) box.scrollBy({ top: Math.min(here.top - room.top - 8, here.bottom - room.bottom + 8) });
-  }, [chosen, open]);
+  useEffect(() => showChosen(list.current), [chosen, open]);
   const ignore = (area: Area, index: number, keys: boolean) => {
     onIgnore(area);
     // The row goes. Somebody on the keyboard goes on with the one that takes its place.

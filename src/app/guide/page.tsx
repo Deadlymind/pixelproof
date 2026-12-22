@@ -130,7 +130,7 @@ export default function Page() {
         </ul>
       </section>
 
-      <section className="guide-take">
+      <section className="guide-take yours">
         <h2>What you can take with you</h2>
         <dl>
           <div>

@@ -264,7 +264,6 @@
 }
 .guide-take dd {
   max-width: 480px;
-  color: var(--muted);
 }
 .guide-take > p {
   display: flex;
@@ -308,7 +307,7 @@
   }
   .guide-looks ul {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: 16px;
     margin-inline: 0;
   }
   .guide-looks li {
