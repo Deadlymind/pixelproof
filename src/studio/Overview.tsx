@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeftRight, EllipsisVertical, FolderInput, FolderOutput, Trash2, Unlink2 } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { shareOf } from "../engine/compare";
 import { byName, type Side } from "../engine/match";
 import { plural, t } from "@/i18n";
@@ -56,7 +56,19 @@ export function Overview(props: Props) {
   const changed = are("changed");
   const ms = pairs.reduce((sum, pair) => sum + (resultOf(pair)?.ms ?? 0), 0);
   const most = Math.max(0.0001, ...pairs.map(share));
-  const shown = [...(filter === "all" ? pairs : are(filter))].sort((one, two) => (by === "change" ? weight(two) - weight(one) : 0) || byName(one.name, two.name));
+  // The tiles change places once, when every pair has its result, and never while somebody is busy with one of them.
+  const list = useRef<HTMLOListElement>(null);
+  const ranks = [...pairs]
+    .sort((one, two) => weight(two) - weight(one) || byName(one.name, two.name))
+    .map(({ id }) => id)
+    .join("\n");
+  const [ranked, setRanked] = useState(done === all ? ranks : "");
+  useEffect(() => {
+    if (done === all && !list.current?.contains(document.activeElement)) setRanked(ranks);
+  }, [done, all, ranks]);
+  const places = new Map(ranked.split("\n").map((id, at) => [id, at]));
+  const placeOf = ({ id }: Pair) => places.get(id) ?? places.size;
+  const shown = [...(filter === "all" ? pairs : are(filter))].sort((one, two) => (by === "change" ? placeOf(one) - placeOf(two) : 0) || byName(one.name, two.name));
   const number = (value: number) => value.toLocaleString(language);
   /** Until every pair has a result, nobody knows how many changed. */
   const early = pairs.some(({ id }) => !of.has(id));
@@ -105,7 +117,14 @@ export function Overview(props: Props) {
         </button>
       </div>
       {shown.length ? (
-        <ol className="tiles" data-user-content="">
+        <ol
+          ref={list}
+          className="tiles"
+          data-user-content=""
+          onBlur={(event) => {
+            if (done === all && !event.currentTarget.contains(event.relatedTarget)) setRanked(ranks);
+          }}
+        >
           {shown.map((pair) => (
             <Tile
               key={pair.id}

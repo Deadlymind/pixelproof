@@ -835,6 +835,46 @@ test("offers the tolerance that clears the specks of a JPEG", async ({ page }) =
   await expect(page.locator(".specks")).toHaveCount(0);
 });
 
+test("the tiles of a set change places once, when all pairs are compared, and not while somebody is busy with one", async ({ page }) => {
+  // Every order that is on screen at some time.
+  await page.addInitScript(() => {
+    const orders: string[] = [];
+    Object.assign(window, { orders });
+    new MutationObserver(() => {
+      const names = [...document.querySelectorAll(".tile-name")].map((one) => one.textContent).join();
+      if (names && names !== orders.at(-1)) orders.push(names);
+    }).observe(document, { subtree: true, childList: true });
+  });
+  const orders = () => page.evaluate(() => (window as unknown as { orders: string[] }).orders);
+  await open(page, "/editor/?sample=set");
+  const status = page.locator(".overview").getByRole("status").first();
+  await expect(status).toContainText(/Compared in/);
+  await page.waitForTimeout(400);
+  const [byName, byChange, ...more] = await orders();
+  expect(byName.split(",")).toHaveLength(24);
+  expect(byChange.split(",").sort()).toEqual(byName.split(",").sort());
+  expect(more).toEqual([]);
+  // With the menu of a tile open, all pairs are compared again. The tile stays where it is.
+  const first = page.locator(".tiles > li").first();
+  await first.getByRole("button", { name: /^More for/ }).click();
+  await expect(page.getByRole("button", { name: "Swap before and after" })).toBeVisible();
+  await page.evaluate(() => {
+    const slide = document.querySelector<HTMLInputElement>('.overview input[type="range"]');
+    if (!slide) throw new Error("The tolerance is missing.");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(slide, "60");
+    slide.dispatchEvent(new Event("input", { bubbles: true }));
+    slide.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(status).not.toContainText("9 of 24 pictures changed");
+  await expect(status).toContainText(/Compared in/);
+  expect(await orders()).toHaveLength(2);
+  await expect(page.getByRole("button", { name: "Swap before and after" })).toBeVisible();
+  // Once nobody is busy there any more, the order is that of the new results.
+  await page.keyboard.press("Escape");
+  await page.getByRole("combobox", { name: "Order of the pictures" }).focus();
+  await expect.poll(async () => (await orders()).length).toBe(3);
+});
+
 test("opens the wall of the home page as a set", async ({ page }) => {
   await open(page, "/editor/?sample=set");
   await expect(page.locator(".overview").getByRole("status").first()).toContainText("9 of 24 pictures changed");
@@ -1029,6 +1069,7 @@ test("turns with the phone: what was found stands beside the picture then", asyn
   await open(page, "/editor/?sample=set");
   await expect(page.locator(".tiles > li")).toHaveCount(24);
   await expect(page.getByRole("button", { name: "Download report" })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".overview").getByRole("status").first()).toContainText("9 of 24 pictures changed");
   expect(await overflow(page)).toEqual([]);
   await shoot(page, "app-set-side");
   await page.locator(".tiles > li").first().getByRole("button").first().tap();

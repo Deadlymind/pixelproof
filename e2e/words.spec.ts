@@ -1,53 +1,9 @@
 // Other languages need more room. German words in the tight places show whether they get it.
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { overflow, settle, shoot, sizes } from "./site";
 
-/** Stands in where the translation has no words yet. Where it has some, those are shown. */
-const german = {
-  "Seven things changed.": "Sieben Dinge haben sich geändert.",
-  "Can you find them?": "Kannst du sie finden?",
-  "Show all seven": "Alle sieben zeigen",
-  "Compare your own screenshots": "Eigene Screenshots vergleichen",
-  "Next round": "Nächste Runde",
-  "Tap what changed. The clock starts with your first move.": "Tippe auf das, was sich geändert hat. Die Uhr startet mit deiner ersten Bewegung.",
-  "Round {round} of 3": "Runde {round} von 3",
-  "Before": "Vorher",
-  "After": "Nachher",
-  "Five ways to look at the same pair": "Fünf Ansichten für dasselbe Bildpaar",
-  "The earlier picture lies left of the edge, the later one right of it. Drag the edge across.": "Das frühere Bild liegt links von der Kante, das spätere rechts davon. Ziehe die Kante über das Bild.",
-  "One pixel lower, and every letter differs": "Ein Pixel tiefer, und jeder Buchstabe ist anders",
-  "Find the shift": "Verschiebung finden",
-  "A whole folder at once, the worst first": "Ein ganzer Ordner auf einmal, das Schlimmste zuerst",
-  "Open these 24 in the editor": "Diese 24 im Editor öffnen",
-  "Your turn": "Jetzt bist du dran",
-  "Choose screenshots": "Screenshots auswählen",
-  "Overlay": "Überlagerung",
-  "Download PNG": "PNG herunterladen",
-  "Download report": "Bericht herunterladen",
-  "Areas": "Bereiche",
-  "Zones": "Ausnahmen",
-  "Settings": "Einstellungen",
-  "Tolerance": "Toleranz",
-  "From top to bottom": "Von oben nach unten",
-  "Ignore this area": "Diesen Bereich ignorieren",
-  "{count} changed areas": "{count} geänderte Bereiche",
-  "{changed} of {all} pixels changed.": "{changed} von {all} Pixeln geändert.",
-  "Compared in {total} milliseconds.": "In {total} Millisekunden verglichen.",
-  "{changed} of {count} pictures changed": "{changed} von {count} Bildern geändert",
-  "All {count}": "Alle {count}",
-  "Changed {count}": "Geändert {count}",
-  "Identical {count}": "Identisch {count}",
-  "Most changed first": "Größte Änderung zuerst",
-  "Within tolerance {count}": "Innerhalb der Toleranz {count}",
-  "Swap all": "Alle vertauschen",
-  "Open": "Öffnen",
-  "This is an example.": "Das ist ein Beispiel.",
-  "Drop your two pictures here.": "Lege deine beiden Bilder hier ab.",
-  "Drop your two folders here.": "Lege deine beiden Ordner hier ab.",
-  "Open pictures": "Bilder öffnen",
-  "Choose two screenshots of the same page. They stay in this browser.": "Wähle zwei Screenshots derselben Seite. Sie bleiben in diesem Browser.",
-  "Tap the picture to magnify another spot.": "Tippe auf das Bild, um eine andere Stelle zu vergrößern.",
-};
+const german: Record<string, string> = JSON.parse(readFileSync("public/locales/de.json", "utf8"));
 
 /** The wall on the home page moves into order by itself. A picture should not catch it half-way. */
 async function wallAtRest(page: Page): Promise<void> {
@@ -102,17 +58,13 @@ const broken = (page: Page) =>
 
 for (const [size, { width, height }] of Object.entries({ window: { width: 1280, height: 720 }, phone: sizes.phone, "small phone": { width: 360, height: 640 } })) {
   test(`long words find room in a ${size}`, async ({ page }) => {
-    await page.route("**/locales/de.json*", async (route) => {
-      const answer = await route.fetch();
-      await route.fulfill({ response: answer, json: { ...german, ...(await answer.json()) } });
-    });
     await page.setViewportSize({ width, height });
     for (const [name, address, whole] of [["home", "/", true], ["editor", "/editor/", false], ["set", "/editor/?sample=set", false]] as const) {
       await page.goto(`${address}${address.includes("?") ? "&" : "?"}lang=de`);
       await settle(page, 900);
       if (name === "home") await wallAtRest(page);
       await expect(page.locator("html")).toHaveAttribute("lang", "de");
-      await expect(page.getByRole("button", { name: { home: "Alle sieben zeigen", editor: "PNG herunterladen", set: "Bericht herunterladen" }[name] })).toBeVisible();
+      await expect(page.getByRole("button", { name: german[{ home: "Show all seven", editor: "Download PNG", set: "Download report" }[name]] })).toBeVisible();
       expect(await overflow(page), name).toEqual([]);
       expect(await cut(page), name).toEqual([]);
       expect(await broken(page), name).toEqual([]);
