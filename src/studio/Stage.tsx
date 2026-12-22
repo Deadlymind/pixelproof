@@ -23,8 +23,10 @@ type Props = {
   /** From 0 to 1, for Split and Blend. */
   share: number;
   onShare: (share: number) => void;
-  /** Frames, numbers and zones on the picture. */
+  /** Frames and numbers on the picture. */
   marks: boolean;
+  /** Zones can be seen with the marks, and whenever somebody works on them. */
+  showZones: boolean;
   chosen: number;
   onChoose: (index: number) => void;
   /** The pixel that was picked, and the one under the pointer. */
@@ -225,7 +227,7 @@ export function Stage(props: Props) {
       {props.under}
       <canvas ref={canvas} />
       <div className="zones" ref={layer}>
-        {props.marks || drawing
+        {props.showZones
           ? props.zones.map((zone, index) => (
               <ZoneBox key={zone.id} box={zone.box} number={index + 1} on={zone.id === props.zone} style={place(zone.box)} zoom={() => eye.camera.zoom} onSelect={() => props.onZone(zone.id)} onBox={(box) => props.onZoneBox(zone.id, box)} />
             ))

@@ -94,10 +94,12 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
 .slot[data-side="b"] {
   padding-left: 38px;
 }
-.slot:hover .slot-name {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .slot:hover .slot-name {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
 }
 .slot:focus-visible,
 .swap:focus-visible {
@@ -515,9 +517,27 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   font-weight: 600;
   white-space: nowrap;
 }
-.view-switch label:hover,
 .view-switch label:has(:checked) {
   color: var(--ink);
+}
+@media (hover: hover) {
+  .view-switch label:hover {
+    color: var(--ink);
+  }
+}
+/* All of it in one row takes some moving up, or the slider would have no room */
+@container (min-width: 800px) and (max-width: 1000px) {
+  .viewbar-row {
+    column-gap: 18px;
+    padding-inline: 14px;
+  }
+  .view-switch {
+    column-gap: 14px;
+  }
+  .view-switch label {
+    gap: 7px;
+    font-size: 15px;
+  }
 }
 .view-more {
   display: flex;
@@ -561,8 +581,10 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.zoom-now:hover {
-  background: color-mix(in srgb, currentColor 11%, transparent);
+@media (hover: hover) {
+  .zoom-now:hover {
+    background: color-mix(in srgb, currentColor 11%, transparent);
+  }
 }
 /* The list lies unseen over its own value, which would not follow the zoom otherwise */
 .zoom-now select {
@@ -645,9 +667,13 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tabs button:hover,
 .tabs button[aria-selected="true"] {
   color: var(--ink);
+}
+@media (hover: hover) {
+  .tabs button:hover {
+    color: var(--ink);
+  }
 }
 .tabs button[aria-selected="true"] {
   box-shadow: inset 0 -5px 0 var(--find);
@@ -721,8 +747,10 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
   background: transparent;
   text-align: start;
 }
-.area:hover {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+@media (hover: hover) {
+  .area:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
 }
 .area:focus-visible {
   outline-offset: -4px;
@@ -796,8 +824,10 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
 .peak svg {
   justify-self: center;
 }
-.peak:hover {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+@media (hover: hover) {
+  .peak:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
 }
 .peak:focus-visible {
   outline-offset: -4px;
@@ -1253,7 +1283,7 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
     display: contents;
   }
   .view-slide,
-  .view-zoom > .icon-button:nth-child(-n + 2),
+  .view-zoom > .icon-button:first-child,
   .view-zoom > .zoom-now + .icon-button {
     display: none;
   }
@@ -1323,8 +1353,13 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
     width: 44px;
     height: 44px;
   }
-  .areas-head .icon-button {
+  .areas-steps {
     display: none;
+  }
+  .areas-head .icon-button {
+    width: 44px;
+    height: 44px;
+    margin-inline-end: -10px;
   }
   .peak {
     width: calc(100% + 32px);
@@ -1452,5 +1487,14 @@ body:has(.studio[data-mode="pair"]) .k-toasts {
 @media (max-width: 899px) and (min-height: 740px) {
   .panel[data-open="auto"] .sheet {
     display: block;
+  }
+}
+/* The narrowest phones: the figure makes room for the words beside it */
+@media (max-width: 374px) {
+  .verdict {
+    gap: 10px;
+  }
+  .verdict .figure {
+    font-size: 33px;
   }
 }

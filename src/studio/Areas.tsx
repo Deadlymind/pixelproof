@@ -1,6 +1,6 @@
 "use client";
-import { ChevronDown, ChevronUp, Crosshair, EyeOff } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronUp, Crosshair, Eye, EyeOff } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Area } from "../engine/areas";
 import { plural, t } from "@/i18n";
 import type { Point } from "./camera";
@@ -15,6 +15,9 @@ type Props = {
   open: boolean;
   tolerance: number;
   language: string;
+  /** Whether frames and numbers are drawn on the picture. */
+  marks: boolean;
+  onMarks: (on: boolean) => void;
   onChoose: (index: number) => void;
   onStep: (direction: 1 | -1) => void;
   onIgnore: (area: Area) => void;
@@ -24,7 +27,7 @@ type Props = {
 };
 
 /** Everything that changed, one row for each area, with a picture of it before and after. */
-export function Areas({ shown, chosen, open, tolerance, language, onChoose, onStep, onIgnore, onTolerance, onSpot }: Props) {
+export function Areas({ shown, chosen, open, tolerance, language, marks, onMarks, onChoose, onStep, onIgnore, onTolerance, onSpot }: Props) {
   const list = useRef<HTMLOListElement>(null);
   const [largest, setLargest] = useState(false);
   const { result, composed } = shown;
@@ -47,6 +50,38 @@ export function Areas({ shown, chosen, open, tolerance, language, onChoose, onSt
     // The row goes. Somebody on the keyboard goes on with the one that takes its place.
     if (keys) requestAnimationFrame(() => list.current?.querySelectorAll<HTMLElement>(".area")[Math.min(index, areas.length - 2)]?.focus());
   };
+  const acts = useRef({ choose: onChoose, ignore });
+  useEffect(() => {
+    acts.current = { choose: onChoose, ignore };
+  });
+  // Up to 600 rows: they are made again when something in them has changed, and not for every step of a slider.
+  const rows = useMemo(() => {
+    const order = areas.map((_, index) => index);
+    if (largest) order.sort((one, two) => areas[two].pixels - areas[one].pixels || one - two);
+    return order.map((index, at) => {
+      const area = areas[index];
+      const on = index === chosen;
+      return (
+        <li key={`${area.x} ${area.y} ${area.w} ${area.h}`} data-on={on || undefined}>
+          <button type="button" className="area" aria-pressed={on} onClick={() => acts.current.choose(on ? -1 : index)}>
+            <span className="tag">
+              <span className="unseen">{t("Area")}</span> {index + 1}
+            </span>
+            <Crop composed={composed} area={area} />
+            <span className="area-text">
+              <strong>{sizeText(area, language)}</strong> <small>{countText(area.pixels, language)}</small>
+            </span>
+          </button>
+          {on ? (
+            <button type="button" className="button small" onClick={(event) => acts.current.ignore(area, at, !event.detail)}>
+              <EyeOff size={17} aria-hidden="true" />
+              {t("Ignore this area")}
+            </button>
+          ) : null}
+        </li>
+      );
+    });
+  }, [areas, largest, chosen, composed, language]);
 
   if (!areas.length) {
     return (
@@ -65,8 +100,6 @@ export function Areas({ shown, chosen, open, tolerance, language, onChoose, onSt
       </div>
     );
   }
-  const order = areas.map((_, index) => index);
-  if (largest) order.sort((one, two) => areas[two].pixels - areas[one].pixels || one - two);
   return (
     <>
       <div className="areas-head">
@@ -77,37 +110,20 @@ export function Areas({ shown, chosen, open, tolerance, language, onChoose, onSt
             <option value="largest">Largest first</option>
           </select>
         </label>
-        <button type="button" className="icon-button" aria-label="Previous area" title="Previous area" onClick={() => onStep(-1)}>
-          <ChevronUp size={20} aria-hidden="true" />
+        <button type="button" className="icon-button" aria-label={marks ? "Hide the marks" : "Show the marks"} title={marks ? "Hide the marks" : "Show the marks"} onClick={() => onMarks(!marks)}>
+          {marks ? <Eye size={20} aria-hidden="true" /> : <EyeOff size={20} aria-hidden="true" />}
         </button>
-        <button type="button" className="icon-button" aria-label="Next area" title="Next area" onClick={() => onStep(1)}>
-          <ChevronDown size={20} aria-hidden="true" />
-        </button>
+        <span className="areas-steps">
+          <button type="button" className="icon-button" aria-label="Previous area" title="Previous area" onClick={() => onStep(-1)}>
+            <ChevronUp size={20} aria-hidden="true" />
+          </button>
+          <button type="button" className="icon-button" aria-label="Next area" title="Next area" onClick={() => onStep(1)}>
+            <ChevronDown size={20} aria-hidden="true" />
+          </button>
+        </span>
       </div>
       <ol className="areas" ref={list} data-user-content="">
-        {order.map((index) => {
-          const area = areas[index];
-          const on = index === chosen;
-          return (
-            <li key={`${area.x} ${area.y} ${area.w} ${area.h}`} data-on={on || undefined}>
-              <button type="button" className="area" aria-pressed={on} onClick={() => onChoose(on ? -1 : index)}>
-                <span className="tag">
-                  <span className="unseen">{t("Area")}</span> {index + 1}
-                </span>
-                <Crop composed={composed} area={area} />
-                <span className="area-text">
-                  <strong>{sizeText(area, language)}</strong> <small>{countText(area.pixels, language)}</small>
-                </span>
-              </button>
-              {on ? (
-                <button type="button" className="button small" onClick={(event) => ignore(area, order.indexOf(index), !event.detail)}>
-                  <EyeOff size={17} aria-hidden="true" />
-                  {t("Ignore this area")}
-                </button>
-              ) : null}
-            </li>
-          );
-        })}
+        {rows}
       </ol>
       {peakAt ? (
         <button type="button" className="peak" data-user-content="" onClick={() => onSpot(peakAt)}>

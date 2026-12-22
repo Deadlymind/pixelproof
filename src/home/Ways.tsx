@@ -3,7 +3,7 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { percent, type Result, usual } from "@/engine/compare";
 import { plural, t } from "@/i18n";
 import { drawScene, height, lettering, scenes, width } from "@/scenes";
-import { canvasOf, drawView, isFound, type Layers, type View, viewNames } from "@/studio/views";
+import { canvasOf, drawView, isFound, type Layers, viewNames, viewNotes } from "@/studio/views";
 import { Slide } from "@/ui/Slide";
 import { useLocale } from "@/use-locale";
 import { useEngine, useReady } from "./seen";
@@ -11,12 +11,6 @@ import { useEngine, useReady } from "./seen";
 const scale = 2;
 const changes = ["islet", "buoy", "whale", "compass", "legend", "house", "wind"];
 const shown = ["split", "blend", "difference", "mask"] as const;
-const about: Record<(typeof shown)[number], string> = {
-  split: "The earlier screen lies left of the edge, the later one right of it. Drag the edge across.",
-  blend: "The later screen lies on the earlier one. Fade it in and only what changed moves.",
-  difference: "Everything that stayed the same steps back, and what changed turns magenta.",
-  mask: "White where something changed, black everywhere else. That is the one for scripts.",
-};
 
 export function Ways() {
   const language = useLocale();
@@ -70,7 +64,7 @@ export function Ways() {
     const c = canvas.current?.getContext("2d");
     if (!c || !pair) return;
     const layers: Layers = { ...pair, painted: found?.painted ?? null, width: pair.a.width, height: pair.a.height };
-    drawView(c, view as View, layers, (view === "split" ? split : blend) / 100);
+    drawView(c, view, layers, (view === "split" ? split : blend) / 100);
   }, [pair, found, view, split, blend]);
 
   const drag = (event: PointerEvent<HTMLElement>) => {
@@ -112,7 +106,7 @@ export function Ways() {
         ) : null}
       </div>
       <div className="ways-control">
-        <p>{about[view]}</p>
+        <p>{viewNotes[view]}</p>
         {view === "split" ? <Slide label={t("Split position")} value={split} unit="%" from="var(--before)" to="var(--after)" onChange={setSplit} /> : null}
         {view === "blend" ? <Slide label={t("Blend position")} value={blend} unit="%" from="var(--after)" to="var(--before)" onChange={setBlend} /> : null}
         {isFound(view) ? <Slide label={t("Tolerance")} value={tolerance} unit="%" onChange={setTolerance} /> : null}

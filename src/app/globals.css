@@ -292,8 +292,10 @@ img {
   background: transparent;
   color: inherit;
 }
-.icon-button:hover:not(:disabled) {
-  background: color-mix(in srgb, currentColor 11%, transparent);
+@media (hover: hover) {
+  .icon-button:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 11%, transparent);
+  }
 }
 .icon-button:disabled {
   opacity: 0.4;
@@ -454,9 +456,11 @@ input[type="radio"]:checked {
   background: transparent;
   color: inherit;
 }
-.pad button:not(:disabled):hover {
-  background: var(--find);
-  color: var(--on-find);
+@media (hover: hover) {
+  .pad button:not(:disabled):hover {
+    background: var(--find);
+    color: var(--on-find);
+  }
 }
 .pad button:disabled {
   opacity: 0.45;
@@ -519,10 +523,6 @@ input[type="radio"]:checked {
   width: 20px;
   height: 20px;
 }
-.menu > button:hover:not(:disabled) {
-  background: var(--find);
-  color: var(--on-find);
-}
 .menu > button:disabled {
   opacity: 0.45;
 }
@@ -538,8 +538,14 @@ input[type="radio"]:checked {
   font-size: 14px;
   line-height: 1.35;
 }
-.menu > button:hover:not(:disabled) small {
-  color: inherit;
+@media (hover: hover) {
+  .menu > button:hover:not(:disabled) {
+    background: var(--find);
+    color: var(--on-find);
+  }
+  .menu > button:hover:not(:disabled) small {
+    color: inherit;
+  }
 }
 .menu > .switch {
   margin-top: 4px;

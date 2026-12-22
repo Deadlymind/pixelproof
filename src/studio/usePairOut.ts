@@ -9,7 +9,7 @@ import { markdown, record } from "./report";
 import { attempt, Told } from "./told";
 import type { Shown } from "./useProof";
 import { useReport } from "./useReport";
-import type { Found, View } from "./views";
+import { type Found, isFound, type View } from "./views";
 import type { Pair, Work } from "./work";
 
 type Props = {
@@ -41,7 +41,14 @@ export type Exports = {
 export function usePairOut({ work, pair, shown, view, share, marks, fields, language, paint }: Props): Exports {
   const report = useReport();
   const nameFor = (kind: string, ending: string) => fileName(`${pair.name}-${kind}`, ending);
-  const picture = () => (shown ? viewPicture(shown, view, share, marks, fields, pair) : Promise.reject(new Told(t("There is nothing to download yet."))));
+  /** Everything goes out as it was compared, even while the next comparison is on its way. */
+  const compared = (from: Shown): Pair => ({ ...pair, align: from.composed.align, zones: from.zones });
+  const picture = async () => {
+    // Right after a change of the view the engine may still be painting it.
+    const ready = isFound(view) ? await paint(view) : shown;
+    if (!ready) throw new Told(t("There is nothing to download yet."));
+    return viewPicture(ready, view, share, marks, fields, compared(ready));
+  };
   return {
     ready: shown !== null,
     view: () => attempt(async () => save(await picture(), nameFor(view, "png"))),
@@ -50,13 +57,13 @@ export function usePairOut({ work, pair, shown, view, share, marks, fields, lang
     three: () =>
       attempt(async () => {
         const painted = await paint("difference");
-        if (painted) save(await triptych(painted, marks, fields, pair), nameFor("before-after-difference", "png"));
+        if (painted) save(await triptych(painted, marks, fields, compared(painted)), nameFor("before-after-difference", "png"));
       }),
     report: () => report.make({ ...work, pairs: [pair], loose: [] }, pair.name),
     data: () => {
       if (!shown) return;
-      const { result, composed } = shown;
-      save(new Blob([`${JSON.stringify(record({ pair, result, composed }, work.settings), null, 2)}\n`], { type: "application/json" }), nameFor("comparison", "json"));
+      const { result, composed, settings } = shown;
+      save(new Blob([`${JSON.stringify(record({ pair: compared(shown), result, composed }, settings), null, 2)}\n`], { type: "application/json" }), nameFor("comparison", "json"));
     },
     table: () => {
       if (!shown) return;

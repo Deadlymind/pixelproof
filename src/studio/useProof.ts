@@ -12,11 +12,14 @@ import { open, type Opened } from "./pictures";
 import { type Laid, layOut, linesOf, optionsOf, release } from "./prove";
 import { messageOf } from "./told";
 import { canvasOf, type Found, isFound, type View } from "./views";
-import type { Pair, Settings } from "./work";
+import type { Pair, Settings, Zone } from "./work";
 
 export type Shown = {
   composed: Composed;
   result: Result;
+  /** What it was compared with. A slider or a zone may already be further than the engine. */
+  settings: Settings;
+  zones: readonly Zone[];
   /** What the engine painted, and for which view. */
   painted: { view: Found; canvas: HTMLCanvasElement } | null;
 };
@@ -24,9 +27,13 @@ export type Shown = {
 export type Trouble = { side: Side | null; text: string };
 export type Half = { side: Side; picture: Opened };
 
-/** Gives everything back that is in none of these places any more, a moment later, when nothing draws it. */
+/**
+ * Gives everything back that is in none of these places any more, and all of it
+ * when the pair is left. It waits a moment, until nothing draws it.
+ */
 function useGivenBack<T>(used: readonly (T | null | undefined)[], giveBack: (old: T) => void): void {
   const held = useRef(new Set<T>());
+  const last = useRef(giveBack);
   useEffect(() => {
     for (const one of used) if (one) held.current.add(one);
     for (const one of held.current) {
@@ -35,6 +42,13 @@ function useGivenBack<T>(used: readonly (T | null | undefined)[], giveBack: (old
       setTimeout(() => giveBack(one), 1000);
     }
   });
+  useEffect(() => {
+    const all = held.current;
+    return () => {
+      for (const one of all) setTimeout(() => last.current(one), 1000);
+      all.clear();
+    };
+  }, []);
 }
 
 type Sources = { key: string; a: Opened | null; b: Opened | null };
@@ -64,7 +78,7 @@ type Proof = {
 export function useProof(pair: Pair | undefined, settings: Settings, view: View, language: string): Proof {
   const [engine, setEngine] = useState<Engine | null>(null);
   const [sources, setSources] = useState<Sources | null>(null);
-  const [laid, setLaid] = useState<(Laid & { key: string }) | null>(null);
+  const [laid, setLaid] = useState<(Laid & { key: string; background: Settings["background"] }) | null>(null);
   const [shown, setShown] = useState<Shown | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [hint, setHint] = useState<Hint | null>(null);
@@ -120,7 +134,7 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
     layOut(engine, sources.a, sources.b, align, background, () => active)
       .then((found) => {
         if (!found) return;
-        if (active) setLaid({ ...found, key: sources.key });
+        if (active) setLaid({ ...found, key: sources.key, background });
         else release(found.composed);
       })
       .catch((error) => {
@@ -143,13 +157,14 @@ export function useProof(pair: Pair | undefined, settings: Settings, view: View,
     const outdated = () => engine.turn !== laid.turn;
     if (outdated()) return;
     let active = true;
+    const used: Settings = { tolerance, measure, ignoreSoft, join, background: laid.background };
     engine
-      .compare(optionsOf({ tolerance, measure, ignoreSoft, join, background: "white" }, zones, laid.composed), look)
+      .compare(optionsOf(used, zones, laid.composed), look)
       .then((answer) => {
         if (!active || !answer || outdated()) return;
         const { result, picture } = answer;
         setTrouble(null);
-        setShown({ composed: laid.composed, result, painted: look && picture ? { view: look, canvas: canvasOf(picture, result.width, result.height) } : null });
+        setShown({ composed: laid.composed, result, settings: used, zones, painted: look && picture ? { view: look, canvas: canvasOf(picture, result.width, result.height) } : null });
       })
       .catch((error) => {
         if (active) setTrouble({ side: null, text: messageOf(error) });

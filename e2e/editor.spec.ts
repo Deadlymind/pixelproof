@@ -156,12 +156,9 @@ test("finds the one box that changed between two files, and exports what it foun
   // Left of the edge is before: the box that was added does not show there.
   expect(found.colours).toEqual([pattern(110, 90).slice(0, 3), pattern(300, 150).slice(0, 3), [255, 255, 255]]);
   await page.getByRole("radio", { name: "Mask" }).check();
-  await page.waitForTimeout(200);
   const [mask] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PNG" }).click()]);
   expect(mask.suggestedFilename()).toBe("cart-mask.png");
-  const { colours } = await pixelsOf(page, await bytesOf(mask), spots);
-  expect(colours[0]).not.toEqual(colours[1]);
-  expect(colours[1]).toEqual(colours[2]);
+  expect((await pixelsOf(page, await bytesOf(mask), spots)).colours).toEqual([[255, 255, 255], [0, 0, 0], [0, 0, 0]]);
   await expect(page.getByText("Saved cart-mask.png")).toBeVisible();
 
   const [three] = await Promise.all([page.waitForEvent("download"), choose(page, "More ways to export", "Before, after and difference")]);
@@ -177,6 +174,32 @@ test("finds the one box that changed between two files, and exports what it foun
   await choose(page, "More ways to export", "Copy as Markdown");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("**cart: 0.50% changed**\n\n| Picture | Changed | Areas |\n| --- | ---: | ---: |\n| cart | 0.50% | 1 |");
   expect(problems).toEqual([]);
+});
+
+test("saves the view and the settings that belong together, however slow the engine is", async ({ page }) => {
+  // Every question reaches the worker late.
+  await page.addInitScript(() => {
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+      postMessage(message: unknown, options?: unknown) {
+        setTimeout(() => super.postMessage(message, options as Transferable[]), 400);
+      }
+    };
+  });
+  await open(page);
+  await field(page).setInputFiles([shot("cart.before.png"), shot("cart.after.png", [dot])]);
+  await expect(said(page)).toContainText("1 changed area");
+  await page.getByRole("button", { name: "Hide the marks" }).click();
+  for (const [key, view, colour] of [["4", "difference", [214, 0, 108]], ["5", "mask", [255, 255, 255]]] as const) {
+    await page.keyboard.press(key);
+    const [file] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
+    expect(file.suggestedFilename()).toBe(`cart-${view}.png`);
+    expect((await pixelsOf(page, await bytesOf(file), [[110, 90]])).colours[0]).toEqual(colour);
+  }
+  // The data name the tolerance that was compared with, and not the one that is still on its way.
+  await page.getByRole("spinbutton", { name: "Tolerance" }).fill("100");
+  const { data } = await dataOf(page);
+  expect(data).toMatchObject(data.tolerance === 100 ? { changedPixels: 0 } : { tolerance: 5, changedPixels: 600 });
 });
 
 test("keeps the work until the next visit", async ({ page }) => {
@@ -248,8 +271,9 @@ test("compares on the page itself when its worker cannot start", async ({ page }
   await expect(said(page)).toContainText("0 changed areas");
 });
 
-test("says so when the browser gives up, and tries again", async ({ page }) => {
-  await page.addInitScript(() => {
+/** Two ways in which a browser runs out of memory, both only once. */
+const shortages = {
+  "in the worker": () => {
     const Real = window.Worker;
     let refused = 0;
     window.Worker = class extends Real {
@@ -260,15 +284,32 @@ test("says so when the browser gives up, and tries again", async ({ page }) => {
         } else super.postMessage(message, options as Transferable[]);
       }
     };
+  },
+  "for a canvas, which then stays empty": () => {
+    const read = CanvasRenderingContext2D.prototype.getImageData;
+    let refused = 0;
+    CanvasRenderingContext2D.prototype.getImageData = function (x: number, y: number, width: number, height: number) {
+      const found = read.call(this, x, y, width, height);
+      if (refused < 1) {
+        refused += 1;
+        found.data.fill(0);
+      }
+      return found;
+    };
+  },
+};
+for (const [where, shortage] of Object.entries(shortages)) {
+  test(`says so when there is no memory ${where}, and tries again`, async ({ page }) => {
+    await page.addInitScript(shortage);
+    await open(page);
+    await expect(page.getByRole("heading", { name: "The comparison stopped" })).toBeVisible();
+    await expect(page.getByText("The pictures need more memory than this browser gives. Close other tabs or use smaller pictures.")).toBeVisible();
+    await shoot(page, "app-editor-stopped");
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(said(page)).toContainText("6 changed areas");
+    await expect(page.getByRole("heading", { name: "The comparison stopped" })).toHaveCount(0);
   });
-  await open(page);
-  await expect(page.getByRole("heading", { name: "The comparison stopped" })).toBeVisible();
-  await expect(page.getByText("The pictures need more memory than this browser gives. Close other tabs or use smaller pictures.")).toBeVisible();
-  await shoot(page, "app-editor-stopped");
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(said(page)).toContainText("6 changed areas");
-  await expect(page.getByRole("heading", { name: "The comparison stopped" })).toHaveCount(0);
-});
+}
 
 test("takes one picture after the other, and says what is wrong with a file", async ({ page }) => {
   await open(page);
@@ -350,8 +391,13 @@ test("measures a pixel, zooms and moves with keys alone", async ({ page }) => {
   await expect(zoom).toHaveText("1,600%");
   await page.waitForTimeout(300);
   const { x, y } = await middle(page.locator(".stage"));
-  await page.mouse.click(x + 60, y + 60);
   const readout = page.locator(".readout");
+  // The figures follow the pointer, until a click holds them.
+  await page.mouse.move(x + 20, y + 60);
+  const place = await readout.locator(".readout-place").textContent();
+  await page.mouse.move(x + 60, y + 60);
+  await expect(readout.locator(".readout-place")).not.toHaveText(place ?? "");
+  await page.mouse.click(x + 60, y + 60);
   await expect(readout).toContainText(/#[0-9A-F]{6}/);
   await expect(readout.getByRole("spinbutton", { name: "X" })).not.toHaveValue("0");
   await shoot(page, "app-editor-pixels");
@@ -522,6 +568,7 @@ test("works on a phone", async ({ browser }) => {
   expect(Number.parseInt((await zoom.textContent()) ?? "", 10)).toBeGreaterThan(whole * 2);
   await expect(areas(page).nth(1).getByRole("button", { name: "Ignore this area" })).toBeInViewport();
   await shoot(page, "app-editor-phone-area");
+  await expect(page.getByRole("button", { name: "Hide the marks" })).toBeVisible();
   // The tab that is open closes the sheet and leaves its room to the picture.
   const before = await page.locator(".stage").boundingBox();
   await page.getByRole("tab", { name: "Areas" }).tap();

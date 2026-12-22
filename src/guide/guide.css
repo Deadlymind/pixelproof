@@ -221,6 +221,36 @@
   font-size: 16px;
 }
 
+/* The five views as one strip, edge to edge, like frames of a film */
+.guide-looks {
+  display: grid;
+  gap: 40px;
+}
+.guide-looks .guide-text {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 18px 6vw;
+  max-width: none;
+}
+.guide-looks ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-inline: calc(var(--gutter) * -1);
+}
+.guide-looks h3 {
+  margin-top: 18px;
+  font-size: 23px;
+  letter-spacing: -0.015em;
+}
+.guide-looks li > :not(svg) {
+  padding-inline: clamp(12px, 1.4vw, 24px);
+}
+.guide-looks li > p {
+  max-width: 340px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
 .guide-take dl {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -272,6 +302,29 @@
   }
   .guide-take dl {
     gap: 22px;
+  }
+  .guide-looks .guide-text {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-looks ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    margin-inline: 0;
+  }
+  .guide-looks li {
+    display: grid;
+    grid-template-columns: clamp(104px, 30vw, 210px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 18px;
+  }
+  .guide-looks li > svg {
+    grid-row: 1 / 3;
+  }
+  .guide-looks li > :not(svg) {
+    padding-inline: 0;
+  }
+  .guide-looks h3 {
+    margin-top: 4px;
   }
 }
 @media (max-width: 599px) {

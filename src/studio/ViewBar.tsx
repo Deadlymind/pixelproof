@@ -1,10 +1,10 @@
 "use client";
-import { Eye as EyeIcon, EyeOff, Minus, Plus, Scan } from "lucide-react";
+import { Minus, Plus, Scan } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { Slide } from "@/ui/Slide";
 import type { Eye } from "./eye";
-import { type View, viewNames, views } from "./views";
+import { type View, viewNames, viewNotes, views } from "./views";
 
 type Props = {
   view: View;
@@ -13,21 +13,19 @@ type Props = {
   blend: number;
   onSplit: (value: number) => void;
   onBlend: (value: number) => void;
-  marks: boolean;
-  onMarks: (on: boolean) => void;
   eye: Eye;
   language: string;
 };
 
 /** Everything about looking: the view, its slider and the zoom. */
-export function ViewBar({ view, onView, split, blend, onSplit, onBlend, marks, onMarks, eye, language }: Props) {
+export function ViewBar({ view, onView, split, blend, onSplit, onBlend, eye, language }: Props) {
   return (
     <div className="viewbar" data-view={view}>
       <div className="viewbar-row">
         <fieldset className="view-switch">
           <legend className="unseen">View</legend>
           {views.map((name) => (
-            <label key={name}>
+            <label key={name} title={t(viewNotes[name])}>
               <input type="radio" name="view" value={name} checked={view === name} onChange={() => onView(name)} />
               <span>{viewNames[name]}</span>
             </label>
@@ -39,9 +37,6 @@ export function ViewBar({ view, onView, split, blend, onSplit, onBlend, marks, o
             {view === "blend" ? <Slide label={t("Blend position")} value={Math.round(blend)} unit="%" from="var(--after)" to="var(--before)" onChange={onBlend} /> : null}
           </div>
           <div className="view-zoom">
-            <button type="button" className="icon-button" aria-label={marks ? "Hide the marks" : "Show the marks"} title={marks ? "Hide the marks" : "Show the marks"} onClick={() => onMarks(!marks)}>
-              {marks ? <EyeIcon size={20} aria-hidden="true" /> : <EyeOff size={20} aria-hidden="true" />}
-            </button>
             <Zoom eye={eye} language={language} />
           </div>
         </div>

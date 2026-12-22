@@ -7,6 +7,8 @@ type Colour = readonly [number, number, number];
 /** The same four colours everywhere: before is cyan, after and changed are magenta. */
 export const cyan: Colour = [0, 127, 168];
 export const magenta: Colour = [214, 0, 108];
+/** Both of them on top of each other. */
+export const violet: Colour = [107, 64, 138];
 const edge: Colour = [150, 196, 210];
 
 const light = (data: Uint8ClampedArray, at: number) => data[at] * 0.299 + data[at + 1] * 0.587 + data[at + 2] * 0.114;
@@ -14,8 +16,9 @@ const light = (data: Uint8ClampedArray, at: number) => data[at] * 0.299 + data[a
 /**
  * - difference: the picture fades to a light grey, changed pixels stand out in magenta.
  * - mask: changed pixels white, everything else black.
- * - overlay: what both pictures share is grey, what only the first one has is
- *   cyan, what only the second one has is magenta. A shift shows as coloured edges.
+ * - overlay: what both pictures share is grey. What is darker in the first one
+ *   is cyan, what is darker in the second one magenta, and what is as light as
+ *   before but of another colour violet. A shift shows as coloured edges.
  */
 export function paint(look: Look, a: Uint8ClampedArray, b: Uint8ClampedArray, map: Uint8Array): Uint8ClampedArray<ArrayBuffer> {
   const picture = new Uint8ClampedArray(a.length);
@@ -47,7 +50,7 @@ export function paint(look: Look, a: Uint8ClampedArray, b: Uint8ClampedArray, ma
     }
     return picture;
   }
-  for (let i = 0; i < a.length; i += 4) {
+  for (let at = 0, i = 0; at < map.length; at += 1, i += 4) {
     const one = light(a, i);
     const two = light(b, i);
     const step = one - two;
@@ -55,9 +58,20 @@ export function paint(look: Look, a: Uint8ClampedArray, b: Uint8ClampedArray, ma
     const paper = 34 + (Math.max(one, two) * 221) / 255;
     const part = Math.min(1, (Math.abs(step) / 255) * 1.6);
     const colour = step > 0 ? magenta : cyan;
-    picture[i] = paper + (colour[0] - paper) * part;
-    picture[i + 1] = paper + (colour[1] - paper) * part;
-    picture[i + 2] = paper + (colour[2] - paper) * part;
+    let red = paper + (colour[0] - paper) * part;
+    let green = paper + (colour[1] - paper) * part;
+    let blue = paper + (colour[2] - paper) * part;
+    if (map[at] === changed && part < 0.5) {
+      // How far the colour has turned, apart from getting lighter or darker.
+      const turn = Math.max(Math.abs(a[i] - b[i] - step), Math.abs(a[i + 1] - b[i + 1] - step), Math.abs(a[i + 2] - b[i + 2] - step));
+      const mix = (1 - part * 2) * Math.min(1, turn / 110);
+      red += (violet[0] - red) * mix;
+      green += (violet[1] - green) * mix;
+      blue += (violet[2] - blue) * mix;
+    }
+    picture[i] = red;
+    picture[i + 1] = green;
+    picture[i + 2] = blue;
     picture[i + 3] = 255;
   }
   return picture;

@@ -10,6 +10,7 @@ test("the guide shows how the engine thinks", async ({ page }) => {
   // Three changes on the lighthouse, nine letters, three words.
   await expect(page.locator(".trio text")).toHaveText(["1", "2", "3"]);
   await expect(page.locator(".guide-two text")).toHaveCount(12);
+  await expect(page.locator(".guide-looks h3")).toHaveText(["Split", "Blend", "Overlay", "Difference", "Mask"]);
   await shoot(page, "app-guide-whole", true);
   await page.setViewportSize(sizes.phone);
   await settle(page);

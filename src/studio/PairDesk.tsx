@@ -1,7 +1,7 @@
 "use client";
 // One pair on the table: the picture, how to look at it, and what was found.
 import { ScanSearch, SlidersHorizontal, SquareDashed } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { Hint } from "../engine/bench";
 import { inside } from "../engine/diff";
 import type { Box } from "../engine/diff";
@@ -16,6 +16,7 @@ import { type Point, toPicture, toWindow } from "./camera";
 import { Eye } from "./eye";
 import { sameSpot } from "./framing";
 import { Halves } from "./Halves";
+import { Hover } from "./hover";
 import { Notice } from "./Notice";
 import { PairOut } from "./PairOut";
 import { Readout } from "./Readout";
@@ -27,7 +28,7 @@ import { Steps } from "./Tools";
 import { type Desk, useSide } from "./useDesk";
 import { useFields } from "./useFields";
 import { usePairOut } from "./usePairOut";
-import { useProof } from "./useProof";
+import { type Shown, useProof } from "./useProof";
 import { Tolerance, Verdict } from "./Verdict";
 import { ViewBar } from "./ViewBar";
 import { type View, viewNames, views } from "./views";
@@ -63,7 +64,7 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
   const sheet = wanted ?? roomy;
   const [held, setHeld] = useState(false);
   const [drawing, setDrawing] = useState(false);
-  const [hover, setHover] = useState<Point | null>(null);
+  const [hover] = useState(() => new Hover());
   const [picks, setPicks] = useState<Picked | null>(null);
   const panel = useId();
   const fields = useFields();
@@ -80,7 +81,10 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
 
   // Another pair is looked at as a whole first.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the pair is what starts it
-  useEffect(() => eye.fit(), [eye, pair.id]);
+  useEffect(() => {
+    hover.put(null);
+    eye.fit();
+  }, [eye, hover, pair.id]);
 
   // Holding the space bar shows the earlier picture for as long as it is held.
   useEffect(() => {
@@ -200,9 +204,6 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
     },
   ]);
 
-  const spot = picked.spot ?? hover;
-  // The figures of a pixel stay out of its way.
-  const low = spot !== null && toWindow(eye.camera, spot).y > eye.room.height * 0.6;
   const gap = Boolean(half) || trouble !== null || (!busy && !shown) || !isWhole(pair);
   return (
     <>
@@ -233,11 +234,12 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
         share={held ? 0 : (view === "blend" ? blend : split) / 100}
         onShare={(share) => onLook(view === "blend" ? { blend: share * 100 } : { split: share * 100 })}
         marks={marks && !held}
+        showZones={!held && (marks || drawing || tab === "zones")}
         chosen={chosen}
         onChoose={(index) => choose(index, index === chosen)}
         spot={picked.spot}
         onSpot={(next) => pickOut({ area: null, zone: null, spot: next })}
-        onHover={setHover}
+        onHover={hover.put}
         zones={shown ? pair.zones : []}
         zone={picked.zone}
         onZone={(zone) => (zone === picked.zone ? undefined : pickOut({ zone, area: zone ? null : picked.area }))}
@@ -254,13 +256,13 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
         }
       >
         {ready && gap ? <Halves pair={pair} half={half} trouble={trouble} onPick={(side) => document.querySelector<HTMLInputElement>(`input[data-slot="${side}"]`)?.click()} onRetry={proof.retry} /> : null}
-        {spot && shown ? <Readout spot={spot} atTop={low} pinned={picked.spot !== null} probe={proof.probe} size={shown.composed.frame} language={language} onSpot={(next) => pickOut({ spot: next })} onClose={() => pickOut({ spot: null })} /> : null}
+        {shown ? <Figures hover={hover} eye={eye} picked={picked.spot} shown={shown} probe={proof.probe} language={language} onSpot={(spot) => pickOut({ spot })} /> : null}
         <p className="held over-stage" role="status" data-user-content="">
           {held ? t("Before") : ""}
         </p>
       </Stage>
 
-      {ready && gap ? null : <ViewBar view={view} onView={(next) => onLook({ view: next })} split={split} blend={blend} onSplit={(value) => onLook({ split: value })} onBlend={(value) => onLook({ blend: value })} marks={marks} onMarks={(on) => onLook({ marks: on })} eye={eye} language={language} />}
+      {ready && gap ? null : <ViewBar view={view} onView={(next) => onLook({ view: next })} split={split} blend={blend} onSplit={(value) => onLook({ split: value })} onBlend={(value) => onLook({ blend: value })} eye={eye} language={language} />}
 
       <aside className="panel" aria-label="Result" data-open={wanted ?? "auto"}>
         <Verdict shown={shown} busy={busy} language={language} chosen={chosen} onStep={(direction) => stepArea(direction)} />
@@ -287,6 +289,8 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
                   open={sheet}
                   tolerance={settings.tolerance}
                   language={language}
+                  marks={marks}
+                  onMarks={(on) => onLook({ marks: on })}
                   onChoose={choose}
                   onStep={stepArea}
                   onIgnore={(area) => {
@@ -337,4 +341,19 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
       </aside>
     </>
   );
+}
+
+type FiguresProps = { hover: Hover; eye: Eye; picked: Point | null; shown: Shown; probe: ReturnType<typeof useProof>["probe"]; language: string; onSpot: (spot: Point | null) => void };
+
+/** The figures of the pixel that was picked, or of the one under the pointer. They stay out of its way. */
+function Figures({ hover, eye, picked, shown, probe, language, onSpot }: FiguresProps) {
+  const under = useSyncExternalStore(
+    hover.subscribe,
+    () => hover.spot,
+    () => null,
+  );
+  const spot = picked ?? under;
+  if (!spot) return null;
+  const low = toWindow(eye.camera, spot).y > eye.room.height * 0.6;
+  return <Readout spot={spot} atTop={low} pinned={picked !== null} probe={probe} size={shown.composed.frame} language={language} onSpot={onSpot} onClose={() => onSpot(null)} />;
 }

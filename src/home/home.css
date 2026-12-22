@@ -24,9 +24,13 @@
   letter-spacing: -0.025em;
   line-height: 1.15;
 }
-.ways-switch label:hover,
 .ways-switch label:has(:checked) {
   color: var(--ink);
+}
+@media (hover: hover) {
+  .ways-switch label:hover {
+    color: var(--ink);
+  }
 }
 .ways-switch input {
   width: 24px;

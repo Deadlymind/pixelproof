@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distance } from "../engine/diff";
-import { clock, edges, lighthouse, moved, scale, type Small, words } from "./pictures";
+import { clock, edges, lighthouse, looks, moved, scale, type Small, words } from "./pictures";
 
 /** How many pixels of a picture have one colour. */
 const count = ({ data }: Small, wanted: string) => {
@@ -14,6 +14,16 @@ const magenta = "214,0,108";
 describe("the pictures of the guide", () => {
   it("finds the lamp, the gull and the stripe", () => {
     expect(lighthouse().areas).toHaveLength(3);
+  });
+  it("shows the pair in five ways that differ", () => {
+    const all = Object.values(looks()).map(({ data }) => data.join());
+    expect(new Set(all).size).toBe(5);
+    // The lamp went dark, the gull is light, and the stripe is another colour: every ink of the overlay is there.
+    const at = (x: number, y: number) => [...looks().overlay.data.slice((y * 15 + x) * 4, (y * 15 + x) * 4 + 3)];
+    const [lamp, gull, stripe] = [at(7, 3), at(11, 3), at(7, 8)];
+    expect(lamp[0]).toBeGreaterThan(lamp[2]);
+    expect(gull[2]).toBeGreaterThan(gull[0]);
+    expect(stripe[1]).toBeLessThan(Math.min(stripe[0], stripe[2]) - 20);
   });
   it("counts only the square, although the edges of the dot differ too", () => {
     const { all, counted } = edges();

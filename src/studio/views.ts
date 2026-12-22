@@ -7,6 +7,13 @@ export const isFound = (view: View): view is Found => view === "overlay" || view
 
 /** The words for a view. All of them are looked up in the dictionary where they are shown. */
 export const viewNames: Record<View, string> = { split: "Split", blend: "Blend", overlay: "Overlay", difference: "Difference", mask: "Mask" };
+export const viewNotes: Record<View, string> = {
+  split: "The earlier picture lies left of the edge, the later one right of it. Drag the edge across.",
+  blend: "The later picture lies on the earlier one. Fade it in, and only what changed moves.",
+  overlay: "Grey is the same in both. Cyan was darker before, magenta is darker now, violet only has another colour.",
+  difference: "Everything that stayed the same steps back, and what changed turns magenta.",
+  mask: "White where something changed, black everywhere else.",
+};
 
 export type Layers = {
   a: CanvasImageSource;

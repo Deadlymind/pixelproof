@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { MovedPage, Pixels } from "@/guide/Drawings";
-import { clock, edges, lighthouse, moved, scale, words } from "@/guide/pictures";
+import { clock, edges, lighthouse, looks, moved, scale, words } from "@/guide/pictures";
+import { viewNames, viewNotes, views } from "@/studio/views";
 import { Figure } from "@/ui/Figure";
 import { pageMetadata, site } from "../site";
 import "@/guide/guide.css";
@@ -19,6 +20,7 @@ export default function Page() {
   const { all, counted } = edges();
   const text = words();
   const bar = clock();
+  const seen = looks();
   return (
     <article className="guide">
       <header className="guide-top">
@@ -107,6 +109,22 @@ export default function Page() {
           {names.map(({ one, two, why }) => (
             <li key={one}>
               <code translate="no">{one}</code> <code translate="no">{two}</code> <span>{why}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="guide-looks">
+        <div className="guide-text">
+          <h2>Five ways to look</h2>
+          <p>The keys 1 to 5 switch between them. Hold the space bar down to see the earlier picture again.</p>
+        </div>
+        <ul>
+          {views.map((view) => (
+            <li key={view}>
+              <Pixels picture={seen[view]} />
+              <h3>{viewNames[view]}</h3>
+              <p>{viewNotes[view]}</p>
             </li>
           ))}
         </ul>

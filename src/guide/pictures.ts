@@ -3,8 +3,9 @@
 // same engine as in the editor, when the site is built.
 import { type Area, areasOf } from "../engine/areas";
 import { type Box, diff, type Diff, type DiffOptions, distance } from "../engine/diff";
-import { paint } from "../engine/paint";
+import { type Look, paint } from "../engine/paint";
 import { type Band, lineUp } from "../engine/rows";
+import type { View } from "../studio/views";
 
 export type Colour = readonly [number, number, number];
 export type Small = { width: number; height: number; data: Uint8ClampedArray };
@@ -47,16 +48,35 @@ function painted(rows: readonly string[]): Small {
 
 const options: DiffOptions = { tolerance: 5, measure: "eye", ignoreSoft: true };
 const compared = (a: Small, b: Small, more: Partial<DiffOptions> = {}): Diff => diff(a.data, b.data, a.width, a.height, { ...options, ...more });
-const difference = (a: Small, b: Small, found: Diff): Small => ({ width: a.width, height: a.height, data: paint("difference", a.data, b.data, found.map) });
+const shownAs = (look: Look, a: Small, b: Small, { map }: Diff): Small => ({ width: a.width, height: a.height, data: paint(look, a.data, b.data, map) });
+const difference = (a: Small, b: Small, found: Diff): Small => shownAs("difference", a, b, found);
 
 /** A lighthouse. In the later picture the lamp is out, a stripe is blue, and a gull has come. */
-export function lighthouse(): { a: Small; b: Small; found: Small; areas: Area[] } {
+function pair(): { a: Small; b: Small } {
   const head = ["nnnnnnnrnnnnnnn", "nnnnnnrrrnnnnnn", "nmmnnrrrrrnnnnn"];
   const foot = ["nnnnwwwwwwwnnnn", "nnnnwwwwwwwnnnn", "nnnnrrrrrrrnnnn", "ssssrrrrrrrssss", "sssswwwkwwwssss", "ssgggwwkwwgggss", "ggggggggggggggg"];
   const a = painted([...head, "nmmnnkyyyknnnnn", "nnnnnkyyyknnnnn", "nnnnkkkkkkknnnn", "nnnnnwwwwwnnnnn", "nnnnnwwwwwnnnnn", "nnnnnrrrrrnnnnn", "nnnnnrrrrrnnnnn", ...foot]);
   const b = painted([...head, "nmmnnknnnknwnwn", "nnnnnknnnknnwnn", "nnnnkkkkkkknnnn", "nnnnnwwwwwnnnnn", "nnnnnwwwwwnnnnn", "nnnnnbbbbbnnnnn", "nnnnnbbbbbnnnnn", ...foot]);
+  return { a, b };
+}
+export function lighthouse(): { a: Small; b: Small; found: Small; areas: Area[] } {
+  const { a, b } = pair();
   const found = compared(a, b);
   return { a, b, found: difference(a, b, found), areas: areasOf(found.map, a.width, a.height, 2).list };
+}
+
+/** The same pair in every view of the editor. */
+export function looks(): Record<View, Small> {
+  const { a, b } = pair();
+  const found = compared(a, b);
+  const both = (mix: (x: number, one: number, two: number) => number): Small => ({ ...a, data: a.data.map((one, at) => mix((at >> 2) % a.width, one, b.data[at])) });
+  return {
+    split: both((x, one, two) => (x * 2 < a.width - 1 ? one : two)),
+    blend: both((_, one, two) => (one + two) / 2),
+    overlay: shownAs("overlay", a, b, found),
+    difference: difference(a, b, found),
+    mask: shownAs("mask", a, b, found),
+  };
 }
 
 /** Pairs of colours and how far they are apart. */
@@ -142,8 +162,8 @@ export function clock(): { picture: Small; zone: Box; open: Area[]; covered: Are
     for (let row = y; row < y + h; row += 1) for (let column = x; column < x + w; column += 1) put(a, column, row, colour);
   }
   const b = copyOf(a);
-  write(a, "21:46", 25, 2, colours.w);
-  write(b, "21:47", 25, 2, colours.w);
+  write(a, "21:46", 24, 2, colours.w);
+  write(b, "21:47", 24, 2, colours.w);
   const zone: Box = { x: 23, y: 1, w: 19, h: 7 };
   const areas = (zones: readonly Box[]) => areasOf(compared(a, b, { zones }).map, a.width, a.height, 3).list;
   return { picture: b, zone, open: areas([]), covered: areas([zone]) };

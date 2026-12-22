@@ -46,7 +46,10 @@ export async function compose(a: Opened, b: Opened, align: Align, background: st
   const read = (canvas: HTMLCanvasElement) => {
     const c = canvas.getContext("2d");
     if (!c) throw noMemory();
-    return c.getImageData(0, 0, frame.width, frame.height).data;
+    const { data } = c.getImageData(0, 0, frame.width, frame.height);
+    // A canvas that is too large for a browser stays empty without a word. A real one is opaque everywhere.
+    if (data[3] !== 255) throw noMemory();
+    return data;
   };
   const first = lay(a, one, frame.a);
   const pixelsA = read(first);
@@ -56,6 +59,8 @@ export async function compose(a: Opened, b: Opened, align: Align, background: st
   await breathe(frame);
   const frames = { width: frame.width, height: frame.height, a: pixelsA, b: pixelsB };
   const [bitmapA, bitmapB] = await Promise.all([createImageBitmap(first), createImageBitmap(second)]);
+  // Their memory is wanted back now, and not when the browser gets round to it.
+  for (const canvas of [first, second]) canvas.width = 0;
   const end = (slices: readonly Slice[]) => slices.reduce((low, { y, rows }) => Math.max(low, y + rows), 0);
   return {
     composed: { a: bitmapA, b: bitmapB, frame, scale, sizes: { a: { width: a.width, height: a.height }, b: { width: b.width, height: b.height } }, rows: { a: Math.min(frame.height, end(frame.a)), b: Math.min(frame.height, end(frame.b)) }, align },
