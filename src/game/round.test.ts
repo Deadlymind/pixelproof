@@ -40,8 +40,8 @@ describe("a round", () => {
 
 describe("the seven areas", () => {
   const areas = [
-    { x: 10, y: 10, w: 20, h: 10, pixels: 1 },
-    { x: 60, y: 10, w: 10, h: 10, pixels: 1 },
+    { x: 10, y: 10, w: 20, h: 10, pixels: 1, peak: 50 },
+    { x: 60, y: 10, w: 10, h: 10, pixels: 1, peak: 50 },
   ];
   it("get the name of the change it comes from", () => {
     const changes = [
