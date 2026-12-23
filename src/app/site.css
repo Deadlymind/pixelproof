@@ -315,6 +315,25 @@
   line-height: 1.38;
   letter-spacing: normal;
 }
+/* In the editor these two languages fill the row. The design button keeps to its icon there a little longer,
+   and the button for help does so from a wider window on. */
+@media (min-width: 1240px) and (max-width: 1340px) {
+  html:is([lang="ru"], [lang="uk"]) .site-guide ~ .ld-design {
+    border: 0;
+    padding-inline: 7px;
+  }
+  html:is([lang="ru"], [lang="uk"]) .site-guide ~ .ld-design span {
+    display: none;
+  }
+  html:is([lang="ru"], [lang="uk"]) .site-guide ~ .ld-design::after {
+    content: "";
+  }
+}
+@media (max-width: 1200px) {
+  html:is([lang="ru"], [lang="uk"]) .site-guide span {
+    display: none;
+  }
+}
 @media (max-width: 1100px) {
   .site-top .row {
     gap: 6px;
