@@ -307,13 +307,13 @@ export function PairDesk({ desk, pair, way, language, look, onLook, pick, pickFo
           panel={panel}
           onChoose={chooseTab}
           tabs={[
-            { name: "areas", label: "Areas", count: areas.length + (shown?.result.more ?? 0), icon: <ScanSearch size={19} aria-hidden="true" /> },
-            { name: "zones", label: "Zones", count: pair.zones.length, icon: <SquareDashed size={19} aria-hidden="true" /> },
-            { name: "settings", label: "Settings", icon: <SlidersHorizontal size={19} aria-hidden="true" /> },
+            { name: "areas", label: t("Areas"), count: areas.length + (shown?.result.more ?? 0), icon: <ScanSearch size={19} aria-hidden="true" /> },
+            { name: "zones", label: t("Zones"), count: pair.zones.length, icon: <SquareDashed size={19} aria-hidden="true" /> },
+            { name: "settings", label: t("Settings"), icon: <SlidersHorizontal size={19} aria-hidden="true" /> },
           ]}
         />
         {/* A new element for every tab, so that each of them starts at its top. */}
-        <div key={tab} id={panel} className="sheet" role="tabpanel" aria-label={tab === "areas" ? "Areas" : tab === "zones" ? "Zones" : "Settings"} data-scrolls="">
+        <div key={tab} id={panel} className="sheet" role="tabpanel" aria-label={tab === "areas" ? t("Areas") : tab === "zones" ? t("Zones") : t("Settings")} data-scrolls="">
           {tab === "areas" ? (
             <>
               <Tolerance value={settings.tolerance} onChange={(tolerance) => adjust({ tolerance }, "tolerance")} />
