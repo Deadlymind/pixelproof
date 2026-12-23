@@ -669,7 +669,8 @@ body:has(.studio[data-mode="pair"]) {
   transition: opacity 0.15s;
 }
 .verdict[data-busy] .figure {
-  opacity: 0.35;
+  /* Pale, because it is about to change, but still easy to read. */
+  opacity: 0.55;
 }
 .verdict-text {
   /* As high as with a result in it, so that nothing below it moves when the result arrives */
