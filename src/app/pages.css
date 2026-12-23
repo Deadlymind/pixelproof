@@ -163,6 +163,18 @@
     padding-inline: var(--gutter);
   }
 }
+/* "Privacy" has up to eighteen letters in other languages. On a phone it gets the whole line, and the sentence stands beside the figure. */
+@media (max-width: 520px) {
+  html:not([lang="en"]) .halved-name > div:has(> .figure) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  html:not([lang="en"]) .halved-name > div:has(> .figure) > h1 {
+    grid-column: 1 / -1;
+  }
+  html:not([lang="en"]) .halved-name > div:has(> .figure) > p:last-child {
+    grid-column: auto;
+  }
+}
 
 /* Not found: the last pair on the site, one half drawn by the machine and one by a person */
 .lost {
