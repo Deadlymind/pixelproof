@@ -618,8 +618,11 @@ input[type="radio"]:checked {
 }
 .top-name {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 11px;
+  /* These letters also beside Arabic or Bengali, where the page has others */
+  font-family: var(--type);
   font-size: 19px;
   font-weight: 750;
   letter-spacing: -0.02em;
@@ -635,6 +638,8 @@ input[type="radio"]:checked {
   font-size: 16px;
   font-weight: 550;
   text-decoration: none;
+  /* Whole words: outside English language.css would break them anywhere */
+  overflow-wrap: normal !important;
 }
 .top-pages a:hover,
 .top-pages a[aria-current] {
@@ -734,6 +739,31 @@ input[type="radio"]:checked {
   }
   .foot a {
     padding-block: 10px;
+  }
+}
+/* In these languages the pages fill the row, and the design button came on top. The parts stand closer there, and
+   where the words are longest they get smaller sooner and go into the menu before they would take two lines.
+   The widths fit the widest letters that a system brings along for them. */
+@media (min-width: 821px) and (max-width: 1240px) {
+  html:is([lang="fr"], [lang="it"], [lang="ru"], [lang="uk"], [lang="vi"]) .top {
+    column-gap: 16px;
+  }
+}
+@media (min-width: 821px) and (max-width: 1160px) {
+  html:is([lang="ru"], [lang="uk"]) .top-pages a {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 1000px) {
+  html:is([lang="ru"], [lang="uk"], [lang="vi"]) :is(.top-pages, .top-actions .ld-design) {
+    display: none;
+  }
+  html:is([lang="ru"], [lang="uk"], [lang="vi"]) .top-name {
+    margin-inline-end: auto;
+  }
+  html:is([lang="ru"], [lang="uk"], [lang="vi"]) .top-menu-button {
+    display: inline-grid;
   }
 }
 /* A phone on its side has little height to give away */

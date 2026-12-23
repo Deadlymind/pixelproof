@@ -45,13 +45,15 @@ test("the classic design finds the language and the theme as it left them, and h
   expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
 
   // A whole trip through the new design: open a pair, come back to it, clear it away.
+  const before = page.getByRole("button", { name: /^Avant cart\.before\.png/ });
   await open(page, "/editor/", "new");
   await expect(html).toHaveAttribute("lang", "fr");
   await expect(html).toHaveClass(/\bdark\b/);
   await openHere(page);
+  await expect(before).toBeVisible();
   await expect.poll(async () => (await kept(page))["pixelproof.work"]).toBe("1");
   await page.reload();
-  await expect(page.getByRole("button", { name: /cart\.before\.png/ }).first()).toBeVisible();
+  await expect(before).toBeVisible();
   expect(await kept(page)).toMatchObject(left);
   await open(page, "/privacy/", "new");
   await page.locator(".saved button").click();
@@ -116,8 +118,8 @@ test("pictures stay open in the classic design, and the new one opens beside the
 
 test("a link to a round of the game opens that round, although the classic design has no game", async ({ page, browser }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await open(page, "/", "new");
-  await page.goto("/#round-1-20444");
+  await page.goto("/?look=new-kept#round-1-20444");
+  await shows(page, "new");
   await page.getByRole("button", { name: "Show all seven" }).click();
   await page.getByRole("button", { name: "Copy a link to this round" }).click();
   await expect(page.getByText("Copied a link to this round")).toBeVisible();
