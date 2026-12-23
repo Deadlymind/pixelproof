@@ -1827,3 +1827,26 @@ body:has(.studio[data-mode="pair"]) {
     font-size: 33px;
   }
 }
+
+/* The names of the three tabs stay whole on the smallest phones. */
+@media (max-width: 379px) {
+  html:not([lang="en"]) .tabs button {
+    gap: 5px;
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+}
+
+/* On phones the note beside the button takes a line of its own before its words would be torn. */
+@media (max-width: 480px) {
+  html:not([lang="en"]) .word.begin {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  html:not([lang="en"]) .word.begin p {
+    flex: 1 1 132px;
+  }
+  html:not([lang="en"]) .word.begin .button {
+    margin-inline-start: auto;
+  }
+}

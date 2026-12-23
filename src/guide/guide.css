@@ -359,3 +359,10 @@
     height: 26px;
   }
 }
+
+/* The five ways to look stand in narrow columns between a tablet and a desktop: their names stay whole. */
+@media (min-width: 900px) and (max-width: 1180px) {
+  html:not([lang="en"]) .guide-looks h3 {
+    font-size: 18.5px;
+  }
+}
