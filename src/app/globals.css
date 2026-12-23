@@ -341,9 +341,17 @@
     font-size: clamp(32px, 10.3vw, 37px);
   }
 }
+@media (max-width: 400px) {
+  html:is([lang="ru"], [lang="uk"]) .bench-head .btn {
+    font-size: 13px;
+    padding-inline: 4px;
+    gap: 4px;
+    letter-spacing: -0.01em;
+  }
+}
 @media (max-width: 345px) {
   html:is([lang="ru"], [lang="uk"]) .bench-head .btn {
-    font-size: 12px;
+    font-size: 11px;
     padding-inline: 2px;
     gap: 3px;
     letter-spacing: -0.01em;
