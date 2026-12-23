@@ -339,7 +339,7 @@
 }
 @media (max-width: 820px) and (min-height: 501px), (max-width: 599px) {
   .game {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .game > * {
     --pic: min(100cqi - 32px, max(358px, (100svh - 334px) / 2 * 1.3913));
@@ -437,5 +437,19 @@
   }
   .game-list p > * {
     padding-block: 11px;
+  }
+}
+
+/* The smallest phones: a long word on a button takes a row of its own. */
+@media (max-width: 350px) {
+  .game-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .game-actions .button {
+    flex: 1 1 auto;
+  }
+  .score {
+    column-gap: 12px;
   }
 }

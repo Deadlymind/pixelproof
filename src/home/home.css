@@ -302,9 +302,13 @@
     min-height: 44px;
   }
   /* “Überblendung” is more than twice as long as “Blend” */
+  :root:not([lang="en"]) .ways-switch {
+    grid-template-columns: auto auto;
+  }
   :root:not([lang="en"]) .ways-switch label {
     gap: 10px;
     font-size: clamp(19px, 5.4vw, 27px);
+    overflow-wrap: normal;
   }
   .ways-picture {
     grid-column: 1;
@@ -384,5 +388,11 @@
   }
   .button {
     min-height: 50px;
+  }
+}
+
+@media (max-width: 350px) {
+  :root:not([lang="en"]) .ways-switch {
+    grid-template-columns: 1fr;
   }
 }
