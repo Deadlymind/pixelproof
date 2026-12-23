@@ -306,8 +306,8 @@
     grid-template-columns: auto auto;
   }
   :root:not([lang="en"]) .ways-switch label {
-    gap: 10px;
-    font-size: clamp(19px, 5.4vw, 27px);
+    gap: 8px;
+    font-size: clamp(17px, 4.7vw, 27px);
     overflow-wrap: normal;
   }
   .ways-picture {
@@ -394,5 +394,8 @@
 @media (max-width: 350px) {
   :root:not([lang="en"]) .ways-switch {
     grid-template-columns: 1fr;
+  }
+  :root:not([lang="en"]) .ways-switch label {
+    font-size: 19px;
   }
 }

@@ -1425,8 +1425,10 @@ body:has(.studio[data-mode="pair"]) {
     line-height: 1.15;
     text-overflow: ellipsis;
   }
-  /* Two words may stand below each other */
+  /* Two words may stand below each other, one word stays whole */
   .view-switch label:has(:checked) > span {
+    overflow-wrap: normal;
+    hyphens: manual;
     white-space: normal;
   }
   .view-switch label:not(:has(:checked)) > span {
@@ -1453,6 +1455,7 @@ body:has(.studio[data-mode="pair"]) {
   @container (min-width: 345px) and (max-width: 384px) {
     .view-switch label:has(:checked) {
       padding-inline: 10px;
+      font-size: 14px;
     }
     .view-switch label:has(:checked) .view-icon {
       display: none;
