@@ -83,7 +83,7 @@ describe("the page", () => {
   const page = htmlReport({ ...head, pairs: [pair, { ...pair, name: "two", part: 0.0031 }], lists: [{ title: "Identical", names: ["<b>", "home"] }, { title: "Nothing", names: [] }], words });
   it("holds the pictures itself and loads nothing", () => {
     expect(page).toContain("data:image/png;base64,BBBB");
-    expect([...page.matchAll(/(?:src|href)="(?!data:|#)([^"]*)"/g)].map((found) => found[1])).toEqual(["https://pixelproof.deadlymind.com/"]);
+    expect([...page.matchAll(/(?:src|href)="(?!data:|#)([^"]*)"/g)].map((found) => found[1])).toEqual(["https://pixelproof.deadlymind.com/?look=new"]);
   });
   it("shows names as they are, whatever is in them", () => {
     expect(page).not.toContain("<script>alert");

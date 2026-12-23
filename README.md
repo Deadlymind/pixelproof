@@ -4,7 +4,7 @@
 
 Find every difference between two screenshots. PixelProof lays them on each other, compares every pixel and gathers what changed into numbered areas. It runs in the browser, and nothing is uploaded.
 
-**[Open PixelProof](https://pixelproof.deadlymind.com)**, or play against it first: on the home page, seven things have changed on the screen of a lighthouse keeper. The engine needs some milliseconds to find them.
+**[Open PixelProof](https://pixelproof.deadlymind.com/?look=new)**, or play against it first: on the home page, seven things have changed on the screen of a lighthouse keeper. The engine needs some milliseconds to find them.
 
 ## What it can do
 
@@ -17,9 +17,13 @@ Find every difference between two screenshots. PixelProof lays them on each othe
 
 There is undo and redo, keys for the usual steps (press `?`), a search for every action (`Ctrl K`), 20 languages, a light and a dark theme, and it works offline. The last work is there again on the next visit.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and this new one. The button in the header changes between them, and a cookie remembers the choice. The branch `new-design` holds the finished state of the new design, [`main`](https://github.com/Deadlymind/pixelproof/tree/main) the classic one. `.github/workflows/publish.yml` on `main` builds both and publishes them together, and `src/design/` explains how the change works.
+
 ## Privacy
 
-Pictures are opened, compared and exported on your device. There is no account, no upload, no analytics and no cookie. The last pair or set, the language and the theme stay in the storage of your browser, and [the privacy page](https://pixelproof.deadlymind.com/privacy/) has a button that clears the saved work.
+Pictures are opened, compared and exported on your device. There is no account, no upload, no analytics and no tracking cookie. The last pair or set, the language and the theme stay in the storage of your browser, and [the privacy page](https://pixelproof.deadlymind.com/privacy/?look=new) has a button that clears the saved work. The one cookie there is remembers the design if you change it.
 
 ## How it is built
 
@@ -54,4 +58,4 @@ npm run e2e        # browser tests against out/, in the Chrome that is installed
 
 To host it yourself, build it with your own address, `NEXT_PUBLIC_SITE_URL=https://example.com npm run build`, and serve `out/` with any web server.
 
-A push to `main` builds the site and publishes it as the `live` release, which the web server fetches.
+A push to `main` builds both designs and publishes them as the `live` release, which the web server fetches.

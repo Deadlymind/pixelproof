@@ -1,3 +1,4 @@
+import { DesignNote } from "@/design/DesignSwitch";
 import { Figure } from "@/ui/Figure";
 import { pageMetadata } from "../site";
 import { Saved } from "./Saved";
@@ -37,7 +38,8 @@ export default function Page() {
         </section>
         <section>
           <h2>What happens on the way</h2>
-          <p>The pages come from a web server. Like any other, it sees the address of your device when a page loads. PixelProof has no analytics, no cookies and no adverts.</p>
+          <p>The pages come from a web server. Like any other, it sees the address of your device when a page loads. PixelProof has no analytics, no tracking cookies and no adverts.</p>
+          <DesignNote />
         </section>
         <section>
           <h2>When you pass something on</h2>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Doto, Host_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { DesignArrives } from "@/design/arrive";
 import { Arrive } from "@/kit/Arrive";
 import { Shell } from "./chrome";
 import { LanguageRuntime } from "./language";
@@ -32,6 +33,9 @@ export const viewport: Viewport = {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${text.variable} ${figure.variable}`} suppressHydrationWarning>
+      <head>
+        <DesignArrives here="new" />
+      </head>
       <body>
         <Arrive />
         <Shell>{children}</Shell>

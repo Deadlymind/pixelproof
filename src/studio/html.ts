@@ -165,7 +165,7 @@ ${index}
 ${[...articles, ...others].join("\n")}
 <section><h3>${forHtml(words.settings)}</h3><p>${forHtml(words.settingsText)}</p></section>
 </main>
-<footer>${forHtml(words.made)} <a href="https://pixelproof.deadlymind.com/">PixelProof</a></footer>
+<footer>${forHtml(words.made)} <a href="https://pixelproof.deadlymind.com/?look=new">PixelProof</a></footer>
 <script>${script}</script>
 </body>
 </html>

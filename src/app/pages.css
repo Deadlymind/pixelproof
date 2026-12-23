@@ -101,6 +101,9 @@
 .halved-text section + section {
   margin-top: 44px;
 }
+.halved-text p + p {
+  margin-top: 12px;
+}
 .halved-text h2 {
   margin-bottom: 12px;
   font-size: clamp(24px, 2.4vw, 32px);

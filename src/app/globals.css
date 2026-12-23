@@ -688,6 +688,9 @@ input[type="radio"]:checked {
 .top-menu a:last-child {
   border: 0;
 }
+.top-menu .ld-design-row {
+  display: flex;
+}
 .foot {
   display: flex;
   flex-wrap: wrap;
@@ -724,6 +727,10 @@ input[type="radio"]:checked {
   }
   .top-menu-button {
     display: inline-grid;
+  }
+  /* It stands in the menu, below the pages */
+  .top-actions .ld-design {
+    display: none;
   }
   .foot a {
     padding-block: 10px;

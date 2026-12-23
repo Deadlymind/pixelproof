@@ -42,7 +42,7 @@ const questions = [
   },
   {
     ask: "What does this browser remember?",
-    answer: "Your language, light or dark, and the last work. The privacy page lists all of it and has a button that clears it.",
+    answer: "Your language, light or dark, the design you chose, and the last work. The privacy page lists all of it and has a button that clears the saved work.",
   },
 ] as const;
 

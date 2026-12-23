@@ -3,6 +3,7 @@ import { Menu, Moon, Sun } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { ThemeProvider, useTheme } from "next-themes";
 import type { ReactNode } from "react";
+import { DesignSwitch } from "@/design/DesignSwitch";
 import { Kit, LoadoutButton } from "@/kit";
 import { LanguageMenu } from "./language";
 import { pages, site } from "./site";
@@ -17,13 +18,15 @@ function Header({ route }: { route: string }) {
   return (
     <header className="top">
       <a className="top-name" href="/" translate="no" aria-current={route === "/" ? "page" : undefined}>
-        <img src="/icon.svg" alt="" width={30} height={30} />
+        {/* Not /icon.svg: the browser may still have the one of the classic design under that name. */}
+        <img src={`/kit/icons/${site.id}.svg`} alt="" width={30} height={30} />
         {site.name}
       </a>
       <nav className="top-pages" aria-label="Pages">
         {links}
       </nav>
       <div className="top-actions">
+        <DesignSwitch here="new" />
         <LanguageMenu />
         <button type="button" className="icon-button top-theme" aria-label="Toggle theme" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
           <Sun size={19} aria-hidden="true" />
@@ -39,6 +42,7 @@ function Header({ route }: { route: string }) {
           Home
         </a>
         {links}
+        <DesignSwitch here="new" row />
       </nav>
     </header>
   );

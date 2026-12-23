@@ -214,7 +214,8 @@ export function Game() {
   const share = () => {
     if (!dealt) return;
     const address = new URL(location.href);
-    address.search = "";
+    // Only the new design has this game, and whoever gets the link sees the classic one first.
+    address.search = "?look=new";
     address.hash = `round-${codeOf(dealt.code)}`;
     void copy(address.href, t("Copied a link to this round"));
   };
