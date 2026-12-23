@@ -9,6 +9,7 @@ export default () =>
     backgroundColor: "#eceef1",
     shortcuts: [
       { name: "Compare two screenshots", url: "/editor/" },
-      { name: "Play spot the difference", url: "/" },
+      // Only the new design has the game.
+      { name: "Play spot the difference", url: "/?look=new" },
     ],
   });
