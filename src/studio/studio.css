@@ -1837,8 +1837,8 @@ body:has(.studio[data-mode="pair"]) {
   }
 }
 
-/* On phones the note beside the button takes a line of its own before its words would be torn. */
-@media (max-width: 480px) {
+/* On phones, upright and on their side, the note beside the button takes a line of its own before its words would be torn. */
+@media (max-width: 480px), (max-height: 500px) {
   html:not([lang="en"]) .word.begin {
     flex-wrap: wrap;
     row-gap: 2px;
